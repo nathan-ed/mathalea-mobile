@@ -17,6 +17,12 @@
 #    releases/<v>, archive du moteur, latest.json et release de la forge
 #    (scripts/release.sh), puis envoi du .aab à la Play Console (production
 #    par défaut, autre piste ou aucun envoi selon la demande).
+# 4. Promotion Google Play ({"promouvoir": "vX.Y.Z", "de": …, "vers": …}) :
+#    le bundle déjà envoyé et testé passe d'une piste à l'autre
+#    (scripts/promouvoir-google-play.mjs), dans « publier », après
+#    l'approbation. Rien n'est construit : la vérification complète a eu lieu
+#    à la release de cette version (tag sur la forge exigé). Ni tag, ni
+#    installateurs, ni TestFlight.
 #
 # Secrets : jamais dans un `run:` ni dans l'environnement d'une action tierce ;
 # la clé ne passe que par un fichier temporaire effacé à la fin de l'étape.
@@ -47,7 +53,11 @@ jobs:
     permissions:
       contents: read
     outputs:
+      # type : moteur, version ou promotion
+      type: ${{ steps.demande.outputs.type }}
       publier: ${{ steps.demande.outputs.publier }}
+      de: ${{ steps.demande.outputs.de }}
+      vers: ${{ steps.demande.outputs.vers }}
       testflight: ${{ steps.demande.outputs.testflight }}
       google_play: ${{ steps.demande.outputs.google_play }}
       commit: ${{ steps.demande.outputs.commit }}
@@ -71,6 +81,36 @@ jobs:
           if git diff --quiet FETCH_HEAD HEAD -- "$f"; then
             echo "::error::publication/demande.json est celle de main (déjà publiée) : aucune nouvelle demande."
             exit 1
+          fi
+          # Promotion Google Play : version déjà publiée (tag sur la forge),
+          # d'une piste à l'autre, sans rien construire
+          if jq -e 'has("promouvoir")' "$f" > /dev/null; then
+            jq -e 'has("publier") | not' "$f" > /dev/null || { echo "::error::« publier » ou « promouvoir », pas les deux"; exit 1; }
+            version="$(jq -er '.promouvoir' "$f")"
+            de="$(jq -r '.de // "internal"' "$f")"
+            vers="$(jq -r '.vers // "production"' "$f")"
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::promouvoir : « vX.Y.Z », pas « $version »"; exit 1; }
+            for p in "$de" "$vers"; do
+              case "$p" in internal|alpha|beta|production) ;; *) echo "::error::de, vers : internal, alpha, beta ou production, pas « $p »"; exit 1 ;; esac
+            done
+            [ "$de" != "$vers" ] || { echo "::error::de et vers sont la même piste ($de)"; exit 1; }
+            git ls-remote --exit-code --tags "$FORGE" "refs/tags/$version" > /dev/null \
+              || { echo "::error::$version n'est pas publiée (pas de tag sur la forge) : faire d'abord la release"; exit 1; }
+            note="docs/notes-de-version/$version.play.txt"
+            test -s "$note" || { echo "::error::Note Google Play manquante : $note"; exit 1; }
+            {
+              echo "## Promotion Google Play : $version, piste $de vers $vers"
+              echo
+              echo "Le bundle déjà envoyé sur $de passe sur $vers après l'approbation. Rien n'est construit ni vérifié de nouveau (vérification complète faite à la release de $version)."
+              echo
+              echo "Note de version ($note) :"
+              echo '```'
+              cat "$note"
+              echo
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            { echo "type=promotion"; echo "publier=$version"; echo "de=$de"; echo "vers=$vers"; echo "testflight=false"; echo "google_play=false"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           publier="$(jq -er '.publier' "$f")"
           testflight="$(jq -r '.testflight // false' "$f")"
@@ -101,7 +141,8 @@ jobs:
           else
             echo "::error::publier : « moteur » ou « vX.Y.Z », pas « $publier »"; exit 1
           fi
-          { echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          type=version; [ "$publier" != moteur ] || type=moteur
+          { echo "type=$type"; echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
       # Ce qui arrivera sur main de la forge : à relire avant d'approuver
       - name: Prolonge main de la forge
         run: |
@@ -124,12 +165,16 @@ jobs:
             echo "gh api -X POST repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/pending_deployments -F \"environment_ids[]=\$(gh api repos/$GITHUB_REPOSITORY/environments/publication --jq .id)\" -f state=approved -f comment=ok"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      # Promotion : rien à construire ni à vérifier, étapes suivantes sautées
       - uses: actions/setup-node@v7
+        if: steps.demande.outputs.type != 'promotion'
         with:
           node-version: 22
       # Version de pnpm : champ packageManager de package.json
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        if: steps.demande.outputs.type != 'promotion'
       - name: Dépendances
+        if: steps.demande.outputs.type != 'promotion'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
@@ -139,6 +184,7 @@ jobs:
       # Moteur au commit moteur/COMMIT avec les fichiers de moteur/ : c'est
       # celui-ci, vérifié, qui est signé à l'étape suivante
       - run: bash scripts/moteur.sh
+        if: steps.demande.outputs.type != 'promotion'
       - name: Commit de MathALÉA
         if: steps.demande.outputs.publier == 'moteur'
         run: |
@@ -149,10 +195,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # Chromium, fausse caméra, Typst, pdftotext (comme release.yml)
       - run: OUTILS_SEULEMENT=1 bash scripts/e2e-ci.sh
+        if: steps.demande.outputs.type != 'promotion'
       - name: Vérification complète
+        if: steps.demande.outputs.type != 'promotion'
         run: SORTIE="$RUNNER_TEMP/verification" bash scripts/verifier-release.sh
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.demande.outputs.type != 'promotion'
         with:
           name: verification
           path: ${{ runner.temp }}/verification
@@ -170,6 +218,7 @@ jobs:
     permissions:
       contents: write
     env:
+      TYPE: ${{ needs.verifier.outputs.type }}
       PUBLIER: ${{ needs.verifier.outputs.publier }}
       SHA: ${{ needs.verifier.outputs.sha }}
       BRANCHE: ${{ github.event.workflow_run.head_branch }}
@@ -205,7 +254,7 @@ jobs:
           name: moteur-verifie
           path: static/moteur
       - uses: actions/setup-node@v7
-        if: env.PUBLIER == 'moteur'
+        if: env.TYPE == 'moteur' || env.TYPE == 'promotion'
         with:
           node-version: 22
       - name: Signer le moteur
@@ -223,30 +272,47 @@ jobs:
           version="$(bash scripts/signer-moteur.sh "$cle" "demandé depuis $BRANCHE" | tail -1)"
           echo "Moteur $version signé." >> "$GITHUB_STEP_SUMMARY"
       - name: Tag de la version
-        if: env.PUBLIER != 'moteur'
+        if: env.TYPE == 'version'
         run: git tag "$PUBLIER" HEAD
+      # Promotion : le même bundle passe d'une piste à l'autre, avant de retirer
+      # la demande (un échec laisse main intact, le job se relance)
+      - name: Promotion sur Google Play
+        if: env.TYPE == 'promotion'
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          DE: ${{ needs.verifier.outputs.de }}
+          VERS: ${{ needs.verifier.outputs.vers }}
+        run: |
+          test -n "$GOOGLE_PLAY_SERVICE_ACCOUNT" || { echo "::error::Secret GOOGLE_PLAY_SERVICE_ACCOUNT absent"; exit 1; }
+          node scripts/promouvoir-google-play.mjs "$PUBLIER" "$DE" "$VERS" "docs/notes-de-version/$PUBLIER.play.txt"
+          echo "Google Play : $PUBLIER passée de la piste $DE à la piste $VERS." >> "$GITHUB_STEP_SUMMARY"
       # main ne garde aucune demande : la suivante, même identique, reste
       # nouvelle, et une branche qui fusionne main perd la sienne (rien ne part)
       - name: Retirer la demande de main
+        env:
+          DE: ${{ needs.verifier.outputs.de }}
+          VERS: ${{ needs.verifier.outputs.vers }}
         run: |
+          quoi="$PUBLIER"
+          if [ "$TYPE" = promotion ]; then quoi="promotion Google Play de $PUBLIER, $DE vers $VERS"; fi
           git rm -q publication/demande.json
-          git commit -q -m "Demande de publication traitée ($PUBLIER, branche $BRANCHE)"
+          git commit -q -m "Demande de publication traitée ($quoi, branche $BRANCHE)"
       - name: Pousser sur la forge
         env:
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
         run: |
           test -n "$FORGE_TOKEN" || { echo "::error::Secret FORGE_TOKEN absent de l'environnement publication"; exit 1; }
-          if [ "$PUBLIER" = moteur ]; then
-            git push forge HEAD:main
-          else
+          if [ "$TYPE" = version ]; then
             git push --atomic forge HEAD:main "refs/tags/$PUBLIER"
+          else
+            git push forge HEAD:main
           fi
       # Miroir : le jeton de GitHub ne peut pas pousser un commit qui touche
       # .github/workflows ; dans ce cas, git push github main depuis un ordinateur
       - name: Pousser sur le miroir GitHub
         run: |
           refs=(HEAD:main)
-          [ "$PUBLIER" = moteur ] || refs+=("refs/tags/$PUBLIER")
+          if [ "$TYPE" = version ]; then refs+=("refs/tags/$PUBLIER"); fi
           git push origin "${refs[@]}" || echo "::warning::Miroir GitHub non mis à jour (git push github main depuis un ordinateur)"
           if [ "$PUBLIER" = moteur ]; then
             echo "Moteur publié : https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/releases/moteur/mise-a-jour.json" >> "$GITHUB_STEP_SUMMARY"
@@ -254,7 +320,7 @@ jobs:
 
   construire:
     needs: [verifier, publier]
-    if: needs.verifier.outputs.publier != 'moteur'
+    if: needs.verifier.outputs.type == 'version'
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
@@ -265,7 +331,7 @@ jobs:
 
   ios:
     needs: [verifier, publier]
-    if: needs.verifier.outputs.publier != 'moteur'
+    if: needs.verifier.outputs.type == 'version'
     permissions:
       contents: read
     uses: ./.github/workflows/ios.yml

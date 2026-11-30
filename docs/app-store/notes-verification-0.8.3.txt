@@ -1,0 +1,9 @@
+VERSION 0.8.3: new "Séances" tab in "Suivi" to review each finished session question by question (kept on the device only, nothing is sent); preparing an exam now includes every exercise of the chosen paths; the iPhone share sheet (PDF of a path, exported files) opened cut off in the bottom-right corner and now opens fully. Minimum iOS / iPadOS 16.4.
+
+HOW TO TEST (no account needed)
+a. Launch, choose "France", tap "Je n'ai pas de lien".
+b. Explorer tab: open "Additionner et soustraire des relatifs" (5e), "Commencer", answer with the maths keyboard.
+c. Teacher's class: on "Mes parcours", tap "Ajouter le lien de ma classe", paste this link, then "Ajouter le dossier":
+https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json
+d. Guideline 1.2: path page > "Autres actions" > "Signaler un problème" and "Cacher ce parcours".
+e. Session review: after finishing the session in b, open the "Suivi" tab, then "Séances", and tap the session.

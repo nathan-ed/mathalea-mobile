@@ -19,4 +19,4 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: jq -e '.publier | type == "string"' publication/demande.json
+      - run: jq -e '(.publier | type == "string") or (.promouvoir | type == "string")' publication/demande.json

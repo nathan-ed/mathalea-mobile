@@ -826,7 +826,12 @@ Environnement (machine de Nathan)
   session, `{"publier": "moteur", "commit": "main"}` (dernier commit de main
   de MathALÉA, lu par la CI : la session n'a pas besoin de la forge ; ou un
   commit complet ; sans `commit`, `moteur/COMMIT` de la branche) ou
-  `{"publier": "vX.Y.Z"}` (`"testflight": true` en option) ; mode d'emploi
+  `{"publier": "vX.Y.Z"}` (`"testflight": true` en option) ou, pour passer
+  une version déjà publiée d'une piste Google Play à une autre (Nathan,
+  30 novembre 2026 : « on release 0.8.3 dans Google »),
+  `{"promouvoir": "vX.Y.Z", "de": "internal", "vers": "production"}` (même
+  bundle, ni vérification ni construction, `scripts/promouvoir-google-play.mjs`
+  après l'approbation, release cherchée par son nom « X.Y.Z ») ; mode d'emploi
   `publication/LISEZMOI.md`. `demande.yml` (sans secret) relaie à
   `publication.yml` par `workflow_run` : ce dernier tourne toujours dans sa
   version de main. Vérification complète en CI, puis approbation de Nathan

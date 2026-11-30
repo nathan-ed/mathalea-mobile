@@ -149,7 +149,10 @@ jobs:
         run: |
           git show "origin/main:docs/notes-de-version/$TAG.play.txt" > "$RUNNER_TEMP/note-play.txt" \
             || { echo "Note Play manquante : docs/notes-de-version/$TAG.play.txt"; exit 1; }
-          git show origin/main:scripts/envoyer-google-play.mjs > "$RUNNER_TEMP/envoyer-google-play.mjs"
+          # Le script et son module d'accès à l'API, côte à côte
+          for f in envoyer-google-play.mjs google-play-api.mjs; do
+            git show "origin/main:scripts/$f" > "$RUNNER_TEMP/$f"
+          done
           node "$RUNNER_TEMP/envoyer-google-play.mjs" aab/*.aab "${{ inputs.piste || 'production' }}" "$RUNNER_TEMP/note-play.txt" ${{ inputs.essai && '--essai' || '' }}
       # Retenu comme envoyé seulement après un envoi réussi
       - name: Moteur envoyé

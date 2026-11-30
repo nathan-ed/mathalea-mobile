@@ -939,6 +939,11 @@ Reste à faire :
   `releases/<v>` avec l'archive du moteur, enfin envoi du `.aab` de
   `release.yml` à la Play Console (`scripts/envoyer-google-play.mjs`, piste
   `google_play` de la demande, production par défaut, `false` : aucun envoi).
+  Demande `{"promouvoir": "vX.Y.Z", "de": …, "vers": …}` : promotion Google
+  Play d'une version déjà publiée, sans vérification ni construction ; après
+  l'approbation, `scripts/promouvoir-google-play.mjs` pose le bundle de la
+  piste `de` (cherché par son nom, « X.Y.Z ») sur la piste `vers`. Accès à
+  l'API commun aux deux scripts : `scripts/google-play-api.mjs`.
 - Préqualifiant v11 : voir `explorer/prequalifiant-manques.md`.
 - Tests : `node e2e/reponses-elements.mjs` (téléphone et bureau, réponses
   attendues régénérées avec la graine de la séance), aussi en CI ;
