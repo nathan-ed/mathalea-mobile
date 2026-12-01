@@ -59,6 +59,11 @@ abstract class BuildTask : DefaultTask() {
 
         execOperations.exec {
             workingDir(File(projectDir, rootDirRel))
+            // Le profil release de Cargo.toml retire tout (strip = true, pour
+            // les apps de bureau). Sur Android, rien : Gradle joint la table des
+            // symboles à l'AAB puis dépouille les .so empaquetés
+            // (ndk.debugSymbolLevel dans app/build.gradle.kts)
+            environment("CARGO_PROFILE_RELEASE_STRIP", "none")
             executable(executable)
             args(args)
             if (logger.isEnabled(LogLevel.DEBUG)) {

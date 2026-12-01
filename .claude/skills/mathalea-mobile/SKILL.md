@@ -886,8 +886,25 @@ Environnement (machine de Nathan)
   `internal` (test interne), `alpha` (test fermé « Test 1 », adresses Gmail
   des bêta-testeurs inscrits auprès de Nathan) ; **sans `piste`, envoi en
   production**. Un code déjà importé : « Ajouter à partir de la bibliothèque ».
-  Avertissements `setStatusBarColor` : androidx, rien à faire (ticket forge
-  #5, bord à bord Android 15). Symboles natifs absents : ticket #6. Taille
+  Bord à bord Android 15 (ticket forge #5, décembre 2026) : même la
+  dernière version d'androidx (`activity` 1.13.0) appelle
+  `setStatusBarColor` et `setNavigationBarColor` dans `enableEdgeToEdge()`,
+  que la Play Console signale. `MainActivity.bordABord()` le remplace :
+  rien à partir d'Android 15 (imposé), avant `setDecorFitsSystemWindows`,
+  encoche `ALWAYS` (Android 11+), couleurs des barres par le thème
+  (`values*/themes.xml`, `barre_navigation` dans `values*/colors.xml`).
+  Contrôle : `dexdump -d classes.dex` de l'APK, aucun `Window;.setStatusBarColor`.
+  Symboles natifs (ticket #6) : `ndk { debugSymbolLevel = "SYMBOL_TABLE" }`
+  (release), `ndkPath` et `ndkVersion` lus dans `NDK_HOME` (sinon CXX1100,
+  NDK ignoré), `CARGO_PROFILE_RELEASE_STRIP=none` posé par `BuildTask.kt`
+  (Cargo garde les symboles, Gradle dépouille), et `keepDebugSymbols`
+  limité aux variantes debug (`androidComponents`) : le gabarit de Tauri le
+  mettait dans le bloc `debug`, où il s'appliquait en fait à toute
+  l'app ; Gradle ne dépouillait rien en release et disait « native debug
+  metadata has already been stripped » (taille identique avant et après
+  son dépouillement). Contrôle : l'AAB contient
+  `BUNDLE-METADATA/com.android.tools.build.debugsymbols/`, le `.so` de l'APK
+  n'a plus de `.symtab` (`readelf -S`). Taille
   de l'APK (+15 Mo en 0.4.12, Typst embarqué) : acceptée par Nathan, pas de
   ticket. Le `.aab`
   (70 Mo) ne va pas sur la forge. Historique des envois : `docs/historique.md`.
