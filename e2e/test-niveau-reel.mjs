@@ -7,7 +7,7 @@
 // parcours de l'Explorer : suivi sans être ajouté, exercice masqué absent.
 //   CAPTURES=<dossier> NIVEAU=CM1 THEME=clair|sombre node e2e/test-niveau-reel.mjs
 import { chromium } from 'playwright'
-import { pagePrete, SANS_BRIDAGE, taperDans, touchable } from './attente.mjs'
+import { jusqua, pagePrete, pointStable, SANS_BRIDAGE, taperDans, touchable } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const captures = process.env.CAPTURES ?? '.'
@@ -89,16 +89,29 @@ for (const a of appareils) {
   ok(!/CAN|Course aux nombres|sujet 20/.test(bilan), `${a.nom} : bilan sans nom de sujet`)
   // Bilan : chaque réponse tapée réapparaît dans son champ (jamais un champ vide)
   const vides = []
+  // Ligne immobile et découverte (le panneau de la question précédente se
+  // replie encore sous une machine chargée), puis vérifier qu'elle s'est
+  // bien ouverte ou refermée, au plus trois gestes, comme un élève
+  const basculer = async (ligne, ouverte) => {
+    for (let essai = 0; essai < 3; essai++) {
+      await ligne.scrollIntoViewIfNeeded()
+      const point = await pointStable(ligne)
+      if (a.hasTouch) await page.touchscreen.tap(point.x, point.y)
+      else await page.mouse.click(point.x, point.y)
+      const fait = await jusqua(async () => (await ligne.getAttribute('aria-expanded')) === String(ouverte), { timeout: 5_000 }).then(() => true, () => false)
+      await pagePrete(page)
+      if (fait) return
+    }
+    throw new Error(`ligne du bilan jamais ${ouverte ? 'ouverte' : 'refermée'}`)
+  }
   for (let i = 0; i < n; i++) {
     if (types[i] !== 'champ') continue
     const ligne = page.getByRole('button', { name: new RegExp(`^Question ${i + 1} `) })
-    await ligne.click()
-    await pagePrete(page)
+    await basculer(ligne, true)
     const valeurs = await page.locator('main .question-eleve math-field').evaluateAll((ms) => ms.map((m) => m.value ?? ''))
     if (!valeurs.length || valeurs.some((v) => !v.trim())) vides.push(`Q${i + 1} (${JSON.stringify(valeurs)})`)
     if (i === types.indexOf('champ')) await page.screenshot({ path: `${captures}/reel-${a.nom}-bilan-reponse.png` })
-    await ligne.click()
-    await pagePrete(page)
+    await basculer(ligne, false)
   }
   ok(types.includes('champ') && vides.length === 0, `${a.nom} : réponses tapées affichées au bilan${vides.length ? ' ; vides : ' + vides.join(' ') : ''}`)
   await page.screenshot({ path: `${captures}/reel-${a.nom}-bilan.png`, fullPage: true })
