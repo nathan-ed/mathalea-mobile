@@ -845,6 +845,36 @@ export interface OptionsImpression {
   cours?: CoursImprime[]
 }
 
+/**
+ * `\footnote{…}(suite)` : la note devient `#footnote[…]` et Typst lirait
+ * `(suite)` comme les arguments d'un nouvel appel (« expected comma »).
+ * htmlToTypst coupe déjà l'appel après `#strong[…]` ou une figure, pas après
+ * une note (3G22 : « aire de la base » suivie de « (arrondie à… »). Même
+ * remède : une espace sans chasse après la note, sans changer le rendu.
+ */
+function couperApresNotes(texte: string): string {
+  let sortie = ''
+  let i = 0
+  for (;;) {
+    const debut = texte.indexOf('\\footnote{', i)
+    if (debut < 0) return sortie + texte.slice(i)
+    let j = debut + '\\footnote{'.length
+    let profondeur = 1
+    while (j < texte.length && profondeur > 0) {
+      if (texte[j] === '\\') {
+        j += 2
+        continue
+      }
+      if (texte[j] === '{') profondeur++
+      else if (texte[j] === '}') profondeur--
+      j++
+    }
+    sortie += texte.slice(i, j)
+    if (texte[j] === '(' || texte[j] === '[') sortie += '\u200B'
+    i = j
+  }
+}
+
 /** Contenu d'un exercice, généré pour l'impression (comme Typst.svelte, `buildInputs`) */
 async function entreeTypst(
   params: ParamsExercice,
@@ -886,20 +916,20 @@ async function entreeTypst(
   } finally {
     context.isTypst = false
   }
+  const formater = (texte: string) =>
+    couperApresNotes(mathaleaFormatExercice(texte))
   const format = (texte: string) =>
-    mathaleaFormatExercice(texte).replaceAll('{zoomFactor}', '1')
-  entree.intro = mathaleaFormatExercice(
+    formater(texte).replaceAll('{zoomFactor}', '1')
+  entree.intro = formater(
     [exercice.consigne, exercice.introduction]
       .filter((t) => t != null && t.length > 0)
       .join('<br>'),
   )
-  entree.consigne = mathaleaFormatExercice(exercice.consigne ?? '')
-  entree.introduction = mathaleaFormatExercice(exercice.introduction ?? '')
+  entree.consigne = formater(exercice.consigne ?? '')
+  entree.introduction = formater(exercice.introduction ?? '')
   entree.questions = (exercice.listeQuestions ?? []).map(format)
   entree.corrections = (exercice.listeCorrections ?? []).map(format)
-  entree.introCorrection = mathaleaFormatExercice(
-    exercice.consigneCorrection ?? '',
-  )
+  entree.introCorrection = formater(exercice.consigneCorrection ?? '')
   entree.numbered = exercice.listeAvecNumerotation !== false
   return entree
 }
