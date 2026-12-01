@@ -23,6 +23,12 @@
 #    l'approbation. Rien n'est construit : la vérification complète a eu lieu
 #    à la release de cette version (tag sur la forge exigé). Ni tag, ni
 #    installateurs, ni TestFlight.
+# 5. Version de test ({"publier": "vX.Y.Z", "forge": false, …}) : même
+#    vérification et mêmes approbations, puis seulement le .aab sur une piste
+#    de test de Google Play et TestFlight. Ni tag, ni release, ni
+#    installateurs, rien sur main : le numéro reste libre pour la vraie
+#    release (numéros internes datés, acceptés une seconde fois par les
+#    boutiques).
 #
 # Secrets : jamais dans un `run:` ni dans l'environnement d'une action tierce ;
 # la clé ne passe que par un fichier temporaire effacé à la fin de l'étape.
@@ -60,6 +66,7 @@ jobs:
       vers: ${{ steps.demande.outputs.vers }}
       testflight: ${{ steps.demande.outputs.testflight }}
       google_play: ${{ steps.demande.outputs.google_play }}
+      forge: ${{ steps.demande.outputs.forge }}
       commit: ${{ steps.demande.outputs.commit }}
       sha: ${{ steps.demande.outputs.sha }}
     env:
@@ -119,6 +126,14 @@ jobs:
           # faites depuis l'ordinateur) ; false : pas d'envoi
           google_play="$(jq -r 'if has("google_play") then .google_play else "production" end' "$f")"
           case "$google_play" in production|internal|alpha|beta|false) ;; *) echo "::error::google_play : production, internal, alpha, beta ou false"; exit 1 ;; esac
+          # Version de test (Nathan, 1er décembre 2026) : "forge": false
+          forge="$(jq -r 'if has("forge") then .forge else true end' "$f")"
+          case "$forge" in true|false) ;; *) echo "::error::forge : true ou false"; exit 1 ;; esac
+          if [ "$forge" = false ]; then
+            [ "$publier" != moteur ] || { echo "::error::forge: false ne vaut que pour une version"; exit 1; }
+            [ "$google_play" != production ] || { echo "::error::forge: false : piste de test seulement (google_play internal, alpha, beta ou false)"; exit 1; }
+            [ "$google_play" != false ] || [ "$testflight" = true ] || { echo "::error::forge: false sans Google Play ni TestFlight : rien à envoyer"; exit 1; }
+          fi
           if [ "$publier" = moteur ]; then
             # Commit de MathALÉA : "commit" de la demande (« main » : le dernier
             # de main, lu ici car une session cloud n'atteint pas la forge),
@@ -142,7 +157,7 @@ jobs:
             echo "::error::publier : « moteur » ou « vX.Y.Z », pas « $publier »"; exit 1
           fi
           type=version; [ "$publier" != moteur ] || type=moteur
-          { echo "type=$type"; echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          { echo "type=$type"; echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "forge=$forge"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
       # Ce qui arrivera sur main de la forge : à relire avant d'approuver
       - name: Prolonge main de la forge
         run: |
@@ -151,7 +166,11 @@ jobs:
           {
             echo "## Demande : $(jq -c . publication/demande.json) (branche $BRANCHE)"
             echo
-            echo "Commits qui arriveront sur main de la forge :"
+            if [ "$(jq -r '.forge' publication/demande.json)" = false ]; then
+              echo "Version de test : rien n'arrivera sur main ni sur la forge (ni tag, ni release). Commits construits :"
+            else
+              echo "Commits qui arriveront sur main de la forge :"
+            fi
             echo '```'
             git log --format='%h %an : %s' FETCH_HEAD..HEAD
             echo '```'
@@ -222,6 +241,7 @@ jobs:
       PUBLIER: ${{ needs.verifier.outputs.publier }}
       SHA: ${{ needs.verifier.outputs.sha }}
       BRANCHE: ${{ github.event.workflow_run.head_branch }}
+      FORGE_RELEASE: ${{ needs.verifier.outputs.forge }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -272,7 +292,7 @@ jobs:
           version="$(bash scripts/signer-moteur.sh "$cle" "demandé depuis $BRANCHE" | tail -1)"
           echo "Moteur $version signé." >> "$GITHUB_STEP_SUMMARY"
       - name: Tag de la version
-        if: env.TYPE == 'version'
+        if: env.TYPE == 'version' && env.FORGE_RELEASE != 'false'
         run: git tag "$PUBLIER" HEAD
       # Promotion : le même bundle passe d'une piste à l'autre, avant de retirer
       # la demande (un échec laisse main intact, le job se relance)
@@ -286,9 +306,14 @@ jobs:
           test -n "$GOOGLE_PLAY_SERVICE_ACCOUNT" || { echo "::error::Secret GOOGLE_PLAY_SERVICE_ACCOUNT absent"; exit 1; }
           node scripts/promouvoir-google-play.mjs "$PUBLIER" "$DE" "$VERS" "docs/notes-de-version/$PUBLIER.play.txt"
           echo "Google Play : $PUBLIER passée de la piste $DE à la piste $VERS." >> "$GITHUB_STEP_SUMMARY"
+      - name: Version de test
+        if: env.FORGE_RELEASE == 'false'
+        run: |
+          echo "Version de test $PUBLIER : ni tag, ni release, rien sur main." >> "$GITHUB_STEP_SUMMARY"
       # main ne garde aucune demande : la suivante, même identique, reste
       # nouvelle, et une branche qui fusionne main perd la sienne (rien ne part)
       - name: Retirer la demande de main
+        if: env.FORGE_RELEASE != 'false'
         env:
           DE: ${{ needs.verifier.outputs.de }}
           VERS: ${{ needs.verifier.outputs.vers }}
@@ -298,6 +323,7 @@ jobs:
           git rm -q publication/demande.json
           git commit -q -m "Demande de publication traitée ($quoi, branche $BRANCHE)"
       - name: Pousser sur la forge
+        if: env.FORGE_RELEASE != 'false'
         env:
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
         run: |
@@ -310,6 +336,7 @@ jobs:
       # Miroir : le jeton de GitHub ne peut pas pousser un commit qui touche
       # .github/workflows ; dans ce cas, git push github main depuis un ordinateur
       - name: Pousser sur le miroir GitHub
+        if: env.FORGE_RELEASE != 'false'
         run: |
           refs=(HEAD:main)
           if [ "$TYPE" = version ]; then refs+=("refs/tags/$PUBLIER"); fi
@@ -327,6 +354,9 @@ jobs:
     with:
       version: ${{ needs.verifier.outputs.publier }}
       ref: ${{ needs.verifier.outputs.sha }}
+      # Version de test : le .aab seulement, rien joint à une release
+      cibles: ${{ needs.verifier.outputs.forge == 'false' && 'android' || 'tout' }}
+      essai: ${{ needs.verifier.outputs.forge == 'false' }}
     secrets: inherit
 
   ios:
@@ -353,12 +383,15 @@ jobs:
     env:
       VERSION: ${{ needs.verifier.outputs.publier }}
       SHA: ${{ needs.verifier.outputs.sha }}
+      # Version de test : seulement l'envoi à la Play Console
+      FORGE_RELEASE: ${{ needs.verifier.outputs.forge }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.verifier.outputs.sha }}
           fetch-depth: 0
       - name: Forge
+        if: env.FORGE_RELEASE != 'false'
         run: |
           git config user.name "Publication MathALÉA"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -370,20 +403,24 @@ jobs:
           git merge-base --is-ancestor "$SHA" HEAD || { echo "::error::main de la forge ne contient plus $SHA"; exit 1; }
           git tag -f "$VERSION" "$SHA"
       - uses: actions/download-artifact@v8
+        if: env.FORGE_RELEASE != 'false'
         with:
           name: moteur
           path: ${{ runner.temp }}/moteur/moteur
       - uses: actions/download-artifact@v8
+        if: env.FORGE_RELEASE != 'false'
         continue-on-error: true
         with:
           name: ipa-non-signee
           path: ${{ runner.temp }}/ios
       # Moteur de la version, gardé avec elle (AGENTS.md)
       - name: Archive du moteur
+        if: env.FORGE_RELEASE != 'false'
         run: |
           mkdir -p "releases/$VERSION"
           tar -czf "releases/$VERSION/MathALEA-${VERSION#v}-moteur.tar.gz" -C "$RUNNER_TEMP/moteur" moteur
       - name: Release de la forge
+        if: env.FORGE_RELEASE != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
@@ -393,6 +430,7 @@ jobs:
           git commit -q -m "Release $VERSION : installateurs dans releases/$VERSION"
           git push forge HEAD:main
       - name: Miroir GitHub
+        if: env.FORGE_RELEASE != 'false'
         run: |
           git push origin HEAD:main || echo "::warning::Miroir GitHub non mis à jour (git push github main depuis un ordinateur)"
           echo "Release $VERSION : https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/releases/$VERSION" >> "$GITHUB_STEP_SUMMARY"

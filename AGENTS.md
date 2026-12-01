@@ -108,6 +108,7 @@ complète (détails dans le skill, « Vérification »).
   | … « en test interne » / « en test fermé » | `"google_play": "internal"` / `"alpha"` | Google Play sur cette piste seulement |
   | … « sans Google Play » | `"google_play": false` | rien à Google Play |
   | … « et TestFlight » / « iOS aussi » | `"testflight": true` | aussi la version iOS à TestFlight |
+  | « version de test en interne et TestFlight, sans release » | `{"publier": "vX.Y.Z", "forge": false, "google_play": "internal", "testflight": true}` | `.aab` sur la piste de test et iOS à TestFlight, après la même vérification et les mêmes approbations ; ni tag, ni release, ni installateurs, rien sur `main` (le numéro reste libre pour la vraie release) |
   | « on release 0.8.3 dans Google », « passe la 0.8.3 en production sur Google Play » | `{"promouvoir": "v0.8.3", "de": "internal", "vers": "production"}` | le même `.aab`, déjà testé, passe de la piste interne à la production ; rien d'autre (ni construction, ni tag, ni App Store). Version déjà publiée exigée (tag sur la forge) ; `de` et `vers` : `internal`, `alpha`, `beta`, `production` |
 
   - Une demande ambiguë (« publie », « mets à jour » sans dire quoi), ou qui
