@@ -1,0 +1,1 @@
+Fiches : imprimer les exercices d'un chapitre, chacun une fois, avec les corrections. La recherche de l'accueil trouve aussi les parcours de l'Explorer et les fiches de cours, par leur titre ou leur contenu. Références des exercices à jour, suisses en programme suisse. Corrigé : impression de certains parcours qui échouait. Android 15 : affichage bord à bord mis à jour.
