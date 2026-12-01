@@ -69,4 +69,36 @@ describe('onglet Fiches : recherche et parcours dépliables', () => {
     expect(chercherFiches(fiches, 'RELATIFS').map((f) => f.cle)).toEqual(['p#0', 'p#1'])
     expect(chercherFiches(fiches, '  ')).toEqual([])
   })
+  it('cherche aussi dans le contenu, les fiches trouvées par leur titre d’abord (ticket #3)', async () => {
+    const { chercherFiches } = await import('../src/lib/fiches')
+    const contenu: Fiche = {
+      titre: 'Ranger des nombres',
+      blocs: [
+        { type: 'retenir', titre: 'Méthode', texte: 'On compare la **partie entière**, puis les dixièmes.' },
+        { type: 'exemple', enonce: 'Ranger $3{,}5$ et $3{,}48$', etapes: ['Mêmes unités : on regarde les dixièmes.'] },
+      ],
+    }
+    const S: Parcours = { ...parcoursVide(), id: 's', titre: 'Décimaux', niveau: '6e', theme: 'Nombres décimaux', etapes: [etape('e')], fiche: contenu }
+    const T: Parcours = { ...parcoursVide(), id: 't', titre: 'Dixièmes', niveau: '6e', theme: 'Nombres décimaux', etapes: [etape('f')], fiche: fiche('Lire les dixièmes') }
+    const liste = fichesDes([S, T])
+    expect(chercherFiches(liste, 'partie entiere').map((f) => f.cle)).toEqual(['s#0'])
+    expect(chercherFiches(liste, 'dixiemes').map((f) => f.cle)).toEqual(['t#0', 's#0'])
+    expect(chercherFiches(liste, 'centiemes')).toEqual([])
+  })
 })
+
+describe('onglet Fiches : imprimer les exercices d’un chapitre (ticket #2)', () => {
+  it('réunit les exercices des parcours du chapitre, chacun une fois, sans fiche de cours', async () => {
+    const { exercicesDuChapitre } = await import('../src/lib/fiches')
+    const Q2: Parcours = { ...Q, etapes: [etape('c'), etape('a'), { ...etape('a'), nbQuestions: 3 }], titresVisibles: true }
+    const p = exercicesDuChapitre([P, Q2, R], { niveau: '5e', theme: 'Nombres Relatifs' })!
+    expect(p.titre).toBe('Nombres Relatifs')
+    expect(p.etapes.map((e) => `${e.uuid}${e.nbQuestions}`)).toEqual(['a1', 'b1', 'c1', 'a3'])
+    expect(p.fiche).toBeUndefined()
+    expect(p.paliers).toBeUndefined()
+    // Titres masqués dans leur parcours (P n'affiche pas les titres) : toujours masqués à l'impression
+    expect(p.etapes.map((e) => !!e.titreMasque)).toEqual([true, true, false, false])
+    expect(exercicesDuChapitre([P], { niveau: '4e', theme: 'Fractions' })).toBeNull()
+  })
+})
+

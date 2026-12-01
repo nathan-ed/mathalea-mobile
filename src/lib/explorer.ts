@@ -29,7 +29,7 @@ const normaliser = (t: string) =>
     .replace(/[̀-ͯ]/g, '')
     .trim()
     .toLowerCase()
-const cle = (t: string) => normaliser(ALIAS[t.trim()] ?? t)
+export const cle = (t: string) => normaliser(ALIAS[t.trim()] ?? t)
 
 /** Chapitre d'un parcours, comme l'Explorer le range : même degré et même chapitre du référentiel, accents et casse ignorés */
 export const cleChapitre = (p: Pick<Parcours, 'niveau' | 'theme'>) => `${cle(p.niveau)}|${cle(p.theme)}`

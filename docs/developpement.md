@@ -583,6 +583,56 @@ ancienne app.
   panneau ne rouvre plus le clavier sur la correction.
 - Guide en ligne (Pages de la forge), `.ipa` non signée pour iPhone et iPad.
 
+## Tickets #2 à #6 de la forge (décembre 2026)
+
+- #4 : référence d'un exercice relue dans le référentiel du moteur
+  (`src/lib/references.svelte.ts`) : par uuid, celle du niveau du parcours,
+  sinon celle du fichier si elle existe encore dans le pays, sinon la
+  première du pays, sinon la française, sinon celle du fichier. Index posé
+  par `lireReperes` (`+page.svelte`), au changement de pays aussi. Sert à
+  l'impression, aux signalements (le mail donne aussi l'ancienne référence
+  du fichier) et à la recherche de l'accueil. Le 1er décembre 2026, 416
+  étapes sur 571 d'`explorer/` et de la démonstration avaient une référence
+  périmée (surtout le référentiel suisse du 5 novembre). Suite
+  `e2e/references.mjs` : France et Suisse (Nathan : « si on est en CH on a
+  les notations CH »).
+- #3 : la recherche de l'accueil trouve aussi les parcours de l'Explorer
+  absents de l'accueil et les fiches de cours, résultats groupés (Mes
+  parcours, Explorer, Fiches) ; `chercherFiches` lit aussi le contenu des
+  fiches, celles trouvées par leur titre d'abord.
+- #2 : onglet Fiches, « Imprimer les exercices du chapitre » sous un
+  chapitre ouvert (`exercicesDuChapitre`) : exercices de tous les parcours
+  de l'élève de ce chapitre, chacun une fois (même uuid et mêmes réglages),
+  sans fiche de cours ; même panneau d'impression (corrections, 1 à 4
+  versions). Suite `e2e/recherche-impression-chapitre.mjs` (#2 et #3).
+- #5 (avertissements Google Play sur Android 15) : `enableEdgeToEdge()`
+  d'androidx appelait `setStatusBarColor` et `setNavigationBarColor`,
+  obsolètes sous Android 15, même dans la dernière version d'androidx.
+  Remplacé par `bordABord()` (`MainActivity.kt`) : rien sous Android 15
+  (bord à bord d'office), sinon `setDecorFitsSystemWindows(false)` et
+  l'encoche ; les couleurs des barres viennent du thème (`themes.xml`,
+  `barre_navigation` dans `values*-v26` et `values*-v29`). Contrôle :
+  `dexdump` du `classes.dex` de l'APK, plus aucun appel à ces deux
+  fonctions. Confirmation au prochain envoi à la Play Console.
+- #6 (symboles de débogage du code natif) : la Play Console demandait la
+  table des symboles du `.so` Rust, pour lire les plantages natifs avec des
+  noms de fonctions. `ndk.debugSymbolLevel = "SYMBOL_TABLE"` (release),
+  `ndkPath` et `ndkVersion` lus dans `NDK_HOME` (`app/build.gradle.kts`),
+  `CARGO_PROFILE_RELEASE_STRIP=none` (`BuildTask.kt`), et `keepDebugSymbols`
+  limité aux variantes debug : le gabarit de Tauri le mettait dans le bloc
+  `debug`, d'où il s'appliquait à toute l'app, et Gradle ne dépouillait ni
+  n'extrayait rien en release. Contrôle : l'AAB contient
+  `BUNDLE-METADATA/com.android.tools.build.debugsymbols/` et le `.so` de
+  l'APK n'a plus de `.symtab`. L'AAB grossit (50 à 94 Mo sur l'essai sans
+  LTO), pas ce que télécharge l'élève.
+- Impression, hors tickets : avec MathALÉA fc1adc7c3, une aide
+  (`ajouterAide`, note de bas de page en Typst) suivie de « ( » faisait
+  échouer le PDF (« expected comma », 3G22 dans `ch-11ls-transformations`) :
+  Typst lisait `#footnote[…](…)` comme un appel. htmlToTypst coupe l'appel
+  après `#strong[…]` mais pas après une note ; `couperApresNotes`
+  (`moteur/fichiers/src/moteur/index.ts`) ajoute une espace sans chasse.
+  À reverser dans MathALÉA (garde de `htmlToTypst` sur les segments `]`).
+
 ## Prochaine version (après la 0.4.12, numéro à choisir)
 
 Sur `main` depuis la 0.4.12 : retours des testeurs du 4 novembre (5685170),

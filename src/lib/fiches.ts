@@ -2,7 +2,7 @@
 // parcours de l'élève, rangées par chapitre, et les siennes, enregistrées pour
 // y revenir vite, dans l'ordre qu'il choisit. Une fiche enregistrée est une
 // copie : elle reste même si son parcours quitte l'appareil.
-import { paliersDe, type Fiche, type Parcours } from './catalogue'
+import { paliersDe, titreVisible, type Fiche, type Parcours } from './catalogue'
 import { cleChapitre } from './explorer'
 import { estFiche, estObjet, estTexte, listeDe, sansDoublon } from './validation'
 
@@ -80,15 +80,66 @@ export function parParcours(fiches: FicheDuParcours[]) {
 const normaliser = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const mots = (t: string) => normaliser(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
+/** Texte d'une fiche, sans balises : blocs, exemples, questions et légendes */
+function texteFiche(f: Fiche): string {
+  return f.blocs
+    .map((b) => {
+      switch (b.type) {
+        case 'texte':
+          return b.texte
+        case 'retenir':
+          return `${b.titre ?? ''} ${b.texte}`
+        case 'exemple':
+          return [b.titre, b.enonce, ...b.etapes].join(' ')
+        case 'question':
+          return [b.enonce, ...(b.choix ?? []), b.explication].join(' ')
+        case 'graphique':
+          return b.legende ?? ''
+        case 'image':
+          return `${b.alt ?? ''} ${b.legende ?? ''}`
+        case 'lien':
+          return b.titre
+      }
+    })
+    .join(' ')
+}
+
 /**
  * Recherche : chaque mot cherché commence un mot du titre de la fiche, de son
- * parcours, de son chapitre ou de son degré (« aire » ne trouve pas « soustraire »).
+ * parcours, de son chapitre ou de son degré (« aire » ne trouve pas « soustraire »),
+ * ou un mot de son contenu ; les fiches trouvées par leur titre d'abord.
  */
 export function chercherFiches(fiches: FicheDuParcours[], recherche: string) {
   const cherches = mots(recherche)
   if (!cherches.length) return []
-  return fiches.filter((f) => {
-    const debuts = mots(`${f.fiche.titre} ${f.parcours} ${f.theme} ${f.niveau}`)
+  const trouve = (texte: string) => {
+    const debuts = mots(texte)
     return cherches.every((m) => debuts.some((d) => d.startsWith(m)))
-  })
+  }
+  const parTitre = fiches.filter((f) => trouve(`${f.fiche.titre} ${f.parcours} ${f.theme} ${f.niveau}`))
+  const parContenu = fiches.filter((f) => !parTitre.includes(f) && trouve(`${f.fiche.titre} ${f.parcours} ${f.theme} ${f.niveau} ${texteFiche(f.fiche)}`))
+  return [...parTitre, ...parContenu]
+}
+
+/**
+ * Exercices d'un chapitre à imprimer (onglet Fiches, ticket #2 de la forge) :
+ * ceux de tous les parcours de l'élève de ce chapitre, sans fiche de cours,
+ * chacun une fois (même exercice et mêmes réglages). Un parcours fait pour
+ * l'impression seulement : titre du chapitre, titres que l'élève voit déjà.
+ */
+export function exercicesDuChapitre(parcours: Parcours[], chapitre: { niveau: string; theme: string }): Parcours | null {
+  const cle = cleChapitre(chapitre)
+  const duChapitre = parcours.filter((p) => cleChapitre(p) === cle)
+  if (!duChapitre.length) return null
+  const vus = new Set<string>()
+  const etapes = duChapitre.flatMap((p) =>
+    p.etapes.flatMap((e) => {
+      const empreinte = JSON.stringify([e.uuid, e.nbQuestions, e.sup, e.sup2, e.sup3, e.sup4])
+      if (vus.has(empreinte)) return []
+      vus.add(empreinte)
+      return [{ ...e, titreMasque: !titreVisible(p, e) }]
+    }),
+  )
+  const { fiche: _f, paliers: _p, ...base } = duChapitre[0]
+  return { ...base, id: `impression-chapitre-${cle}`, titre: chapitre.theme || 'Sans chapitre', titresVisibles: true, etapes }
 }

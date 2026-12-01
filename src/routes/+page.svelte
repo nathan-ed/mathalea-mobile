@@ -13,6 +13,7 @@
   import { acquisDe, ceinturesObtenues, conditionPalier, etatsPaliers, type Objectif } from '$lib/objectifs'
   import { ecrireClasses, fusionnerCatalogues, lienDeClasse, lireClasses, lireExplorer, sourcesExplorer, nomHorodate, memeClasse, separerClasse, synchroniserClasse, type Classe } from '$lib/partage'
   import { arborescence, reperesDu, reperesParDefaut, type Repere } from '$lib/explorer'
+  import { choisirPaysReferences, poserReferentiel, sansReferentielFrancais } from '$lib/references.svelte'
   import {
     bilan,
     ecrireSeance,
@@ -99,6 +100,11 @@
     cours = { fiche, depuis: vue, ensuite, parcours }
     aller('cours')
   }
+  /** Fiche de l'onglet Fiches ou de la recherche : son parcours, s'il est toujours là, mène à sa page (jamais une séance directe) */
+  function ouvrirFiche(f: FicheDuParcours) {
+    const id = f.cle.slice(0, f.cle.lastIndexOf('#'))
+    ouvrirCours(f.fiche, undefined, tous.find((x) => x.id === id))
+  }
   let seance: TSeance | undefined = $state()
   let relue: TSeance | undefined = $state()
   // Séance relue depuis la page de son parcours ou depuis le Suivi (onglet Séances) : le retour y ramène
@@ -157,9 +163,14 @@
   let explorerNiveau: string | null = $state(null)
   async function lireReperes() {
     const p = pays
+    choisirPaysReferences(p)
     try {
-      const r = reperesDu((await suivre(moteur?.listerExercices(p) ?? Promise.resolve([]))) ?? [])
+      const liste = (await suivre(moteur?.listerExercices(p) ?? Promise.resolve([]))) ?? []
+      const r = reperesDu(liste)
+      if (liste.length) poserReferentiel(p, liste)
       if (p === pays) reperes = r.length ? r : null
+      // Référence française d'un exercice absent du référentiel suisse
+      if (liste.length && p !== 'FR' && sansReferentielFrancais()) poserReferentiel('FR', (await suivre(moteur?.listerExercices('FR') ?? Promise.resolve([]))) ?? [])
     } catch (e) {
       console.warn('Référentiel', e)
     }
@@ -1135,6 +1146,7 @@
       {epingles}
       bind:onglet
       onouvrir={ouvrir}
+      onouvrirFiche={ouvrirFiche}
       oncontinuer={commencer}
       onreglages={() => aller('reglages')}
       onscanner={moteur ? () => (scanSession = true) : undefined}
@@ -1192,11 +1204,7 @@
             fichesEnregistrees = liste
             await stockage!.ecrire(CLE_FICHES, $state.snapshot(liste))
           }}
-          onouvrir={(f) => {
-            // Le parcours de la fiche, s'il est toujours là : sa page, jamais une séance directe
-            const id = f.cle.slice(0, f.cle.lastIndexOf('#'))
-            ouvrirCours(f.fiche, undefined, tous.find((x) => x.id === id))
-          }}
+          onouvrir={ouvrirFiche}
           bind:ouverts={fichesOuvertes}
           bind:recherche={rechercheFiches}
         />

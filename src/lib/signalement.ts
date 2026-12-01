@@ -3,6 +3,7 @@
 // l'élève le voit. Les parcours des enseignants viennent de leurs drives :
 // c'est du contenu publié par des utilisateurs (App Store, règle 1.2).
 import { titreEleve, type Bloc, type Etape, type Parcours } from './catalogue'
+import { referenceDe } from './references.svelte'
 
 export const CONTACT = 'contact@coopmaths.fr'
 // Une adresse mailto trop longue ne s'ouvre pas partout : le contenu est coupé
@@ -39,7 +40,7 @@ export function contenuSignale(p: Parcours, source: string, moteur?: string): st
   if (p.auteurs?.length) lignes.push(`Auteurs : ${p.auteurs.join(', ')}`)
   if (p.objectif) lignes.push(`Objectif : ${p.objectif}`)
   if (p.descriptionEleves) lignes.push(`Description : ${p.descriptionEleves}`)
-  lignes.push('', 'Exercices :', ...p.etapes.map((e, i) => `- ${titreEleve({ titresVisibles: true }, e, i)} (${e.id ?? e.uuid})`))
+  lignes.push('', 'Exercices :', ...p.etapes.map((e, i) => `- ${titreEleve({ titresVisibles: true }, e, i)} (${referenceDe(e, p.niveau) ?? e.uuid})`))
   for (const x of p.paliers ?? []) {
     if (x.pause?.texte) lignes.push('', `Pause après « ${x.titre} » : ${x.pause.texte}`)
     for (const r of [x.ressource, x.pause?.ressource]) if (r) lignes.push(`Ressource « ${r.titre} » : ${r.lien}`)
@@ -89,7 +90,7 @@ export const TYPES_SIGNALEMENT = [
 export type TypeSignalement = (typeof TYPES_SIGNALEMENT)[number]['type']
 
 export interface ExerciceSignale {
-  parcours: Pick<Parcours, 'id' | 'version' | 'titre'>
+  parcours: Pick<Parcours, 'id' | 'version' | 'titre'> & Partial<Pick<Parcours, 'niveau'>>
   etape: Etape
   rang: number // place de l'exercice dans le parcours, à partir de 0
   question?: number // question affichée, à partir de 0
@@ -104,9 +105,9 @@ export interface ExerciceSignale {
  * Lien de l'exercice sur le site, avec les mêmes paramètres mais sans la graine :
  * avec elle, l'élève rouvrirait son tirage et y lirait la correction
  */
-export function lienSite(e: Etape): string {
+export function lienSite(e: Etape, id = e.id): string {
   const p = new URLSearchParams({ uuid: e.uuid })
-  if (e.id) p.set('id', e.id)
+  if (id) p.set('id', id)
   if (e.nbQuestions) p.set('n', String(e.nbQuestions))
   for (const [cle, url] of [['sup', 's'], ['sup2', 's2'], ['sup3', 's3'], ['sup4', 's4']] as const) if (e[cle] !== undefined && e[cle] !== '') p.set(url, String(e[cle]))
   p.set('i', '1')
@@ -157,18 +158,20 @@ function lignesQuestions(qs: QuestionSignalee[], longueurCorrection: number): st
 /** Corps du mail : de quoi retrouver l'exercice vu par l'élève (sans la graine) */
 export function contenuExerciceSignale(x: ExerciceSignale, longueurCorrection = 600): string {
   const e = x.etape
+  const ref = referenceDe(e, x.parcours.niveau ?? '')
   const params = (['nbQuestions', 'sup', 'sup2', 'sup3', 'sup4'] as const).filter((k) => e[k] !== undefined && e[k] !== '').map((k) => `${k} = ${e[k]}`)
   const lignes = [
     `Parcours : ${x.parcours.titre} (${x.parcours.id}, version ${x.parcours.version})`,
     `Exercice ${x.rang + 1}${x.question !== undefined ? `, question ${x.question + 1}` : ''}`,
     `UUID : ${e.uuid}`,
   ]
-  if (e.id) lignes.push(`Référence : ${e.id}`)
+  // Référence du référentiel embarqué ; celle du fichier, si elle a vieilli, aide à retrouver le parcours
+  if (ref) lignes.push(`Référence : ${ref}${e.id && e.id !== ref ? ` (dans le parcours : ${e.id})` : ''}`)
   lignes.push(`Paramètres : ${params.join(', ') || 'par défaut'}`)
   lignes.push(...lignesQuestions(x.questions ?? [], longueurCorrection))
   if (x.questions?.length) lignes.push('')
   lignes.push(
-    `Sur le site (autre tirage) : ${lienSite(e)}`,
+    `Sur le site (autre tirage) : ${lienSite(e, ref)}`,
     '',
     `Application MathALÉA ${x.versionApp}`,
     `Moteur MathALÉA : ${x.moteur ?? 'inconnu'}`,
@@ -185,7 +188,7 @@ export function mailSignalementExercice(x: ExerciceSignale, type: TypeSignalemen
     `Bonjour,\n\n${type === 'autre' ? 'Je vous écris au sujet de cet exercice de l’application MathALÉA.' : `Je signale un problème dans cet exercice de l’application MathALÉA : ${t.libelle.toLowerCase()}.`}\n\n` +
     t.demandes.map((d) => `${d}\n\n\n`).join('') +
     '---\n'
-  const sujet = `${t.libelle} : ${x.etape.id ?? x.etape.uuid}`
+  const sujet = `${t.libelle} : ${referenceDe(x.etape, x.parcours.niveau ?? '') ?? x.etape.uuid}`
   const adresse = (n: number) => `mailto:${CONTACT}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(debut + contenuExerciceSignale(x, n))}`
   // Corrections longues : raccourcies, puis retirées, pour que le mail s'ouvre partout
   for (const n of [600, 250, 0]) if (adresse(n).length <= LONGUEUR_MAX || n === 0) return adresse(n)

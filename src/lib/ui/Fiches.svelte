@@ -3,10 +3,11 @@
   // ordre, puis toutes les fiches de ses parcours par chapitre (fiches.ts).
   // Chapitres dépliables, et parcours dépliables dans un chapitre qui en a
   // plusieurs : sinon la liste est trop longue (une fiche par palier).
-  import { basculer, chercherFiches, deplacer, estEnregistree, fichesDes, parChapitre, parParcours, type FicheDuParcours } from '$lib/fiches'
+  import { basculer, chercherFiches, deplacer, estEnregistree, exercicesDuChapitre, fichesDes, parChapitre, parParcours, type FicheDuParcours } from '$lib/fiches'
   import type { Parcours } from '$lib/catalogue'
   import { cleChapitre } from '$lib/explorer'
-  import { elementListe, listeGroupee } from './classes'
+  import { boutonLien, elementListe, listeGroupee } from './classes'
+  import Impression from './Impression.svelte'
 
   let {
     parcours,
@@ -33,6 +34,9 @@
   const seul = $derived(chapitres.length === 1)
   const deplie = (cle: string) => (seul ? !ouverts.includes('f:' + cle) : ouverts.includes(cle))
   const basculerChapitre = (cle: string) => ouvrirFermer(seul ? 'f:' + cle : cle)
+
+  // Exercices d'un chapitre à imprimer (panneau du bas d'impression, sans fiches de cours)
+  let aImprimer: Parcours | null = $state(null)
 
   const titreSection = 'titre-section'
   const discret = 'text-sm font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest'
@@ -164,7 +168,17 @@
             </div>
           {/each}
         {/if}
+        {@const exercices = exercicesDuChapitre(parcours, c)}
+        {#if exercices?.etapes.length}
+          <button type="button" class="{boutonLien} self-start" onclick={() => (aImprimer = exercices)}>
+            <i aria-hidden="true" class="bx bx-printer"></i> Imprimer les exercices du chapitre
+          </button>
+        {/if}
       {/if}
     {/each}
   {/if}
 </div>
+
+{#if aImprimer}
+  <Impression parcours={aImprimer} onfermer={() => (aImprimer = null)} />
+{/if}

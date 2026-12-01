@@ -22,6 +22,8 @@
   // Organisation des chapitres des parcours ajoutés quand l'élève n'a pas de classe
   const SOURCE_EXPLORER = 'explorer'
   import { organisationDe } from '$lib/catalogue'
+  import { referenceDe } from '$lib/references.svelte'
+  import { chercherFiches, fichesDes, type FicheDuParcours } from '$lib/fiches'
   import { onMount, type Snippet } from 'svelte'
   import type { Parcours } from '$lib/catalogue'
   import type { NiveauExplorer } from '$lib/explorer'
@@ -55,6 +57,7 @@
     suivi,
     fiches,
     onouvrir,
+    onouvrirFiche,
     oncontinuer,
     onreglages,
     onscanner,
@@ -100,6 +103,7 @@
     suivi: Snippet
     fiches?: Snippet // fiches de cours de l'élève (fiches.ts)
     onouvrir: (p: Parcours) => void
+    onouvrirFiche?: (f: FicheDuParcours) => void // fiche trouvée par la recherche de l'accueil
     oncontinuer: (p: Parcours) => void
     onreglages: () => void
     onscanner?: () => void // QR code d'une session partagée ou d'une classe
@@ -192,12 +196,23 @@
   const trouves = $derived(
     recherche.trim()
       ? tous.filter((p) =>
-          normaliser(`${p.titre} ${p.theme} ${p.niveau} ${p.etapes.map((e) => `${e.id} ${e.titre}`).join(' ')}`).includes(
+          normaliser(`${p.titre} ${p.theme} ${p.niveau} ${p.etapes.map((e) => `${e.id} ${referenceDe(e, p.niveau)} ${e.titre}`).join(' ')}`).includes(
             normaliser(recherche.trim()),
           ),
         )
       : [],
   )
+  // Recherche de l'accueil (ticket #3 de la forge) : aussi les parcours de
+  // l'Explorer qui ne sont pas sur l'accueil, et les fiches de cours (titre et contenu)
+  const trouvesExplorer = $derived(
+    recherche.trim()
+      ? explorer
+          .flatMap((n) => n.chapitres.flatMap((c) => c.parcours))
+          .filter((p) => !tous.some((x) => x.id === p.id))
+          .filter((p) => normaliser(`${p.titre} ${p.theme} ${p.niveau} ${p.etapes.map((e) => `${e.id} ${referenceDe(e, p.niveau)} ${e.titre}`).join(' ')}`).includes(normaliser(recherche.trim())))
+      : [],
+  )
+  const fichesTrouvees = $derived(onouvrirFiche && recherche.trim() ? chercherFiches(fichesDes(tous), recherche) : [])
 
   const nbParcours = (n: NiveauExplorer) => n.chapitres.reduce((a, c) => a + c.parcours.length, 0)
   const termines = (s: Source) => s.parcours.filter((p) => resumes[p.id]?.pourcentage != null).length
@@ -287,7 +302,7 @@
  class="bx bx-search"></i>
           <input
             type="search"
-            aria-label="Rechercher un parcours"
+            aria-label="Rechercher un parcours ou une fiche"
             bind:value={recherche}
             class="w-full bg-transparent border-0 p-0 focus:outline-0 focus:ring-0 text-coopmaths-corpus dark:text-coopmathsdark-corpus"
           />
@@ -295,13 +310,30 @@
         {/if}
 
         {#if recherche.trim()}
-          {#each trouves as p (p.id)}
-            <Tuile icon={p.icone} title={p.titre} subtitle={sousTitre(p)} badge={badge(p)} ceintures={ceintures(p)} onclick={() => ouvrir(p)} />
-          {:else}
+          <!-- Résultats groupés par type ; un toucher mène au parcours ou à la fiche -->
+          {#if trouves.length}
+            <h2 class={titreSection}>Mes parcours</h2>
+            {#each trouves as p (p.id)}
+              <Tuile icon={p.icone} title={p.titre} subtitle={sousTitre(p)} badge={badge(p)} ceintures={ceintures(p)} onclick={() => ouvrir(p)} />
+            {/each}
+          {/if}
+          {#if trouvesExplorer.length}
+            <h2 class={titreSection}>Explorer</h2>
+            {#each trouvesExplorer as p (p.id)}
+              <Tuile icon={p.icone} title={p.titre} subtitle={sousTitre(p)} badge={badge(p)} ceintures={ceintures(p)} onclick={() => ouvrir(p)} />
+            {/each}
+          {/if}
+          {#if fichesTrouvees.length}
+            <h2 class={titreSection}>Fiches</h2>
+            {#each fichesTrouvees as f (f.cle)}
+              <Tuile icon="bx-book-reader" title={f.fiche.titre} subtitle={f.parcours} onclick={() => onouvrirFiche?.(f)} />
+            {/each}
+          {/if}
+          {#if !trouves.length && !trouvesExplorer.length && !fichesTrouvees.length}
             <p class="py-8 text-center font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest">
-              Aucun parcours ne correspond.
+              Aucun parcours ni aucune fiche ne correspond.
             </p>
-          {/each}
+          {/if}
         {:else}
           {#if action}
             <!-- Une seule action proposée : l'élève n'a pas à chercher par où continuer -->
