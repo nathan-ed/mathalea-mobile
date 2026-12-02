@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { InfoMoteur, Pays } from '$lib/moteur'
-  import type { Classe } from '$lib/partage'
+  import { lienDeClasse, type Classe } from '$lib/partage'
   import ChampTexte from './ChampTexte.svelte'
   import ChoixRadio from './ChoixRadio.svelte'
-  import { boutonAction, boutonInverse, listeGroupee } from './classes'
+  import { boutonAction, boutonInverse, boutonLien, listeGroupee } from './classes'
   import EnTete from './EnTete.svelte'
   import ConfirmationRestauration from './ConfirmationRestauration.svelte'
   import Feuille from './Feuille.svelte'
@@ -133,6 +133,31 @@
     }
   }
 
+  // Lien d'un dossier suivi, à retrouver et à copier (Nathan, 2 décembre 2026 :
+  // « pour l'instant il disparaît » une fois ajouté). Avec la classe choisie :
+  // le même lien, donné à un camarade, ouvre directement cette classe.
+  let copie = $state('')
+  async function copierLien(c: Classe) {
+    const texte = lienDeClasse(c.lien, c.nom)
+    try {
+      await navigator.clipboard.writeText(texte)
+    } catch {
+      // Presse-papiers refusé (vieux WebView) : copie par une zone de texte cachée
+      const zone = document.createElement('textarea')
+      zone.value = texte
+      zone.setAttribute('readonly', '')
+      zone.style.position = 'fixed'
+      zone.style.opacity = '0'
+      document.body.append(zone)
+      zone.select()
+      document.execCommand('copy')
+      zone.remove()
+    }
+    copie = c.lien
+    setTimeout(() => {
+      if (copie === c.lien) copie = ''
+    }, 2000)
+  }
   const date = (iso?: string) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '')
 </script>
 
@@ -179,7 +204,7 @@
         <ul class={listeGroupee}>
           {#each classes as c (c.lien)}
             <li class="flex flex-row items-center justify-between gap-3 px-4 py-3 bg-coopmaths-canvas-dark dark:bg-coopmathsdark-canvas-dark">
-              <div class="min-w-0">
+              <div class="min-w-0 flex-1">
                 <div class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">{c.nom || 'Classe à choisir'}</div>
                 {#if c.disponibles.length > 1}
                   <ChoixRadio
@@ -189,11 +214,16 @@
                     onchange={(v) => onchoisirClasse(c.lien, v)}
                   />
                 {/if}
+                <div class="{texteDiscret} break-all" data-lien>{lienDeClasse(c.lien, c.nom)}</div>
                 <div class={texteDiscret}>
                   {c.parcours.length} parcours{c.maj
                     ? ` · mis à jour le ${date(c.maj)}`
                     : ''}
                 </div>
+                <button type="button" class="{boutonLien} -ml-3" onclick={() => copierLien(c)}>
+                  <i aria-hidden="true" class="bx {copie === c.lien ? 'bx-check' : 'bx-copy'} text-xl"></i>
+                  {copie === c.lien ? 'Lien copié' : 'Copier le lien'}
+                </button>
                 {#if c.erreur}
                   <div class="text-sm font-bold text-coopmaths-action dark:text-coopmathsdark-action">{c.erreur}</div>
                 {/if}

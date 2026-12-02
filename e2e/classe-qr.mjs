@@ -3,7 +3,9 @@
 // scanne depuis l'accueil (fausse caméra de Chromium) : le dossier est ajouté,
 // sa classe déjà choisie. Sans classe dans le lien, l'élève choisit. L'ancien
 // format MACLA1. (QR codes de l'app enseignant jusqu'à la 0.5) est encore lu.
-// Une classe absente du drive est signalée sans rien ajouter.
+// Une classe absente du drive est signalée sans rien ajouter. Le lien ajouté se
+// retrouve dans les Réglages et se copie (Nathan, 2 décembre 2026 : « pour
+// l'instant il disparaît »).
 //   CAPTURES=<dossier> node e2e/classe-qr.mjs
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -56,6 +58,26 @@ async function eleve(nom, texte, options = {}) {
   return r.page
 }
 const classes = (page) => lireStockage(page, 'classes', [])
+// Réglages : le lien du dossier (avec la classe choisie) est affiché et se copie
+async function lienDansReglages(page, attendu, capture) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await page.getByRole('heading', { name: 'Dossiers partagés' }).waitFor({ timeout: 30_000 })
+  await pagePrete(page)
+  const affiche = await page.locator('[data-lien]').first().innerText()
+  ok(affiche === attendu, `Réglages : le lien du dossier est affiché (${affiche})`)
+  const copier = page.getByRole('button', { name: 'Copier le lien' }).first()
+  await copier.scrollIntoViewIfNeeded()
+  await copier.click()
+  await page.getByRole('button', { name: 'Lien copié' }).waitFor({ timeout: 5_000 })
+  const presse = await page.evaluate(() => navigator.clipboard.readText())
+  ok(presse === attendu, `« Copier le lien » met le lien dans le presse-papiers (${presse})`)
+  await page.locator('[data-lien]').first().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${captures}/${capture}` })
+  await page.goBack()
+  await page.getByRole('button', { name: SCANNER }).waitFor({ timeout: 30_000 })
+  await pagePrete(page)
+}
 
 // ---------- Lien du dossier avec ?classe=5B : directement la 5B ----------
 const a = await eleve('a', `${lien}?classe=5B`)
@@ -76,6 +98,7 @@ await a.getByRole('dialog').waitFor({ state: 'detached', timeout: 30_000 }).catc
 await pagePrete(a)
 ca = await classes(a)
 ok(ca.length === 1 && ca[0].nom === '5B', 'scanné une seconde fois : toujours une seule classe')
+await lienDansReglages(a, `${lien}?classe=5B`, 'classe-qr-6-lien-reglages-clair.png')
 
 // ---------- Lien du dossier sans classe : l'élève choisit ----------
 // Depuis le bouton de l'écran vide, sous le champ du lien
@@ -99,6 +122,7 @@ const cm = await classes(m)
 ok(cm.length === 1 && cm[0].lien === lien && cm[0].nom === '5A', 'ancien QR code de classe (MACLA1.) : classe 5A ajoutée')
 await pagePrete(m)
 await m.screenshot({ path: `${captures}/classe-qr-4-ancien-bureau-sombre.png` })
+await lienDansReglages(m, `${lien}?classe=5A`, 'classe-qr-7-lien-reglages-sombre.png')
 
 // ---------- Classe pas encore sur le drive ----------
 const c = await eleve('c', `${lien}?classe=5C`)
