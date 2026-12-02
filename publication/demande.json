@@ -1,1 +1,6 @@
-{ "publier": "v0.8.4", "forge": false, "google_play": "internal", "testflight": true }
+{
+  "publier": "v0.8.4",
+  "forge": false,
+  "google_play": "internal",
+  "testflight": true
+}
