@@ -86,7 +86,7 @@
       ),
   )
   const libelleVerifier = $derived(
-    unique ? 'Vérifier' : presentation === 'un_exo_par_page' ? 'Soumettre l’exercice' : 'Soumettre',
+    unique ? 'Vérifier' : presentation === 'un_exo_par_page' ? 'Vérifier l’exercice' : 'Vérifier les réponses',
   )
   const libelleSuivant = $derived(
     derniere ? 'Voir le bilan' : presentation === 'une_question_par_page' ? 'Question suivante' : 'Exercice suivant',
@@ -402,7 +402,7 @@
   /** Bouton Vérifier (une question) ou Soumettre (page entière) */
   function verifierPageAvecGarde() {
     if (unique) void verifierPage()
-    else garder(pages[page], false, 'Soumettre quand même', () => void verifierPage())
+    else garder(pages[page], false, 'Vérifier quand même', () => void verifierPage())
   }
 
   /** Vérifie toutes les questions de la page (bouton Vérifier ou Soumettre) */
@@ -418,7 +418,7 @@
   }
 
   function soumettreAvecGarde() {
-    garder(liste, false, 'Soumettre quand même', () => void soumettreTentative())
+    garder(liste, false, 'Terminer quand même', () => void soumettreTentative())
   }
 
   /** Correction à la fin : toutes les questions sont vérifiées en relecture */
@@ -702,7 +702,7 @@
       {#if finale && !seance.soumise}
         {#if derniere}
           <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={soumettreAvecGarde}>
-            Soumettre la tentative
+            Terminer l’essai
           </button>
         {:else}
           <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={() => allerPage(page + 1)}>
@@ -781,16 +781,16 @@
       <div class="flex flex-row justify-center">
         {#if peutTerminer}
           <button type="button" class="{boutonLien} flex-1" onclick={terminerMaintenant}>
-            {finale && !seance.soumise ? 'Soumettre maintenant' : 'Terminer maintenant'}
+            Terminer maintenant
           </button>
         {/if}
-        <button type="button" class="{boutonLien} flex-1" onclick={() => (sortie = 'suppression')}>Supprimer la tentative</button>
+        <button type="button" class="{boutonLien} flex-1" onclick={() => (sortie = 'suppression')}>Supprimer cet essai</button>
       </div>
     </Feuille>
   {:else if sortie === 'suppression'}
     <Feuille onfermer={() => (sortie = 'choix')}>
-      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer cette tentative ?</p>
-      <p class="text-sm">Les réponses de cette tentative seront effacées. Les passages terminés sont gardés.</p>
+      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer cet essai ?</p>
+      <p class="text-sm">Les réponses de cet essai seront effacées. Les essais terminés sont gardés.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (sortie = 'choix')}>Annuler</button>
         <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={supprimerTentative}>Supprimer</button>

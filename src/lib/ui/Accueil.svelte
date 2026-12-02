@@ -144,7 +144,7 @@
     resumes[p.id]?.enCours
       ? `En cours · question ${Math.min(resumes[p.id].fait + 1, resumes[p.id].sur)} sur ${resumes[p.id].sur}`
       : ceintures(p)?.length
-        ? `${p.niveau} · ${resumes[p.id].paliers!.reussis} / ${resumes[p.id].paliers!.total} ${resumes[p.id].paliers!.total > 1 ? 'ceintures' : 'ceinture'}`
+        ? `${p.niveau} · ${resumes[p.id].paliers!.reussis} ${resumes[p.id].paliers!.reussis > 1 ? 'ceintures' : 'ceinture'} sur ${resumes[p.id].paliers!.total}`
       : resumes[p.id]?.paliers
         ? `${p.niveau} · ${organisationDe(p)}`
         : `${p.niveau} · ${organisationDe(p) || difficultes[p.difficulte - 1]}`
@@ -466,7 +466,7 @@
             <!-- Des parcours déjà là : l'ajout de la classe tient sur une ligne -->
             <div class="liste-lignes flex flex-col mt-4">
               <button type="button" class="ligne-action-accueil" onclick={() => (formulaireOuvert = true)}>
-                <i aria-hidden="true" class="bx bx-plus-circle"></i> Ajouter le dossier de ma classe
+                <i aria-hidden="true" class="bx bx-plus-circle"></i> Ajouter le lien de ma classe
               </button>
               <!-- La sauvegarde reste à portée sur l'accueil (0.7.5) -->
               {#if onrestaurer && onresumer && onapercuSauvegarde && onfusionner}<RecupererSauvegarde {onresumer} onapercu={onapercuSauvegarde} {onrestaurer} {onfusionner} />{/if}
@@ -476,7 +476,7 @@
               <h2 class="mt-2 text-2xl font-bold leading-tight text-coopmaths-struct dark:text-coopmathsdark-struct">Ajouter sa classe</h2>
               <p class="mt-1 text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light">Le lien donné par l’enseignant apporte les parcours de la classe.</p>
             {:else}
-              <h2 class={titreSection}>Ajouter le dossier de sa classe</h2>
+              <h2 class={titreSection}>Ajouter le lien de sa classe</h2>
             {/if}
             <!-- Formulaire : Entrée ajoute le dossier ; le lien reste si l'ajout échoue -->
             <form
@@ -486,12 +486,12 @@
                 if (lien.trim() && !ajoutEnCours) ajouter()
               }}
             >
-              <ChampTexte id="lien-accueil" titre="Lien de partage donné par l’enseignant" bind:valeur={lien} type="url" />
+              <ChampTexte id="lien-accueil" titre="Lien donné par l’enseignant" bind:valeur={lien} type="url" />
               {#if messageLien}
                 <p class="text-sm font-bold text-coopmaths-action dark:text-coopmathsdark-action" role="alert">{messageLien}</p>
               {/if}
               <button type="submit" class="{boutonAction} w-full disabled:opacity-40" style="min-height: 44px" disabled={!lien.trim() || ajoutEnCours} aria-busy={ajoutEnCours}>
-                {ajoutEnCours ? 'Ajout du dossier…' : 'Ajouter le dossier'}
+                {ajoutEnCours ? 'Ajout du lien…' : 'Ajouter le lien'}
               </button>
             </form>
             <div class="liste-lignes flex flex-col mt-4">

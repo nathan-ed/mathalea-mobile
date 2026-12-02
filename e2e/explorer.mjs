@@ -230,7 +230,7 @@ for (const [appareil, theme] of [
   await e.getByRole('button', { name: 'Commencer', exact: true }).click()
 
   // Fiche de la ceinture blanche, montrée d'office la première fois
-  const entrainement = e.getByRole('button', { name: 'Commencer l’entraînement' })
+  const entrainement = e.getByRole('button', { name: 'Commencer les exercices' })
   await entrainement.waitFor({ timeout: 30_000 })
   ok((await titre(e)) === ficheBlanche.titre, `${suffixe} : fiche de la ceinture avant l'entraînement`)
   ok(await touchable(entrainement), `${suffixe} : « Commencer l'entraînement » visible et touchable`)
@@ -276,7 +276,7 @@ for (const [appareil, theme] of [
   ok(new RegExp(`\\d+ bonnes? réponses? sur ${nbBlanche}`).test(bilan), `${suffixe} : bilan sur ${nbBlanche} questions`)
   await cap(e, `6-bilan-${suffixe}`)
   ok(await e.getByRole('button', { name: `Revoir la fiche : ${ficheBlanche.titre}` }).isVisible(), `${suffixe} : bilan sous le seuil, fiche à revoir`)
-  await e.getByRole('button', { name: 'Voir la carte du parcours' }).click()
+  await e.getByRole('button', { name: 'Revenir au parcours' }).click()
   await pagePrete(e)
   // La fiche reste dans le parcours, comme ressource ; la séance suivante commence sans elle
   await e.getByRole('button', { name: `Fiche : ${ficheBlanche.titre}`, exact: true }).click()

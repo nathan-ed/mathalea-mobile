@@ -164,7 +164,7 @@ Since version 0.6 the app is for students only. Teachers prepare paths on the Ma
 How to test without a class:
 1. Open the app and choose a curriculum ("France" or "Suisse").
 2. Explorer tab: paths proposed by the MathALÉA team, by grade and chapter (downloaded from CoopMaths' public kDrive folder, so the first opening needs an internet connection; afterwards the copy works offline). Open a path, for example "Additionner et soustraire des relatifs" (5e, France), tap "Commencer" and answer with the maths keyboard: each answer is corrected immediately and the progress is saved on the device. With "France", "Tester son niveau" gives a 15-question test.
-3. To see a teacher's class, paste this demonstration folder link in the field "Lien de partage donné par l’enseignant" on the home screen ("Mes parcours"), then tap "Ajouter le dossier":
+3. To see a teacher's class, paste this demonstration folder link in the field "Lien donné par l’enseignant" on the home screen ("Mes parcours"), then tap "Ajouter le lien":
 https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json
 A class "Démonstration" with four paths appears. The QR code icon at the top of the home screen does the same by scanning the QR code of such a link.
 4. Shared session: on a path page, "Autres actions" > "Session partagée" shows a 5-character code and its QR code. Another device scans it from its home screen (QR code icon) and gets exactly the same questions.

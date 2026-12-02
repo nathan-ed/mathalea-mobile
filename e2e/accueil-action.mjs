@@ -138,7 +138,7 @@ for (const [appareil, theme, ecran] of [
   await repondreUne('action', 1)
   await toucher(page.locator('footer').getByRole('button', { name: 'Voir le bilan' }))
   await page.getByText('Ceinture orange obtenue').waitFor({ timeout: 30_000 })
-  await toucher(page.getByRole('button', { name: 'Voir la carte du parcours' }))
+  await toucher(page.getByRole('button', { name: 'Revenir au parcours' }))
   await versAccueil()
 
   // ---------- Ceinture obtenue : la suivante est proposée ----------
@@ -150,7 +150,7 @@ for (const [appareil, theme, ecran] of [
   await page.locator('main math-field').first().waitFor({ timeout: 120_000 })
   ok((await seance('action')).etapes.join() === '1', `${appareil} : le bouton lance la ceinture verte`)
   await toucher(page.getByRole('button', { name: 'Quitter', exact: true }))
-  await toucher(page.getByRole('button', { name: 'Supprimer la tentative' }))
+  await toucher(page.getByRole('button', { name: 'Supprimer cet essai' }))
   await toucher(page.getByRole('button', { name: 'Supprimer', exact: true }))
   await versAccueil()
 

@@ -113,7 +113,7 @@
       {:else}
         <p class="text-sm">{NB_QUESTIONS} questions, corrigées à la fin. Avec {SEUIL_TEST} % ou plus, la {ceintureDu(choisi).toLowerCase()} est obtenue.</p>
         <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => agir(oncommencer)}>
-          {etat[n.cle]?.valideLe ? 'Repasser le test' : 'Commencer'}
+          {etat[n.cle]?.valideLe ? 'Refaire le test' : 'Commencer'}
         </button>
       {/if}
     </Feuille>

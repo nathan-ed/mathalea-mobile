@@ -63,7 +63,7 @@ for (const original of choisis) {
     await pause(page, 1200)
     const ceinture = `${nomCeinture(p, k)} · ${palier.titre}`
     // Fiche de cours : toutes les étapes dévoilées
-    const fiche = page.getByRole('button', { name: 'Commencer l’entraînement' })
+    const fiche = page.getByRole('button', { name: 'Commencer les exercices' })
     if (await fiche.count()) {
       for (let i = 0; i < 40; i++) {
         const suite = page.getByRole('button', { name: /^(Voir la première étape|Étape suivante)$/ })

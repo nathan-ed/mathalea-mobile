@@ -301,10 +301,10 @@
         style="min-height: 44px"
         onclick={onrefaire}
       >
-        {palier ? `Refaire : ${palier.nom.toLowerCase()}` : 'Tout refaire'}
+        {palier ? `Refaire ${avecArticle(palier.nom)}` : 'Tout refaire'}
       </button>
       {#if palier}
-        <button type="button" class="{b.passees.length === 0 && palier.suite?.attendDate ? boutonAction : boutonLien} w-full" style="min-height: 44px" onclick={onfermer}>Voir la carte du parcours</button>
+        <button type="button" class="{b.passees.length === 0 && palier.suite?.attendDate ? boutonAction : boutonLien} w-full" style="min-height: 44px" onclick={onfermer}>Revenir au parcours</button>
       {:else}
         <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={() => navigation.versAccueil()}>
           Retour à l’accueil

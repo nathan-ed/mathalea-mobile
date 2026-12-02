@@ -74,7 +74,7 @@ for (const appareil of ['telephone', 'bureau']) {
   await page.getByText(/Question 1 sur 15/).waitFor({ timeout: 120000 })
   ok(true, `${appareil} : séance de test reprise au relancement`)
   await page.goBack()
-  await page.getByRole('button', { name: 'Supprimer la tentative' }).click()
+  await page.getByRole('button', { name: 'Supprimer cet essai' }).click()
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
   await page.getByRole('button', { name: /^CM1 · ceinture blanche/ }).waitFor({ timeout: 60000 }).catch(() => {})
   ok(await visible(page.getByRole('button', { name: /^CM1 · ceinture blanche/ })), `${appareil} : niveaux affichés après la suppression de la tentative`)

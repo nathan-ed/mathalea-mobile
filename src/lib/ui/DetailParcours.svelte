@@ -445,7 +445,7 @@
     {/if}
 
     {#if passages.length}
-      <h2 class={titreSection}>Passages</h2>
+      <h2 class={titreSection}>Essais</h2>
       <ul class={listeGroupee}>
         {#each [...passages].reverse() as s (s.debut)}
           {@const b = bilan(s)}
@@ -474,7 +474,7 @@
     {@const action = (icone: string, libelle: string, fn: () => void) => ({ icone, libelle, fn })}
     {@const actions = [
       ...(enCours
-        ? [action('bx-revision', avecPaliers ? `Refaire ${parcours.style === 'ceintures' ? 'cette ceinture' : 'ce palier'} depuis le début` : 'Tout refaire', onrefaire), action('bx-trash', 'Supprimer la tentative en cours', () => (feuille = 'suppression'))]
+        ? [action('bx-revision', avecPaliers ? `Refaire ${parcours.style === 'ceintures' ? 'cette ceinture' : 'ce palier'} depuis le début` : 'Tout refaire', onrefaire), action('bx-trash', 'Supprimer l’essai en cours', () => (feuille = 'suppression'))]
         : []),
       action('bx-group', 'Session partagée', creerSession),
       action('bx-log-in', 'Rejoindre une session', () => {
@@ -501,8 +501,8 @@
     </Feuille>
   {:else if feuille === 'suppression'}
     <Feuille onfermer={() => (feuille = null)}>
-      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer la tentative en cours ?</p>
-      <p class="text-sm">Les réponses de cette tentative seront effacées. Les passages terminés sont gardés.</p>
+      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer l’essai en cours ?</p>
+      <p class="text-sm">Les réponses de cet essai seront effacées. Les essais terminés sont gardés.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (feuille = null)}>Annuler</button>
         <button

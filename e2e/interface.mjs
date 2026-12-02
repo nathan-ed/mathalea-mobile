@@ -82,7 +82,7 @@ for (const [appareil, theme, ecran] of [
   {
     const { ctx, page } = await ouvrir(ecran, theme, { profil: 'eleve', pays: 'FR' })
     await page.getByText('Ajouter sa classe').waitFor({ timeout: 60_000 })
-    ok(await page.getByLabel('Lien de partage donné par l’enseignant').isVisible(), `${appareil} : premier lancement, champ du lien`)
+    ok(await page.getByLabel('Lien donné par l’enseignant').isVisible(), `${appareil} : premier lancement, champ du lien`)
     ok(await page.getByRole('button', { name: 'Je n’ai pas de lien' }).isVisible(), `${appareil} : « Je n’ai pas de lien »`)
     ok(await page.getByRole('button', { name: 'Récupérer une sauvegarde' }).isVisible(), `${appareil} : « Récupérer une sauvegarde »`)
     ok(!(await page.getByLabel('Rechercher un parcours').count()), `${appareil} : pas de recherche sans parcours`)
@@ -111,10 +111,10 @@ for (const [appareil, theme, ecran] of [
   ok(mini.length === 7 && mini.every((c) => c.aObtenir && c.motif), `${appareil} : 7 ceintures en petit, hachurées tant qu'elles ne sont pas obtenues`, JSON.stringify(mini))
   ok(!(await page.locator('.bx-dots-vertical-rounded').count()) && !(await page.locator('.ligne-tuile .bx-hide').count()), `${appareil} : ni « ⋯ » ni œil sur les lignes`)
   // Ajout de la classe : une ligne qui se déploie
-  const ajouter = page.getByRole('button', { name: 'Ajouter le dossier de ma classe' })
-  ok((await ajouter.isVisible()) && !(await page.getByLabel('Lien de partage donné par l’enseignant').count()), `${appareil} : ajout de la classe en une ligne`)
+  const ajouter = page.getByRole('button', { name: 'Ajouter le lien de ma classe' })
+  ok((await ajouter.isVisible()) && !(await page.getByLabel('Lien donné par l’enseignant').count()), `${appareil} : ajout de la classe en une ligne`)
   await toucher(page, ajouter)
-  ok(await page.getByLabel('Lien de partage donné par l’enseignant').isVisible(), `${appareil} : la ligne déploie le formulaire`)
+  ok(await page.getByLabel('Lien donné par l’enseignant').isVisible(), `${appareil} : la ligne déploie le formulaire`)
   ok(!(await debordement(page)), `${appareil} : accueil, aucun débordement`)
   await cap(page, '2-accueil')
 
@@ -191,7 +191,7 @@ for (const [appareil, theme, ecran] of [
   // Retour à la page du parcours, puis le bouton de la barre du bas (la fiche montrée d'office avant la première séance)
   await toucher(page, page.getByRole('button', { name: 'Revenir en arrière' }))
   await toucher(page, page.locator('main li.palier-actif button.bouton-palier'))
-  const entrainement = page.getByRole('button', { name: 'Commencer l’entraînement' })
+  const entrainement = page.getByRole('button', { name: 'Commencer les exercices' })
   if (await entrainement.isVisible({ timeout: 5_000 }).catch(() => false)) await toucher(page, entrainement)
   await page.locator('main math-field, main .question-eleve').first().waitFor({ timeout: 120_000 })
   await pagePrete(page)

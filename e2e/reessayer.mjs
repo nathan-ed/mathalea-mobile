@@ -159,7 +159,7 @@ for (const [appareil, theme, ecran] of [
     await taperDans(page, page.locator('main math-field').first(), '999')
     await pagePrete(page)
     ok((await proposer.count()) === 0, `${appareil} : correction à la fin, question ${i + 1}, rien de proposé`)
-    await toucher(page, page.locator('footer').getByRole('button', { name: i < 2 ? 'Question suivante' : 'Soumettre la tentative' }))
+    await toucher(page, page.locator('footer').getByRole('button', { name: i < 2 ? 'Question suivante' : 'Terminer l’essai' }))
   }
   await page.locator('.pastille-verification').first().waitFor({ timeout: 30_000 })
   await pagePrete(page)

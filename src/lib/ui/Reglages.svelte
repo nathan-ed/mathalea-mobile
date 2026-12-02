@@ -199,7 +199,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class={titreSection}>Dossiers partagés</h2>
+      <h2 class={titreSection}>Classes</h2>
       {#if classes.length}
         <ul class={listeGroupee}>
           {#each classes as c (c.lien)}
@@ -230,7 +230,7 @@
               </div>
               <button
                 type="button"
-                aria-label="Retirer le dossier {c.nom}"
+                aria-label="Retirer la classe {c.nom}"
                 class="bouton-icone"
                 onclick={() => (aRetirer = c)}
               >
@@ -246,7 +246,7 @@
       {/if}
       <ChampTexte
         id="lien-classe"
-        titre="Lien de partage du dossier"
+        titre="Lien donné par l’enseignant"
         bind:valeur={lien}
         type="url"
       />
@@ -261,7 +261,7 @@
         aria-busy={enCours}
         onclick={ajouter}
       >
-        Ajouter le dossier
+        Ajouter le lien
       </button>
     </section>
 
@@ -343,8 +343,8 @@
   {#if aRetirer}
     {@const c = aRetirer}
     <Feuille onfermer={() => (aRetirer = null)}>
-      <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Retirer le dossier {c.nom || ''} ?</p>
-      <p class="text-sm">Ses parcours disparaissent de l’accueil. Les résultats et le suivi restent sur cet appareil ; le dossier se rajoute avec son lien.</p>
+      <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Retirer la classe {c.nom || ''} ?</p>
+      <p class="text-sm">Ses parcours disparaissent de l’accueil. Les résultats et le suivi restent sur cet appareil ; la classe se rajoute avec son lien.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (aRetirer = null)}>Annuler</button>
         <button

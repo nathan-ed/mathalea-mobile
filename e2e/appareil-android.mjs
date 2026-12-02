@@ -148,7 +148,7 @@ await page.goBack();
 const DEMO = "https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json";
 await toucher(page.locator("#lien-accueil"));
 await page.locator("#lien-accueil").fill(DEMO);
-await toucher(page.getByRole("button", { name: "Ajouter le dossier" }));
+await toucher(page.getByRole("button", { name: "Ajouter le lien" }));
 await page
   .getByRole("button", { name: /^\s*Nombres relatifs/ })
   .first()
@@ -164,7 +164,7 @@ await toucher(
   page.getByRole("button", { name: /^(Commencer|Continuer)/ }).first(),
 );
 const entrainement = page.getByRole("button", {
-  name: "Commencer l’entraînement",
+  name: "Commencer les exercices",
 });
 if (await entrainement.isVisible({ timeout: 4000 }).catch(() => false))
   await toucher(entrainement);

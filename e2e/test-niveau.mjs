@@ -39,8 +39,8 @@ async function toutCorrect(page) {
 async function seanceJusquAuBilan(page) {
   // Dernière question, où l'on soumet la tentative
   await page.getByRole('tablist', { name: 'Questions' }).getByRole('tab').last().click({ timeout: 120_000 })
-  await page.getByRole('button', { name: 'Soumettre la tentative' }).click({ timeout: 120_000 })
-  const garde = page.getByRole('button', { name: 'Soumettre quand même' })
+  await page.getByRole('button', { name: 'Terminer l’essai' }).click({ timeout: 120_000 })
+  const garde = page.getByRole('button', { name: 'Terminer quand même' })
   if (await garde.isVisible().catch(() => false)) await garde.click()
   // Bilan direct : pas de page de relecture
   await page.getByText(/obtenue|Il faut/).first().waitFor({ timeout: 120_000 })
@@ -192,8 +192,8 @@ for (const theme of ['clair', 'sombre']) {
   await taperDans(page, champ, String(attendue))
   await pagePrete(page) // brouillon (350 ms)
   await page.getByRole('tablist', { name: 'Questions' }).getByRole('tab').last().click()
-  await page.getByRole('button', { name: 'Soumettre la tentative' }).click()
-  const garde = page.getByRole('button', { name: 'Soumettre quand même' })
+  await page.getByRole('button', { name: 'Terminer l’essai' }).click()
+  const garde = page.getByRole('button', { name: 'Terminer quand même' })
   await garde.click({ timeout: 5000 }).catch(() => {})
   await page.getByRole('button', { name: 'Voir le bilan' }).click({ timeout: 120_000 })
   const essai = await page.evaluate(() => JSON.parse(localStorage.getItem('copie:seance:figure')).essais.find((e) => e.etape === 0))

@@ -52,8 +52,8 @@ await toucherLent(page.getByRole('button', { name: 'Vérifier' }))
 ok(await page.getByRole('button', { name: /Question suivante|Voir le bilan/ }).isVisible(), 'séance : un toucher sur Vérifier corrige la question')
 ok(!(await page.evaluate(() => document.activeElement?.closest('math-field'))), 'séance : clavier refermé après la correction')
 
-// Page de plusieurs questions : une réponse tapée, puis « Soumettre » ; le
-// panneau « Soumettre quand même ? » doit rester ouvert (il se refermait quand
+// Page de plusieurs questions : une réponse tapée, puis « Vérifier l’exercice » ; le
+// panneau « Vérifier quand même ? » doit rester ouvert (il se refermait quand
 // le champ, en perdant le focus, signalait la fin de sa saisie)
 // Relancement : la séance reprend à sa question ; on la quitte pour l'accueil
 await page.goto(process.env.BASE ?? 'http://localhost:1420/')
@@ -66,8 +66,8 @@ const premier = page.locator('main math-field').first()
 await premier.waitFor({ timeout: 20000 })
 await taperDans(page, premier, '12')
 await pagePrete(page)
-await toucherLent(page.getByRole('button', { name: /^Soumettre/ }).first())
-ok(await page.getByRole('dialog').getByText('Soumettre quand même ?').isVisible(), 'page : un toucher sur Soumettre ouvre le panneau, qui reste ouvert')
+await toucherLent(page.getByRole('button', { name: /^Vérifier (l’exercice|les réponses)/ }).first())
+ok(await page.getByRole('dialog').getByText('Vérifier quand même ?').isVisible(), 'page : un toucher sur Vérifier ouvre le panneau, qui reste ouvert')
 await nav.close()
 console.log(echecs ? `${echecs} ÉCHEC(S)` : 'TOUT VERT')
 process.exit(echecs ? 1 : 0)

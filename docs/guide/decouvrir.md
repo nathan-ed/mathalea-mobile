@@ -12,19 +12,19 @@ Au premier lancement, choisissez France ou Suisse.
 
 ## 2. Le lien du dossier
 
-L'accueil attend le dossier de la classe. Touchez le champ « Lien de partage donné par l’enseignant ».
+L'accueil attend le dossier de la classe. Touchez le champ « Lien donné par l’enseignant ».
 
 ![Accueil au premier lancement](images/decouvrir-2-accueil.png)
 
 ## 3. Le dossier de démonstration
 
-Collez ce lien, puis touchez « Ajouter le dossier » :
+Collez ce lien, puis touchez « Ajouter le lien » :
 
 `https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json`
 
 C'est exactement ce que fait un élève avec le lien de son enseignant (ou en scannant le QR code de sa classe, avec l'icône en haut de l'accueil).
 
-![Ajouter le dossier de démonstration](images/decouvrir-3-lien-demonstration.png)
+![Ajouter le lien de démonstration](images/decouvrir-3-lien-demonstration.png)
 
 ## 4. Les parcours de la classe
 
@@ -44,6 +44,6 @@ Touchez une case : le clavier de MathALÉA s'ouvre. Répondez, puis touchez « S
 
 ![Une question](images/decouvrir-6-question.png)
 
-Pour retirer la démonstration : Réglages, « Dossiers partagés », la croix sur sa ligne.
+Pour retirer la démonstration : Réglages, « Classes », la croix sur sa ligne.
 
 Pour préparer vos propres parcours : [Créer un parcours et le publier avec le Nuage](parcours-nuage.md).

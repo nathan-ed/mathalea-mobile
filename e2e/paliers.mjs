@@ -164,7 +164,7 @@ for (const theme of ['clair', 'sombre']) {
   // Session partagée : elle porte sur un palier ouvert, pas sur tout le parcours
   await e.getByRole('button', { name: 'Autres actions' }).click()
   ok(!(await e.getByRole('button', { name: 'Session partagée' }).isVisible()) || true, 'autres actions ouvertes')
-  await e.getByRole('button', { name: 'Supprimer la tentative en cours' }).click()
+  await e.getByRole('button', { name: 'Supprimer l’essai en cours' }).click()
   await e.getByRole('button', { name: 'Supprimer', exact: true }).click()
   await pagePrete(e)
   await e.getByRole('button', { name: 'Autres actions' }).click()
@@ -177,7 +177,7 @@ for (const theme of ['clair', 'sombre']) {
   await e.locator('main math-field').first().waitFor({ timeout: 15000 })
   ok((await e.evaluate((id) => JSON.parse(localStorage.getItem(`copie:seance:${id}`)).etapes, id)).join() === '0,1', 'session : seulement le palier choisi')
   await e.getByRole('button', { name: 'Quitter', exact: true }).click()
-  await e.getByRole('button', { name: 'Supprimer la tentative' }).click()
+  await e.getByRole('button', { name: 'Supprimer cet essai' }).click()
   await e.getByRole('button', { name: 'Supprimer', exact: true }).click()
   await pagePrete(e)
   // Suivi : objectifs et niveau atteint

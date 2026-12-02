@@ -986,7 +986,7 @@ async function jouerSeance(e, p, nomCeinture) {
       }
       if (process.env.DEBUG) console.log('retours', await page.locator('main').evaluate((m) => [...m.querySelectorAll('[id^="feedbackEx"]')].map((x) => x.id + ' : ' + x.textContent.trim()).join(' | ')))
       // Bouton du bas : vérifier la question ou soumettre la page
-      const bas = page.locator('footer').getByRole('button', { name: /^(Vérifier|Soumettre l’exercice|Soumettre)$/ })
+      const bas = page.locator('footer').getByRole('button', { name: /^(Vérifier|Vérifier l’exercice|Vérifier les réponses)$/ })
       if (await bas.count()) {
         if (await bas.first().isDisabled()) {
           problemes.push(`${etiquette}: Vérifier reste inactif après la réponse`)
@@ -1007,7 +1007,7 @@ async function jouerSeance(e, p, nomCeinture) {
     for (const c of await incoherencesVert(page)) problemes.push(`couleur de la correction (${c})`)
     await pause(page, 300)
     // Suite : question ou exercice suivant, soumission de la tentative (correction à la fin), bilan
-    const suivant = page.locator('footer').getByRole('button', { name: /^(Question suivante|Exercice suivant|Soumettre la tentative|Voir le bilan)$/ })
+    const suivant = page.locator('footer').getByRole('button', { name: /^(Question suivante|Exercice suivant|Terminer l’essai|Voir le bilan)$/ })
     if (!(await suivant.count())) {
       // Question passée : on est déjà sur la suivante, ou au garde-fou, ou au bilan
       const garde = page.getByRole('button', { name: /quand même$/ })
@@ -1038,7 +1038,7 @@ async function jouerSeance(e, p, nomCeinture) {
         { timeout: 30_000, quoi: 'arrivée au bilan' },
       ).catch(() => problemes.push('« Voir le bilan » ne mène pas au bilan'))
     }
-    if (libelle === 'Soumettre la tentative') {
+    if (libelle === 'Terminer l’essai') {
       const garde = page.getByRole('button', { name: /quand même$/ })
       if (await garde.count()) {
         if (!e.videsAttendus?.size) problemes.push(`garde-fou « ${(await garde.innerText()).trim()} » alors que tout est répondu`)
@@ -1170,7 +1170,7 @@ for (const f of fichiers) {
         const nom = `ceinture ${k + 1} « ${paliers[k].titre} »`
         await pause(page, 800)
         // Fiche de cours d'abord (première fois)
-        const fiche = page.getByRole('button', { name: 'Commencer l’entraînement' })
+        const fiche = page.getByRole('button', { name: 'Commencer les exercices' })
         if (await fiche.count()) {
           if (k === 0) await capture(page, `az-${p.id}-fiche`)
           await toucher(e, fiche)

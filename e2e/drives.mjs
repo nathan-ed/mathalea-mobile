@@ -15,8 +15,8 @@ for (const [nom, lien] of Object.entries(liens)) {
   const page = await (await nav.newContext({ viewport: { width: 390, height: 844 } })).newPage()
   await page.goto(base)
   await page.getByRole('button', { name: /France/ }).click()
-  await page.getByLabel('Lien de partage donné par l’enseignant').fill(lien)
-  await page.getByRole('button', { name: 'Ajouter le dossier' }).click()
+  await page.getByLabel('Lien donné par l’enseignant').fill(lien)
+  await page.getByRole('button', { name: 'Ajouter le lien' }).click()
   const ok = await page
     .getByText('Classe test')
     .first()

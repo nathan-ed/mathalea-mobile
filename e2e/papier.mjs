@@ -86,9 +86,9 @@ for (const correction of ['question', 'parcours']) {
       await verifier.click()
       await page.getByRole('button', { name: 'Voir le bilan' }).filter({ visible: true }).click({ timeout: 30_000 })
     } else {
-      await page.getByRole('button', { name: 'Soumettre la tentative' }).filter({ visible: true }).click()
+      await page.getByRole('button', { name: 'Terminer l’essai' }).filter({ visible: true }).click()
       ok(!(await page.getByRole('dialog').count()), `${nom} : soumission sans avertissement (questions papier non comptées)`)
-      await page.getByRole('button', { name: 'Soumettre quand même' }).click({ timeout: 3000 }).catch(() => {})
+      await page.getByRole('button', { name: 'Terminer quand même' }).click({ timeout: 3000 }).catch(() => {})
       await page.getByRole('button', { name: 'Voir le bilan' }).filter({ visible: true }).click({ timeout: 120_000 })
     }
     await pagePrete(page)

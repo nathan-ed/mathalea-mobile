@@ -12,7 +12,7 @@ Android, iPhone, iPad, Windows, Mac ou Linux : voir [Installer l'application](in
 
 Choisissez France ou Suisse, puis ajoutez le dossier de démonstration avec son lien (dans [Découvrir en cinq minutes](decouvrir.md)). Faites un parcours comme un élève : correction immédiate, clavier mathématique, paliers et ceintures.
 
-![Ajouter le dossier de démonstration](images/decouvrir-3-lien-demonstration.png)
+![Ajouter le lien de démonstration](images/decouvrir-3-lien-demonstration.png)
 
 ## 3. Créer un parcours et le donner à une classe
 

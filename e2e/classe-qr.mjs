@@ -62,7 +62,7 @@ const classes = (page) => lireStockage(page, 'classes', [])
 async function lienDansReglages(page, attendu, capture) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
   await page.getByRole('button', { name: 'Réglages' }).click()
-  await page.getByRole('heading', { name: 'Dossiers partagés' }).waitFor({ timeout: 30_000 })
+  await page.getByRole('heading', { name: 'Classes', exact: true }).waitFor({ timeout: 30_000 })
   await pagePrete(page)
   const affiche = await page.locator('[data-lien]').first().innerText()
   ok(affiche === attendu, `Réglages : le lien du dossier est affiché (${affiche})`)

@@ -4,11 +4,11 @@
 
 Voici ce que fait un élève avec le lien donné par son enseignant. Sur chaque image, le cercle bleu montre où toucher.
 
-## 1. Ajouter le dossier de la classe
+## 1. Ajouter le lien de la classe
 
-Au premier lancement, l'élève choisit son programme, puis colle le lien donné par l'enseignant et touche « Ajouter le dossier ». Il ne le fait qu'une fois.
+Au premier lancement, l'élève choisit son programme, puis colle le lien donné par l'enseignant et touche « Ajouter le lien ». Il ne le fait qu'une fois.
 
-![Ajouter le dossier de la classe](images/eleve-1-lien.png)
+![Ajouter le lien de la classe](images/eleve-1-lien.png)
 
 Si le dossier contient plusieurs classes, l'élève choisit la sienne. Un lien qui se termine par `?classe=3A` (ou `&CLASSE=3A`) choisit la classe d'office : c'est le lien que l'enseignant met dans le QR code de la classe ([Créer un parcours et le publier](parcours-nuage.md)).
 

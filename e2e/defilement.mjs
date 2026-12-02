@@ -79,7 +79,7 @@ ok(large.largeur === 390 && large.decalage === 0 && large.x === 0, `contenu de 1
 await page.goto(process.env.BASE ?? 'http://localhost:1420/')
 await page.getByRole('button', { name: /^Nombres relatifs/ }).first().click()
 await page.getByRole('button', { name: /^(Commencer|Continuer)/ }).first().click()
-const entrainement = page.getByRole('button', { name: 'Commencer l’entraînement' })
+const entrainement = page.getByRole('button', { name: 'Commencer les exercices' })
 if (await entrainement.isVisible({ timeout: 3000 }).catch(() => false)) await entrainement.click()
 await page.locator('.question-eleve').first().waitFor({ timeout: 30000 })
 await pagePrete(page)

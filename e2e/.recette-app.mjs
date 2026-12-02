@@ -105,16 +105,16 @@ async function faireSeance(page, id, faux = new Set(), nom = '') {
   const formes = []
   for (let tour = 0; tour < 80; tour++) {
     if (await visible(page, 'Retour à l’accueil')) break
-    if ((await visible(page, 'Voir la carte du parcours')) || (await visible(page, 'Refaire'))) break
+    if ((await visible(page, 'Revenir au parcours')) || (await visible(page, 'Refaire'))) break
     // Garde-fou ouvert : continuer
-    for (const l of ['Soumettre quand même', 'Continuer quand même', 'Terminer quand même']) if (await visible(page, l)) await page.getByRole('button', { name: l }).click()
+    for (const l of ['Vérifier quand même', 'Continuer quand même', 'Terminer quand même']) if (await visible(page, l)) await page.getByRole('button', { name: l }).click()
     const f = await remplir(page, id, faux)
     if (process.env.TRACE) console.log('  tour', tour, f, (await texte(page)).slice(0, 80))
     formes.push(...f)
     // Vérification question par question sur une page à plusieurs questions
     for (const b of await page.locator('main button', { hasText: /^\s*Vérifier\s*$/ }).all()) if (await b.isEnabled().catch(() => false)) await b.click().catch(() => {})
     let clic = false
-    for (const l of ['Soumettre la tentative', 'Vérifier', 'Soumettre l’exercice', 'Soumettre', 'Question suivante', 'Exercice suivant', 'Voir le bilan']) {
+    for (const l of ['Terminer l’essai', 'Vérifier', 'Vérifier l’exercice', 'Vérifier les réponses', 'Question suivante', 'Exercice suivant', 'Voir le bilan']) {
       if (await actif(page, l)) {
         await page.getByRole('button', { name: l, exact: true }).first().click()
         clic = true
@@ -151,8 +151,8 @@ async function ouvrir(page, titre) {
 const e = await telephone('élève')
 await e.goto(base)
 await e.getByRole('button', { name: /France/ }).click({ timeout: 60_000 })
-await e.getByLabel('Lien de partage donné par l’enseignant').fill(lien)
-await e.getByRole('button', { name: 'Ajouter le dossier' }).click()
+await e.getByLabel('Lien donné par l’enseignant').fill(lien)
+await e.getByRole('button', { name: 'Ajouter le lien' }).click()
 await e.getByText('Choisir sa classe').waitFor({ timeout: 30_000 })
 ok((await texte(e)).includes('5e A') && (await texte(e)).includes('Groupe test'), 'dossier publié par le site : deux classes proposées')
 await e.getByRole('button', { name: /Groupe test/ }).click()

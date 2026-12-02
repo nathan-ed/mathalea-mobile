@@ -70,7 +70,7 @@ for (const a of appareils) {
     if (i === 0) ok(score === 0, `${a.nom} : pas de score avant la correction`)
     types.push(await repondre(page, i))
     await pagePrete(page)
-    const libelle = i === n - 1 ? 'Soumettre la tentative' : 'Question suivante'
+    const libelle = i === n - 1 ? 'Terminer l’essai' : 'Question suivante'
     const bouton = page.getByRole('button', { name: libelle })
     const visible = (await bouton.count()) === 1 && (await touchable(bouton))
     ok(visible, `${a.nom} : « ${libelle} » touchable après une réponse (${types[i]}) à la question ${i + 1}`)
@@ -81,8 +81,8 @@ for (const a of appareils) {
     }
   }
   console.log(`  réponses : ${types.join(', ')}`)
-  await page.getByRole('button', { name: 'Soumettre la tentative' }).click()
-  const garde = page.getByRole('button', { name: 'Soumettre quand même' })
+  await page.getByRole('button', { name: 'Terminer l’essai' }).click()
+  const garde = page.getByRole('button', { name: 'Terminer quand même' })
   await garde.click({ timeout: 3000 }).catch(() => {})
   await page.getByText(/obtenue|Il faut/).first().waitFor({ timeout: 120_000 })
   const bilan = await texte(page)
@@ -135,7 +135,7 @@ for (const a of appareils) {
   await page.getByRole('dialog').getByRole('button').first().click()
   await onglets.waitFor({ timeout: 120_000 })
   await page.getByRole('button', { name: 'Quitter' }).click()
-  await page.getByRole('button', { name: 'Supprimer la tentative' }).click()
+  await page.getByRole('button', { name: 'Supprimer cet essai' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click()
   await pagePrete(page)
   const apres = await texte(page, 'body')
@@ -180,8 +180,8 @@ for (const a of appareils) {
   const onglets = page.getByRole('tablist', { name: 'Questions' })
   await onglets.waitFor({ timeout: 120_000 })
   await onglets.getByRole('tab').last().click()
-  await page.getByRole('button', { name: 'Soumettre la tentative' }).click()
-  await page.getByRole('button', { name: 'Soumettre quand même' }).click({ timeout: 5000 }).catch(() => {})
+  await page.getByRole('button', { name: 'Terminer l’essai' }).click()
+  await page.getByRole('button', { name: 'Terminer quand même' }).click({ timeout: 5000 }).catch(() => {})
   await page.getByRole('button', { name: 'Voir le bilan' }).click({ timeout: 120_000 })
   await pagePrete(page)
   // Un retour à la fois : l'app remet son entrée d'historique entre deux

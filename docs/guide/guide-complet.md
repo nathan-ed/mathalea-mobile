@@ -18,7 +18,7 @@ Illustré pas à pas : [Côté élève](eleves.md).
 
 ### L'accueil
 
-- **Le dossier de la classe** : l'élève colle le lien donné par l'enseignant, puis « Ajouter le dossier ». Si le dossier contient plusieurs classes, il choisit la sienne une fois ; un lien terminé par `?classe=3A` la choisit d'office. Sans lien, « Je n'ai pas de lien » : il travaille avec l'Explorer et ajoute le lien plus tard. Il peut suivre d'autres dossiers (changement d'enseignant, ressources d'un collègue) dans les Réglages, « Dossiers partagés ».
+- **Le dossier de la classe** : l'élève colle le lien donné par l'enseignant, puis « Ajouter le lien ». Si le dossier contient plusieurs classes, il choisit la sienne une fois ; un lien terminé par `?classe=3A` la choisit d'office. Sans lien, « Je n'ai pas de lien » : il travaille avec l'Explorer et ajoute le lien plus tard. Il peut suivre d'autres dossiers (changement d'enseignant, ressources d'un collègue) dans les Réglages, « Classes ».
 - **Ses parcours**, rangés par chapitre, avec ceux qu'il a ajoutés depuis l'Explorer (boussole). Il peut replier et réordonner les chapitres. L'épingle d'une tuile met le parcours en haut de l'accueil ; l'œil le cache (« Parcours cachés », en bas, le remet ; ses ceintures sont gardées). L'imprimante est dans la barre du haut d'un parcours.
 - **En cours** : un parcours commencé se reprend exactement là où il en était, même après avoir fermé l'application.
 - **Rechercher** : par titre, chapitre, niveau ou exercice.
@@ -38,7 +38,7 @@ Illustré pas à pas : [Côté élève](eleves.md).
 - **Le score retient la première vérification** de chaque question : on ne gagne rien à essayer au hasard.
 - Avant de soumettre, ou en touchant « Terminer » après avoir passé des questions, l'application signale les questions sans réponse (« Aller à Question 2 ») ; on peut aussi terminer quand même.
 - **Exercice sur papier** (exercice de MathALÉA sans réponse en ligne) : l'élève le fait sur sa feuille, puis ouvre lui-même la correction. Il ne compte pas dans le score.
-- **Quitter** : « Reprendre plus tard », « Terminer maintenant » (bilan de ce qui est fait) ou « Supprimer la tentative ».
+- **Quitter** : « Reprendre plus tard », « Terminer maintenant » (bilan de ce qui est fait) ou « Supprimer cet essai ».
 
 ### Le bilan
 
@@ -106,7 +106,7 @@ Illustré pas à pas : [Sessions partagées](sessions.md).
 
 - **Programme** : France ou Suisse.
 - **Apparence** : clair, sombre, ou comme le téléphone.
-- **Dossiers partagés** : ajouter, retirer, actualiser.
+- **Classes** : ajouter le lien d’une classe, le copier, la retirer, actualiser.
 - **Sauvegarde** : « Exporter une sauvegarde » enregistre tout (réglages, dossiers, parcours, suivi) dans un fichier. « Restaurer une sauvegarde » montre d'abord ce qu'elle contient ; « Annuler la dernière restauration » revient en arrière. Pratique pour changer de téléphone.
 - **Bibliothèque d'enseignant** (seulement sur un appareil qui en avait une avant la 0.6) : « Exporter ma bibliothèque ».
 - **À propos** : version de l'application et du moteur MathALÉA, contact (contact@coopmaths.fr), guide d'utilisation, politique de confidentialité, licence.

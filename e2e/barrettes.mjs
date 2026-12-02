@@ -136,7 +136,7 @@ for (const [appareil, theme, ecran] of [
   await repondre('barrettes', 2, true)
   await page.getByText('Ceinture orange obtenue').waitFor({ timeout: 30_000 })
   ok(!(await texte()).includes('gagnée'), `${appareil} : ceinture obtenue, pas encore de barrette au bilan`)
-  await toucher(page.getByRole('button', { name: 'Voir la carte du parcours' }))
+  await toucher(page.getByRole('button', { name: 'Revenir au parcours' }))
   await versAccueil()
   let s = await dansLeSuivi()
   ok(s.libelle === 'Ceinture orange : obtenue' && s.dessinees === 0, `${appareil} : Suivi, ceinture obtenue sans barrette (${s.libelle})`)

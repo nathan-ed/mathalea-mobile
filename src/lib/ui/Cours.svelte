@@ -155,7 +155,7 @@
     >
       <div class="colonne lecture">
         {#if oncommencer}
-          <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={oncommencer}>Commencer l’entraînement</button>
+          <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={oncommencer}>Commencer les exercices</button>
         {:else}
           <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={onparcours}>Ouvrir le parcours</button>
         {/if}
