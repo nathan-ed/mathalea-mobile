@@ -214,7 +214,7 @@
                     onchange={(v) => onchoisirClasse(c.lien, v)}
                   />
                 {/if}
-                <div class="{texteDiscret} break-all" data-lien>{lienDeClasse(c.lien, c.nom)}</div>
+                <div class="{texteDiscret} break-all texte-selectionnable" data-lien>{lienDeClasse(c.lien, c.nom)}</div>
                 <div class={texteDiscret}>
                   {c.parcours.length} parcours{c.maj
                     ? ` · mis à jour le ${date(c.maj)}`

@@ -72,6 +72,10 @@ math-field,
   -webkit-user-select: text;
   user-select: text;
 }
+/* Texte à copier à la main (lien d'un dossier) : menu Copier de l'appui long sur iOS */
+.texte-selectionnable {
+  -webkit-touch-callout: default;
+}
 
 /* Barres de défilement masquées sur écran tactile (comme les apps) */
 @media (pointer: coarse) {

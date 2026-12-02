@@ -66,6 +66,8 @@ async function lienDansReglages(page, attendu, capture) {
   await pagePrete(page)
   const affiche = await page.locator('[data-lien]').first().innerText()
   ok(affiche === attendu, `Réglages : le lien du dossier est affiché (${affiche})`)
+  const selection = await page.locator('[data-lien]').first().evaluate((e) => getComputedStyle(e).userSelect)
+  ok(selection === 'text', `le lien se sélectionne pour le copier à la main (user-select : ${selection})`)
   const copier = page.getByRole('button', { name: 'Copier le lien' }).first()
   await copier.scrollIntoViewIfNeeded()
   await copier.click()
