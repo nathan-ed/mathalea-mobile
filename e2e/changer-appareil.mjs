@@ -191,7 +191,9 @@ await ouvrir(b, soustractions)
 // Page du parcours en cours : « Continuer » rouvre sa séance
 await b.getByRole('button', { name: 'Continuer', exact: true }).click({ timeout: 30_000 })
 await b.getByText('Question 3 sur 3').waitFor({ timeout: 60_000 })
-ok((await texte(b, 'body')).includes('2/3'), 'soustractions : la séance reprend à la question 3, deux réponses déjà faites')
+// Le score n'est plus affiché pendant la séance (score au bilan) : réponses lues dans la séance enregistrée
+const faites = await b.evaluate((id) => new Set((JSON.parse(localStorage.getItem(`copie:seance:${id}`))?.essais ?? []).map((e) => `${e.etape}-${e.question}`)).size, soustractions.id)
+ok(faites === 2, `soustractions : la séance reprend à la question 3, deux réponses déjà faites (${faites})`)
 await b.screenshot({ path: `${captures}/changer-4-reprise.png` })
 const ordreNeuf = await b.evaluate((id) => JSON.parse(localStorage.getItem(`copie:seance:${id}`)).ordre, soustractions.id)
 ok(JSON.stringify(ordreNeuf) === JSON.stringify(ordreAncien), 'mêmes questions dans le même ordre que sur l’ancien téléphone')
