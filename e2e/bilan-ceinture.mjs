@@ -1,7 +1,7 @@
 // Bilan d'une ceinture (Nathan, 13 novembre 2026) : l'état d'abord, le score
 // en petit. Ceinture manquée : « Ceinture orange pas encore obtenue », une
 // pastille par question, « Obtenue dès 2 sur 2 » (Nathan, 26 novembre 2026 :
-// « il faut 2 / 2 » faisait IA), « Pour ouvrir la ceinture verte : au moins 80 % », pas de pause
+// « il faut 2 / 2 » faisait IA), « Pour ouvrir la ceinture verte : obtenir la ceinture orange », pas de pause
 // de l'enseignant (elle félicite), première erreur dépliée avec sa
 // correction. Ceinture obtenue : sa couleur en grand, « Ceinture orange
 // obtenue », la pause, « Continuer ». Ceinture déjà obtenue puis manquée :
@@ -109,7 +109,7 @@ for (const [appareil, theme, ecran] of [
   ok((await page.locator('main .point.juste').count()) === 1 && (await page.locator('main .point.faux').count()) === 1, `${appareil} : une pastille par question, juste puis fausse`)
   ok(!(await page.locator('main span[style*="background-color"]').count()), `${appareil} : la ceinture n'est pas pleine (hachurée)`)
   ok(!t.includes(PAUSE), `${appareil} : pas de pause de l'enseignant après une ceinture manquée`)
-  ok(t.includes('Pour ouvrir la ceinture verte : au moins 80 % (obtenu 50 %)'), `${appareil} : ce qu'il faut pour la ceinture suivante`)
+  ok(t.includes('Pour ouvrir la ceinture verte : obtenir la ceinture orange.'), `${appareil} : ce qu'il faut pour la ceinture suivante`)
   ok((await page.locator('main button[aria-expanded="true"]').count()) === 1, `${appareil} : l'exercice de l'erreur est déplié d'office`)
   await page.locator('main .pastille-verification').first().waitFor({ timeout: 30_000 })
   await pagePrete(page)

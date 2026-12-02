@@ -1,7 +1,7 @@
 // Barrettes des ceintures (Nathan, 13 novembre 2026) : comme au judo, une
 // ceinture obtenue gagne une barrette quand ses exercices sont réussis de
 // nouveau en révision une semaine plus tard, une deuxième trois semaines
-// après (« ceinture durable »). Une révision manquée ensuite ne retire rien.
+// après (« ceinture confirmée »). Une révision manquée ensuite ne retire rien.
 // Joué comme un élève, l'horloge du navigateur avancée : ceinture obtenue,
 // révisions, bilan (« Barrette gagnée »), Suivi et carte du parcours.
 // Téléphone (clair) et bureau (sombre).
@@ -159,9 +159,9 @@ for (const [appareil, theme, ecran] of [
   await page.screenshot({ path: `${captures}/barrettes-3-carte-${theme}.png`, fullPage: true })
   await versAccueil()
 
-  // ---------- Trois semaines après : deuxième barrette, ceinture durable ----------
+  // ---------- Trois semaines après : deuxième barrette, ceinture confirmée ----------
   bilan = await reviser('2026-11-16', true)
-  ok(bilan.includes('Barrette gagnée') && bilan.includes('2 barrettes sur 2 : ceinture durable'), `${appareil} : deuxième barrette, « ceinture durable »`)
+  ok(bilan.includes('Barrette gagnée') && bilan.includes('2 barrettes sur 2 : ceinture confirmée'), `${appareil} : deuxième barrette, « ceinture confirmée »`)
   await page.screenshot({ path: `${captures}/barrettes-4-durable-${theme}.png`, fullPage: true })
   await versAccueil()
 
@@ -170,7 +170,7 @@ for (const [appareil, theme, ecran] of [
   ok(!bilan.includes('gagnée'), `${appareil} : révision manquée, aucune barrette annoncée`)
   await versAccueil()
   s = await dansLeSuivi()
-  ok(s.libelle === 'Ceinture orange : obtenue, 2 barrettes sur 2 : ceinture durable' && s.dessinees === 2, `${appareil} : Suivi, les deux barrettes restent (${s.libelle})`)
+  ok(s.libelle === 'Ceinture orange : obtenue, 2 barrettes sur 2 : ceinture confirmée' && s.dessinees === 2, `${appareil} : Suivi, les deux barrettes restent (${s.libelle})`)
   await ctx.close()
 }
 

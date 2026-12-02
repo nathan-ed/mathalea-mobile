@@ -64,4 +64,4 @@ Dans le Suivi, chaque objectif indique aussi sa solidité dans le temps (« rév
 
 ## 6. Les barrettes
 
-Comme au judo, une ceinture obtenue gagne des barrettes. La première arrive quand tous ses exercices sont réussis de nouveau une semaine plus tard, en révision. La deuxième arrive trois semaines après : la ceinture est alors « durable ». Le bilan de la révision l'annonce (« Barrette gagnée »), et les barrettes se voient sur la ceinture dans le Suivi et sur la page du parcours. Une barrette gagnée n'est jamais retirée.
+Comme au judo, une ceinture obtenue gagne des barrettes. La première arrive quand tous ses exercices sont réussis de nouveau une semaine plus tard, en révision. La deuxième arrive trois semaines après : la ceinture est alors « confirmée ». Le bilan de la révision l'annonce (« Barrette gagnée »), et les barrettes se voient sur la ceinture dans le Suivi et sur la page du parcours. Une barrette gagnée n'est jamais retirée.

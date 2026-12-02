@@ -126,3 +126,29 @@ export async function actionTuile(page, titre, nom) {
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 10_000 })
   await pagePrete(page)
 }
+
+/**
+ * Points de l'essai en cours (premier essai de chaque question, demi-point
+ * compris), lus dans la séance enregistrée. Le score n'est plus affiché
+ * pendant la séance (Nathan, 2 décembre 2026 : « score au bilan »).
+ */
+export const pointsEnCours = (page) =>
+  page.evaluate(() => {
+    const seances = Object.keys(localStorage)
+      .filter((k) => k.startsWith('copie:seance:'))
+      .map((k) => JSON.parse(localStorage.getItem(k)))
+      .filter((s) => s && !s.fin)
+      .sort((a, b) => (b.debut ?? '').localeCompare(a.debut ?? ''))
+    if (!seances.length) return null
+    const vues = new Set()
+    let points = 0
+    for (const e of seances[0].essais ?? []) {
+      const cle = `${e.etape}-${e.question}`
+      if (vues.has(cle)) continue
+      vues.add(cle)
+      points += e.total > 0 ? e.points / e.total : e.juste ? 1 : 0
+    }
+    return points
+  })
+/** Vrai si la barre du haut affiche un score (« 1/4 ») : jamais pendant une séance */
+export const scoreEnTete = async (page) => /\d\s*\/\s*\d/.test(await page.locator('header').first().innerText())

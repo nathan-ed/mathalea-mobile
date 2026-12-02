@@ -4,9 +4,9 @@
   import { couleurCeinture, nomPalier, paliersDe, reessaiPropose, titreVisible, type Parcours } from '$lib/catalogue'
   import { NIVEAUX_TEST, ceintureDu, couleurDu, niveauDuTest } from '$lib/testNiveau'
   import type { ExercicePrepare, Moteur, ResultatVerification } from '$lib/moteur'
-  import { cleQuestion, ecrirePoints, fixerOrdre, premiersEssais, questionsDe, questionsOrdonnees, surPapier, valeur, type Seance } from '$lib/progression'
+  import { cleQuestion, ecrirePoints, fixerOrdre, premiersEssais, questionsDe, questionsOrdonnees, valeur, type Seance } from '$lib/progression'
   import BlocQuestion from './BlocQuestion.svelte'
-  import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee, pastilleNeutre } from './classes'
+  import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee } from './classes'
   import EnTete from './EnTete.svelte'
   import Feuille from './Feuille.svelte'
   import { retourSi } from '$lib/navigation.svelte'
@@ -74,7 +74,6 @@
   })
   const page = $derived(Math.max(0, pages.findIndex((p) => p.some((q) => q.rang === seance.position))))
   const premiers = $derived(premiersEssais(seance))
-  const points = $derived([...premiers.values()].reduce((a, e) => a + valeur(e), 0))
   const unique = $derived(presentation === 'une_question_par_page' && !relecture)
   // Validation question par question sur une page qui en contient plusieurs
   const parQuestion = $derived(parcours.correction === 'question' && !unique && !relecture)
@@ -503,14 +502,8 @@
         <i aria-hidden="true" class="bx bx-x text-3xl"></i>
       </button>
     {/snippet}
-    {#snippet droite()}
-      <!-- Correction à la fin : aucun score avant la soumission (il afficherait 0) -->
-      {#if pret && !(finale && !seance.soumise)}
-        <!-- Verte à partir de 80 % du total, comme au bilan : « 0/3 » en vert se lisait comme une réussite -->
-        {@const total = liste.filter((q) => !surPapier(seance, q.etape, q.question)).length}
-        <span class="px-3"><span class={pastilleNeutre}>{ecrirePoints(points)}/{total}</span></span>
-      {/if}
-    {/snippet}
+    <!-- Pas de score pendant la séance (Nathan, 2 décembre 2026 : « score au bilan ») :
+         « 0/4 » à côté de « Question 1 sur 4 » se lisait comme un numéro de question -->
   </EnTete>
 
 

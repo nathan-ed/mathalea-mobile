@@ -317,7 +317,7 @@
         </section>
       {/if}
       {#if ceintures.some((c) => c.ceintures.some((x) => x.obtenue))}
-        <p class="px-2 {discret}">Une ceinture gagne une barrette quand ses exercices sont encore réussis une semaine plus tard, en révision. Avec {BARRETTES} barrettes, elle est durable.</p>
+        <p class="px-2 {discret}">Une ceinture gagne une barrette quand ses exercices sont encore réussis une semaine plus tard, en révision. Avec {BARRETTES} barrettes, elle est confirmée.</p>
       {/if}
       {#each ceintures as c (`${c.niveau}|${c.theme}`)}
         {@const plusHaute = c.ceintures.filter((x) => x.obtenue).at(-1)}

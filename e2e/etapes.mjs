@@ -14,7 +14,7 @@
 //   montre, le bilan compte 2,5 / 3.
 //   CAPTURES=<dossier> node e2e/etapes.mjs   (app construite servie sur 1420, ou BASE)
 import { chromium } from 'playwright'
-import { jusqua, pagePrete, pointStable, SANS_BRIDAGE } from './attente.mjs'
+import { jusqua, pagePrete, pointsEnCours, pointStable, SANS_BRIDAGE, scoreEnTete } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const CAPTURES = process.env.CAPTURES
@@ -174,8 +174,7 @@ const sansEspace = (t) => t.replace(/\s+/g, ' ')
   let essai = s.essais.find((x) => x.question === 0)
   ok(essai && !essai.juste && essai.points === 1 && essai.total === 2, `${nom} : résultat juste malgré une étape fausse, 1 point sur 2`, JSON.stringify(essai))
   ok(sansEspace(await page.locator('main').innerText()).includes('Score : 1 / 2'), `${nom} : « Score : 1 / 2 » sous la question`)
-  const entete = sansEspace(await page.locator('header').innerText())
-  ok(entete.includes('0,5/3'), `${nom} : demi-point avec une virgule dans l'en-tête (0,5/3)`, entete)
+  ok((await pointsEnCours(page)) === 0.5 && !(await scoreEnTete(page)), `${nom} : demi-point compté (0,5), aucun score dans la barre du haut`)
   const coche = e.question().locator('[data-pmla-final] [id^="resultatCheck"]')
   ok((await coche.evaluate((x) => getComputedStyle(x).color)) === VERT, `${nom} : coche du résultat au vert de MathALÉA`)
   await e.capture('3-verifiee')

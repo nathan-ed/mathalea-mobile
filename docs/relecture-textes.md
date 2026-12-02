@@ -6,8 +6,8 @@ page d'un parcours, fiche, séance, bilan, Explorer, Suivi, Fiches, Réglages,
 Révisions, Tester son niveau, scanner ; plus les textes calculés dans le code.
 
 Chaque ligne : texte actuel, problème, proposition. Validé par Nathan le
-2 décembre (« vas-y ») et appliqué, sauf les trois points marqués « en
-attente », qui touchent des choix qu'il avait faits lui-même.
+2 décembre (« vas-y », puis « 1 ok », « ceinture confirmée », « score au
+bilan ») et appliqué.
 
 ## 1. Sens ambigu ou faux (à corriger d'abord)
 
@@ -16,11 +16,11 @@ attente », qui touchent des choix qu'il avait faits lui-même.
 | Fiche lue avant une ceinture (`Cours.svelte`) | Commencer l'entraînement | Le bouton lance la ceinture, c'est-à-dire l'épreuve, pas un entraînement. | Fait : Commencer les exercices |
 | Bilan d'une ceinture (`Bilan.svelte`) | Refaire : ceinture blanche | Tournure de formulaire, pas de phrase. | Fait : Refaire la ceinture blanche |
 | Bilan d'une ceinture | Voir la carte du parcours | Il n'y a pas de « carte » dans l'app : le bouton ramène à la page du parcours. | Fait : Revenir au parcours |
-| Bilan, ceinture manquée | Obtenue dès 4 sur 4, puis plus bas : Pour ouvrir la ceinture jaune : au moins 80 % (obtenu 75 %) | Deux seuils différents sur le même écran (4 sur 4 et 80 %). L'élève ne sait pas lequel compte. | En attente : les deux seuils sont toujours le même (le seuil de la ceinture suivante fixe ce qu'il faut pour obtenir celle-ci). Proposition : « Pour ouvrir la ceinture jaune : obtenir la ceinture blanche. » Mais Nathan avait demandé de garder « au moins 80 % (obtenu 63 %) » (17 novembre). |
-| Séance, en haut à droite | 0/4, puis 1/4 | Se lit comme « question 0 sur 4 », alors que « Question 1 sur 4 » est juste en dessous. C'est le nombre de réponses correctes. | En attente : pastille réglée par Nathan le 17 novembre (grise, verte seulement pour une réussite). Retirer la pastille pendant la séance, ou écrire « 1 correcte ». |
+| Bilan, ceinture manquée | Obtenue dès 4 sur 4, puis plus bas : Pour ouvrir la ceinture jaune : au moins 80 % (obtenu 75 %) | Deux seuils différents sur le même écran (4 sur 4 et 80 %). L'élève ne sait pas lequel compte. | Fait : « Pour ouvrir la ceinture jaune : obtenir la ceinture blanche. » (avec une date : « à partir du …, une fois la ceinture blanche obtenue »). Les deux seuils étaient toujours le même. |
+| Séance, en haut à droite | 0/4, puis 1/4 | Se lit comme « question 0 sur 4 », alors que « Question 1 sur 4 » est juste en dessous. C'est le nombre de réponses correctes. | Fait : plus de score pendant la séance, le score est au bilan. |
 | Page du parcours, Autres actions, Supprimer | Ses réponses seront effacées. Tes passages terminés sont gardés. | « Ses » : on ne sait pas de qui on parle. | Fait (2 décembre) : « Les réponses de cette tentative seront effacées. Les passages terminés sont gardés. » |
 | Tester son niveau | Repasser le test | « Passer » veut dire sauter dans la séance. | Fait : Refaire le test |
-| Suivi, objectifs | 2 barrettes sur 2 : ceinture durable | « Ceinture durable » n’est expliqué nulle part. | En attente : « ceinture acquise pour de bon », ou expliquer « durable » une fois dans le Suivi. |
+| Suivi, objectifs | 2 barrettes sur 2 : ceinture durable | « Ceinture durable » n’est expliqué nulle part. | Fait : « 2 barrettes sur 2 : ceinture confirmée », « Avec 2 barrettes, elle est confirmée. » |
 
 ## 2. Même chose dite de plusieurs façons
 

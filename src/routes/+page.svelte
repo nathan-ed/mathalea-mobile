@@ -777,6 +777,20 @@
 
   // Refaire : les mêmes exercices que la dernière tentative (un palier, ou tout le parcours)
   const refaire = () => void lancer(nouvelleSeance(actif!, moteur!.VERSION_MOTEUR, 'complet', seances[actif!.id]?.etapes))
+  /**
+   * Ce qui manque pour ouvrir le palier suivant, dit au bilan. Le seuil du
+   * suivant est celui qui fait obtenir celui-ci : « au moins 80 % (obtenu
+   * 75 %) » répétait « Obtenue dès 4 sur 4 » autrement (Nathan, 2 décembre
+   * 2026) ; on dit donc « obtenir la ceinture blanche », avec la date s'il y en a une.
+   */
+  function conditionBilan(p: Parcours, k: number, suivant: ReturnType<typeof etatsPaliers>[number], courant: ReturnType<typeof etatsPaliers>[number]) {
+    const seuilManque = suivant.acces === 'seuil' && !(courant.fini && courant.pourcentage >= suivant.seuil)
+    if (!seuilManque) return conditionPalier(suivant, courant)
+    const date = conditionPalier({ ...suivant, acces: 'libre' }, courant)
+    const ceinture = p.style === 'ceintures'
+    const nom = avecArticle(nomPalier(p, k))
+    return date ? `${date}, une fois ${nom} ${ceinture ? 'obtenue' : 'réussi'}` : `${ceinture ? 'obtenir' : 'réussir'} ${nom}`
+  }
   /** Bilan d'une séance de palier : nom, pause, et palier suivant avec son état d'après les nouveaux résultats */
   const palierDuBilan = $derived.by(() => {
     if (!seance || !actif || seance.contenu.id !== actif.id) return null
@@ -801,7 +815,7 @@
             ouvert: suivant.ouvert,
             libre: suivant.acces !== 'seuil',
             etapes: suivant.etapes,
-            condition: conditionPalier(suivant, etats[k]),
+            condition: conditionBilan(actif, k, suivant, etats[k]),
             // Réussite suffisante : seule la date d'ouverture manque
             attendDate: suivant.avantOuverture && (suivant.acces !== 'seuil' || (etats[k].fini && etats[k].pourcentage >= suivant.seuil)),
           }

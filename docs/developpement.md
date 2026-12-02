@@ -1294,7 +1294,7 @@ Suite de la revue du 13 novembre 2026 (Nathan : « tout cela est super »).
 - Barrettes (`barrettes`, `texteBarrettes` dans `revisions.ts`,
   `Ceinture.svelte`) : une ceinture obtenue gagne une barrette quand tous ses
   exercices atteignent la boîte 4 (réussis de nouveau après une semaine), une
-  deuxième à la boîte 5 (trois semaines de plus, « ceinture durable »).
+  deuxième à la boîte 5 (trois semaines de plus, « ceinture confirmée », « durable » avant le 2 décembre 2026).
   D'après `sommet`, la boîte la plus haute atteinte : une barrette n'est
   jamais retirée, comme la ceinture. Affichées dans le Suivi (onglet
   Ceintures, par chapitre : le parcours le plus consolidé fait foi), sur la
