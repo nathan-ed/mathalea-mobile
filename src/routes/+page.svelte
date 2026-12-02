@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { aDesPaliers, couleurCeinture, ficheDe, nomPalier, paliersDe, type Fiche, type Parcours } from '$lib/catalogue'
+  import { aDesPaliers, avecArticle, couleurCeinture, ficheDe, nomPalier, paliersDe, type Fiche, type Parcours } from '$lib/catalogue'
   import { formuleBrute, type RenduFormule } from '$lib/texteRiche'
   import { CLE_FICHES, type FicheDuParcours } from '$lib/fiches'
   import Fiches from '$lib/ui/Fiches.svelte'
@@ -692,9 +692,8 @@
       const etats = etatsPaliers(p, resultats[p.id] ?? {}, heure.maintenant, Date.now(), acquis)
       const k = etats.findIndex((x, i) => x.ouvert && !acquis[i])
       if (k === -1) continue
-      const nom = nomPalier(p, k).toLowerCase()
       return {
-        libelle: p.style === 'ceintures' ? `Passer la ${nom}` : `Faire le ${nom}`,
+        libelle: `Commencer ${avecArticle(nomPalier(p, k))}`,
         detail: [p.titre, etats[k].titre.trim()].filter(Boolean).join(' · '),
         titre: p.titre,
         contexte: [nomPalier(p, k), etats[k].titre.trim()].filter(Boolean).join(' · '),
