@@ -163,8 +163,8 @@ Since version 0.6 the app is for students only. Teachers prepare paths on the Ma
 
 How to test without a class:
 1. Open the app and choose a curriculum ("France" or "Suisse").
-2. Explorer tab: paths proposed by the MathALÉA team, by grade and chapter (downloaded from CoopMaths' public kDrive folder, so the first opening needs an internet connection; afterwards the copy works offline). Open a path, for example "Additionner et soustraire des relatifs" (5e, France), tap "Commencer" and answer with the maths keyboard: each answer is corrected immediately and the progress is saved on the device. With "France", "Teste ton niveau" gives a 15-question test.
-3. To see a teacher's class, paste this demonstration folder link in the field "Lien de partage donné par ton enseignant" on the home screen ("Mes parcours"), then tap "Ajouter le dossier":
+2. Explorer tab: paths proposed by the MathALÉA team, by grade and chapter (downloaded from CoopMaths' public kDrive folder, so the first opening needs an internet connection; afterwards the copy works offline). Open a path, for example "Additionner et soustraire des relatifs" (5e, France), tap "Commencer" and answer with the maths keyboard: each answer is corrected immediately and the progress is saved on the device. With "France", "Tester son niveau" gives a 15-question test.
+3. To see a teacher's class, paste this demonstration folder link in the field "Lien de partage donné par l’enseignant" on the home screen ("Mes parcours"), then tap "Ajouter le dossier":
 https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json
 A class "Démonstration" with four paths appears. The QR code icon at the top of the home screen does the same by scanning the QR code of such a link.
 4. Shared session: on a path page, "Autres actions" > "Session partagée" shows a 5-character code and its QR code. Another device scans it from its home screen (QR code icon) and gets exactly the same questions.
@@ -186,7 +186,7 @@ Version 0.4.7 (production, depuis la 0.2.4, 500 caractères au plus) :
 - Rejoindre sa classe en scannant un QR code : l'enseignant le projette, l'élève le vise depuis son accueil, sans lien à saisir.
 - Sessions de classe : QR code projeté par l'enseignant, réponses relevées par QR code.
 - Espace enseignant en quatre onglets, avec « Vue élève ».
-- Teste ton niveau, fiches de cours, révisions espacées, paliers ouverts à une date.
+- Tester son niveau, fiches de cours, révisions espacées, paliers ouverts à une date.
 - Tous les exercices du site, explorés par degré et chapitre.
 - Changer d'appareil : « Récupérer mes données ».
 </fr-FR>
@@ -200,7 +200,7 @@ production ; texte dans `docs/notes-de-version/v0.4.8.play.txt`) :
 - Rejoindre sa classe en scannant un QR code projeté par l'enseignant.
 - Sessions de classe : QR code projeté, réponses relevées par QR code.
 - Espace enseignant en quatre onglets, avec « Vue élève ».
-- Teste ton niveau : 15 questions et un bilan.
+- Tester son niveau : 15 questions et un bilan.
 - Fiches de cours, révisions espacées, paliers ouverts à une date.
 - Tous les exercices du site, explorés par degré et chapitre.
 - Changer d'appareil : « Récupérer mes données ».
@@ -214,7 +214,7 @@ Version 0.4.6 (depuis la 0.2.4, 500 caractères au plus) :
 <fr-FR>
 - Sessions de classe : l'enseignant projette un QR code, les élèves le scannent avec la caméra, puis il relève les réponses de la classe par QR code.
 - Espace enseignant en quatre onglets, avec « Vue élève ».
-- Teste ton niveau : 15 questions et un bilan.
+- Tester son niveau : 15 questions et un bilan.
 - Fiches de cours avant l'entraînement, révisions espacées, paliers ouverts à une date.
 - Tous les exercices du site, explorés par degré et chapitre.
 - Changer d'appareil : « Récupérer mes données ».

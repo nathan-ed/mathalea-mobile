@@ -79,7 +79,7 @@
 <div class="flex flex-col gap-3 p-4">
   {#if !enregistrees.length && !chapitres.length}
     <p class="py-8 text-center font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest">
-      Les fiches de cours de tes parcours apparaîtront ici.
+      Les fiches de cours des parcours apparaîtront ici.
     </p>
   {:else if toutes.length >= SEUIL_RECHERCHE || recherche}
     <!-- Recherche seulement quand il y a de quoi chercher (comme à l'accueil) -->

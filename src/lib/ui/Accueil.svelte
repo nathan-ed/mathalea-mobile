@@ -255,7 +255,7 @@
   async function toutAjouter() {
     const ajout = restantsDegre
     await onajouterPlusieurs(ajout)
-    messageAjout = `${pluriel(ajout.length, 'ajouté')} à ton accueil.`
+    messageAjout = `${pluriel(ajout.length, 'ajouté')} à l’accueil.`
   }
   async function basculerUn(p: Parcours) {
     messageAjout = ''
@@ -381,7 +381,7 @@
             {/each}
           {/if}
           {#each aChoisir as d (d.lien)}
-            <h2 class={titreSection}>Choisis ta classe</h2>
+            <h2 class={titreSection}>Choisir sa classe</h2>
             {#each d.disponibles as nomClasse (nomClasse)}
               <Tuile icon="bx-group" title={nomClasse} onclick={() => onchoisirClasse(d.lien, nomClasse)} />
             {/each}
@@ -473,10 +473,10 @@
             </div>
           {:else if sources.length === 0 && aChoisir.length === 0}
             {#if !ajoutesVisibles.length}
-              <h2 class="mt-2 text-2xl font-bold leading-tight text-coopmaths-struct dark:text-coopmathsdark-struct">Ajoute ta classe</h2>
-              <p class="mt-1 text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light">Avec le lien de ton enseignant, tu reçois les parcours de ta classe.</p>
+              <h2 class="mt-2 text-2xl font-bold leading-tight text-coopmaths-struct dark:text-coopmathsdark-struct">Ajouter sa classe</h2>
+              <p class="mt-1 text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light">Le lien donné par l’enseignant apporte les parcours de la classe.</p>
             {:else}
-              <h2 class={titreSection}>Ajoute le dossier de ta classe</h2>
+              <h2 class={titreSection}>Ajouter le dossier de sa classe</h2>
             {/if}
             <!-- Formulaire : Entrée ajoute le dossier ; le lien reste si l'ajout échoue -->
             <form
@@ -486,7 +486,7 @@
                 if (lien.trim() && !ajoutEnCours) ajouter()
               }}
             >
-              <ChampTexte id="lien-accueil" titre="Lien de partage donné par ton enseignant" bind:valeur={lien} type="url" />
+              <ChampTexte id="lien-accueil" titre="Lien de partage donné par l’enseignant" bind:valeur={lien} type="url" />
               {#if messageLien}
                 <p class="text-sm font-bold text-coopmaths-action dark:text-coopmathsdark-action" role="alert">{messageLien}</p>
               {/if}
@@ -532,8 +532,8 @@
       <!-- Tous les parcours du degré, rangés sous leur chapitre -->
       <div class="liste-tuiles flex flex-col px-4 pt-2 pb-4">
         <p class="pl-2 text-sm text-coopmaths-corpus dark:text-coopmathsdark-corpus">
-          Touche <i aria-hidden="true" class="bx bx-plus-circle align-middle text-lg text-coopmaths-action dark:text-coopmathsdark-action"></i><span class="sr-only">le bouton plus</span>
-          pour mettre un parcours sur ton accueil, à nouveau pour l’en retirer.
+          Toucher <i aria-hidden="true" class="bx bx-plus-circle align-middle text-lg text-coopmaths-action dark:text-coopmathsdark-action"></i><span class="sr-only">le bouton plus</span>
+          pour mettre un parcours sur l’accueil, à nouveau pour l’en retirer.
         </p>
         {#if restantsDegre.length > 1}
           <button type="button" class="{boutonLien} self-start" onclick={toutAjouter}>
@@ -562,14 +562,14 @@
     {:else if onglet === 'explorer'}
       <div class="liste-tuiles flex flex-col px-4 pt-2 pb-4">
         {#if ontest}
-          <Tuile icon="bx-timer" title="Teste ton niveau" subtitle={resumeTest} onclick={ontest} />
+          <Tuile icon="bx-timer" title="Tester son niveau" subtitle={resumeTest} onclick={ontest} />
         {/if}
         <h2 class={titreSection}>Parcours proposés par l’équipe MathALÉA</h2>
         {#if etatExplorer === 'injoignable' && explorer.length}
           <!-- Copie de l'appareil affichée : les nouvelles versions attendent la connexion -->
           <div class="flex flex-row items-center gap-2 pl-2 text-sm text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light" role="status">
             <i aria-hidden="true" class="bx bx-wifi-off text-lg shrink-0"></i>
-            <span class="min-w-0 flex-1">Connecte-toi à internet pour recevoir les nouvelles versions des parcours.</span>
+            <span class="min-w-0 flex-1">Se connecter à internet pour recevoir les nouvelles versions des parcours.</span>
             {#if onrelireExplorer}
               <button type="button" class="presse shrink-0 px-2 font-semibold text-coopmaths-action dark:text-coopmathsdark-action" style="min-height: 44px" onclick={onrelireExplorer}>Réessayer</button>
             {/if}
@@ -588,7 +588,7 @@
           {:else if etatExplorer === 'injoignable'}
             <div class="flex flex-col items-center gap-3 py-8 text-center" role="status">
               <i aria-hidden="true" class="bx bx-wifi-off text-4xl text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest"></i>
-              <p class="text-coopmaths-corpus dark:text-coopmathsdark-corpus">Connecte-toi à internet pour télécharger les parcours.</p>
+              <p class="text-coopmaths-corpus dark:text-coopmathsdark-corpus">Se connecter à internet pour télécharger les parcours.</p>
               {#if onrelireExplorer}
                 <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={onrelireExplorer}>Réessayer</button>
               {/if}

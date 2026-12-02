@@ -144,7 +144,7 @@ for (let i = 0; i < 5 && !(await a.getByRole('button', { name: 'Réglages' }).is
   await pagePrete(a)
 }
 await a.getByRole('button', { name: 'Réglages' }).click()
-ok((await texte(a)).includes('Pour changer d’appareil : exportez une sauvegarde'), 'réglages : la marche à suivre pour changer d’appareil')
+ok((await texte(a)).includes('Pour changer d’appareil : exporter une sauvegarde'), 'réglages : la marche à suivre pour changer d’appareil')
 await a.getByRole('heading', { name: 'Sauvegarde' }).scrollIntoViewIfNeeded()
 await a.screenshot({ path: `${captures}/changer-1-reglages.png` })
 const [dl] = await Promise.all([a.waitForEvent('download'), a.getByRole('button', { name: 'Exporter une sauvegarde' }).click()])

@@ -85,12 +85,12 @@ for (const [nomAppareil, options] of [
     ok(await surAccueil(), n(`onglet ${nom} → Mes parcours`))
   }
 
-  // Explorer : sous-niveau (Teste ton niveau), puis l'onglet, puis l'accueil
+  // Explorer : sous-niveau (Tester son niveau), puis l'onglet, puis l'accueil
   await page.getByRole('tab', { name: 'Explorer' }).click()
-  await page.getByRole('button', { name: /^\s*Teste ton niveau/ }).click()
+  await page.getByRole('button', { name: /^\s*Tester son niveau/ }).click()
   await pagePrete(page)
   await retour()
-  ok((await ongletActif()) === 'Explorer' && (await visible('button', /^\s*Teste ton niveau/)), n('Teste ton niveau → Explorer'))
+  ok((await ongletActif()) === 'Explorer' && (await visible('button', /^\s*Tester son niveau/)), n('Tester son niveau → Explorer'))
   await retour()
   ok(await surAccueil(), n('Explorer → Mes parcours'))
 

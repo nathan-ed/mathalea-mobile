@@ -14,7 +14,7 @@ Chaque exercice d'un parcours terminé entre dans les révisions. Il revient :
 
 À chaque révision, un exercice réussi revient plus tard (3 semaines, puis 2 mois). Un exercice manqué revient dès le lendemain ; réussi ce jour-là, il repart d'un cran plus bas qu'avant l'erreur. Un exercice revu tous les deux mois sans erreur est « durable ».
 
-Les exercices sur papier et Teste ton niveau n'entrent pas dans les révisions.
+Les exercices sur papier et Tester son niveau n'entrent pas dans les révisions.
 
 ## 2. Réviser
 
@@ -50,7 +50,7 @@ Jusqu'au jour de l'évaluation :
 
 ![La préparation d'une évaluation](images/revisions-6-preparation.png)
 
-Si l'enseignant a annoncé une évaluation à la classe, elle apparaît à l'accueil et dans les Révisions (« Annoncée par ton enseignant ») : un toucher sur « Préparer l'évaluation » suffit, le jour et les parcours sont déjà choisis. Si l'enseignant déplace l'évaluation, la préparation suit.
+Si l'enseignant a annoncé une évaluation à la classe, elle apparaît à l'accueil et dans les Révisions (« Annoncée par l’enseignant ») : un toucher sur « Préparer l'évaluation » suffit, le jour et les parcours sont déjà choisis. Si l'enseignant déplace l'évaluation, la préparation suit.
 
 Réviser beaucoup la veille ne rend pas un exercice « durable » : réussi avant sa date, il garde sa place dans les révisions. Le lendemain de l'évaluation, les révisions habituelles reprennent toutes seules, sur tous les chapitres. « Modifier » change le jour ou les parcours, « Arrêter la préparation » y met fin plus tôt.
 

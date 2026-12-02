@@ -81,8 +81,8 @@
           {/if}
         </section>
       {:else if bloc.type === 'question'}
-        <section class="flex flex-col gap-2" aria-label="À toi">
-          <h2 class={etiquette}>À toi</h2>
+        <section class="flex flex-col gap-2" aria-label="À essayer">
+          <h2 class={etiquette}>À essayer</h2>
           <div class="texte-cours leading-relaxed">{@html riche(bloc.enonce)}</div>
           {#if bloc.choix}
             <div class={listeGroupee} role="radiogroup" aria-label="Réponses proposées">
@@ -109,7 +109,7 @@
               }}
             >
               <label class="flex-1 flex flex-col gap-1 text-sm font-light">
-                Ta réponse
+                Réponse
                 <input
                   type="text"
                   inputmode="decimal"

@@ -138,7 +138,7 @@ describe('Google Drive', () => {
     expect((await lireFichierDistant('https://drive.google.com/file/d/1XyZ/view?usp=sharing', s.req)).classes[0].parcours).toHaveLength(1)
   })
   it('explique quoi faire pour un lien de dossier sans clé d’API', async () => {
-    await expect(lireFichierDistant('https://drive.google.com/drive/folders/1AbC', serveur({}).req)).rejects.toThrow(/partagez directement le fichier/)
+    await expect(lireFichierDistant('https://drive.google.com/drive/folders/1AbC', serveur({}).req)).rejects.toThrow(/partager directement le fichier/)
   })
 })
 

@@ -16,7 +16,7 @@
             "Claude Opus 5.5",
             "GPT-6.1-Sol"
           ],
-          "descriptionEleves": "Pour réviser l’EVACOM 11LC. Chaque partie reprend une famille de savoir-faire : tu lis la règle, tu étudies un exemple, puis tu t’entraînes. Toutes les parties sont ouvertes : commence par celle que tu veux revoir.",
+          "descriptionEleves": "Pour réviser l’EVACOM 11LC. Chaque partie reprend une famille de savoir-faire : la règle, un exemple, puis des exercices. Toutes les parties sont ouvertes : commencer par celle à revoir.",
           "descriptionEnseignant": "Révision de l’EVACOM 11LC, une partie par famille de savoir-faire, toutes ouvertes d’emblée : les sujets sont indépendants, sans progression imposée. Chaque partie s’ouvre avec une fiche de cours. Les objectifs sont étiquetés « (EVACOM 11LC) » pour le suivi.",
           "niveau": "11e",
           "theme": "EVACOM 11LC",
@@ -583,7 +583,7 @@
             "Claude Opus 5.5",
             "GPT-6.1-Sol"
           ],
-          "descriptionEleves": "Pour réviser l’EVACOM 11LS. Chaque partie reprend une famille de savoir-faire : tu lis la règle, tu étudies un exemple, puis tu t’entraînes. Toutes les parties sont ouvertes : commence par celle que tu veux revoir.",
+          "descriptionEleves": "Pour réviser l’EVACOM 11LS. Chaque partie reprend une famille de savoir-faire : la règle, un exemple, puis des exercices. Toutes les parties sont ouvertes : commencer par celle à revoir.",
           "descriptionEnseignant": "Révision de l’EVACOM 11LS, une partie par famille de savoir-faire, toutes ouvertes d’emblée : les sujets sont indépendants, sans progression imposée. Chaque partie s’ouvre avec une fiche de cours. Les objectifs sont étiquetés « (EVACOM 11LS) » pour le suivi.",
           "niveau": "11e",
           "theme": "EVACOM 11LS",
@@ -1180,7 +1180,7 @@
             "Claude Opus 5.5",
             "GPT-6.1-Sol"
           ],
-          "descriptionEleves": "Pour réviser l’EVACOM TAF. Chaque partie reprend une famille de savoir-faire : tu lis la règle, tu étudies un exemple, puis tu t’entraînes. Toutes les parties sont ouvertes : commence par celle que tu veux revoir.",
+          "descriptionEleves": "Pour réviser l’EVACOM TAF. Chaque partie reprend une famille de savoir-faire : la règle, un exemple, puis des exercices. Toutes les parties sont ouvertes : commencer par celle à revoir.",
           "descriptionEnseignant": "Révision de l’EVACOM TAF, une partie par famille de savoir-faire, toutes ouvertes d’emblée : les sujets sont indépendants, sans progression imposée. Chaque partie s’ouvre avec une fiche de cours. Les objectifs sont étiquetés « (EVACOM TAF) » pour le suivi.",
           "niveau": "11e",
           "theme": "EVACOM TAF",

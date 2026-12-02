@@ -4,7 +4,7 @@
 // que des gens installent l'application sans avoir la compatibilité ».
 // Vérifié, comme un élève, sur petit téléphone (360 × 780, clair) et bureau
 // (1280 × 800, sombre) :
-//   - premier lancement : « Ajoute ta classe », pas de recherche ;
+//   - premier lancement : « Ajouter sa classe », pas de recherche ;
 //   - accueil : lignes sans boîte, titres sur deux lignes au plus, ceintures
 //     hachurées tant qu'elles ne sont pas obtenues, recherche à partir de
 //     7 parcours, ajout de la classe en une ligne qui se déploie ;
@@ -78,11 +78,11 @@ for (const [appareil, theme, ecran] of [
 ]) {
   const cap = (page, nom) => page.screenshot({ path: `${captures}/interface-${nom}-${theme}.png` })
 
-  // ---------- Premier lancement : « Ajoute ta classe », pas de recherche ----------
+  // ---------- Premier lancement : « Ajouter sa classe », pas de recherche ----------
   {
     const { ctx, page } = await ouvrir(ecran, theme, { profil: 'eleve', pays: 'FR' })
-    await page.getByText('Ajoute ta classe').waitFor({ timeout: 60_000 })
-    ok(await page.getByLabel('Lien de partage donné par ton enseignant').isVisible(), `${appareil} : premier lancement, champ du lien`)
+    await page.getByText('Ajouter sa classe').waitFor({ timeout: 60_000 })
+    ok(await page.getByLabel('Lien de partage donné par l’enseignant').isVisible(), `${appareil} : premier lancement, champ du lien`)
     ok(await page.getByRole('button', { name: 'Je n’ai pas de lien' }).isVisible(), `${appareil} : « Je n’ai pas de lien »`)
     ok(await page.getByRole('button', { name: 'Récupérer une sauvegarde' }).isVisible(), `${appareil} : « Récupérer une sauvegarde »`)
     ok(!(await page.getByLabel('Rechercher un parcours').count()), `${appareil} : pas de recherche sans parcours`)
@@ -112,9 +112,9 @@ for (const [appareil, theme, ecran] of [
   ok(!(await page.locator('.bx-dots-vertical-rounded').count()) && !(await page.locator('.ligne-tuile .bx-hide').count()), `${appareil} : ni « ⋯ » ni œil sur les lignes`)
   // Ajout de la classe : une ligne qui se déploie
   const ajouter = page.getByRole('button', { name: 'Ajouter le dossier de ma classe' })
-  ok((await ajouter.isVisible()) && !(await page.getByLabel('Lien de partage donné par ton enseignant').count()), `${appareil} : ajout de la classe en une ligne`)
+  ok((await ajouter.isVisible()) && !(await page.getByLabel('Lien de partage donné par l’enseignant').count()), `${appareil} : ajout de la classe en une ligne`)
   await toucher(page, ajouter)
-  ok(await page.getByLabel('Lien de partage donné par ton enseignant').isVisible(), `${appareil} : la ligne déploie le formulaire`)
+  ok(await page.getByLabel('Lien de partage donné par l’enseignant').isVisible(), `${appareil} : la ligne déploie le formulaire`)
   ok(!(await debordement(page)), `${appareil} : accueil, aucun débordement`)
   await cap(page, '2-accueil')
 

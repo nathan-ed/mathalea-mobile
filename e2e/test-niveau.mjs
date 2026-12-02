@@ -1,4 +1,4 @@
-// « Teste ton niveau » de bout en bout (pnpm dev seulement) : Explorer, niveaux,
+// « Tester son niveau » de bout en bout (pnpm dev seulement) : Explorer, niveaux,
 // 15 questions, bilan direct, ceinture, bouton retour. Les réponses du test
 // sont écrites comme correctes dans la séance (les questions de CAN ont des
 // formats très variés) ; tout le reste passe par l'interface. En plus, une
@@ -54,7 +54,7 @@ for (const theme of ['clair', 'sombre']) {
     sessionStorage.setItem('pret', '1')
     localStorage.setItem('theme', theme)
     localStorage.setItem('copie:profil', JSON.stringify('eleve'))
-    // Teste ton niveau n'existe qu'en France (absent en Suisse : explorer.mjs)
+    // Tester son niveau n'existe qu'en France (absent en Suisse : explorer.mjs)
     localStorage.setItem('copie:pays', JSON.stringify('FR'))
     // CM1 et CM2 déjà validés : la 6e est le niveau ouvert suivant
     const le = new Date().toISOString()
@@ -66,7 +66,7 @@ for (const theme of ['clair', 'sombre']) {
 
   // Explorer : la tuile, même sans catalogue
   await page.getByRole('tab', { name: 'Explorer' }).or(page.getByRole('button', { name: 'Explorer' })).first().click()
-  const tuile = page.getByRole('button', { name: /^Teste ton niveau/ })
+  const tuile = page.getByRole('button', { name: /^Tester son niveau/ })
   await tuile.waitFor({ timeout: 60_000 })
   await cap(page, '1-explorer', theme)
   await tuile.click()
@@ -153,7 +153,7 @@ for (const theme of ['clair', 'sombre']) {
 
   // Bouton retour : vers l'Explorer, avec la ceinture dans la tuile
   await page.goBack()
-  await page.getByRole('button', { name: /^Teste ton niveau/ }).waitFor()
+  await page.getByRole('button', { name: /^Tester son niveau/ }).waitFor()
   ok((await texte(page)).includes('Ceinture orange · 6e validé'), `${theme} : tuile avec la dernière ceinture`)
   await ctx.close()
 }

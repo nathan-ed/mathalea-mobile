@@ -95,7 +95,7 @@ function etapes(fichier: string): Etape[] {
     // questionsCan.json : une question par source de MathALÉA
     const vues = new Map<string, Etape>()
     for (const [sujet, qs] of Object.entries(d as Record<string, { source: string; n: number }[]>))
-      for (const q of qs) if (!vues.has(q.source)) vues.set(q.source, { source: q.source, params: {}, ou: `Teste ton niveau › ${sujet} › Q${q.n}`, langue: 'fr-FR' })
+      for (const q of qs) if (!vues.has(q.source)) vues.set(q.source, { source: q.source, params: {}, ou: `Tester son niveau › ${sujet} › Q${q.n}`, langue: 'fr-FR' })
     return [...vues.values()]
   }
   const res: Etape[] = []

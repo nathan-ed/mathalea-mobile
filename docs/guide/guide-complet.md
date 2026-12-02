@@ -55,7 +55,7 @@ L'onglet **Fiches** rassemble les fiches de cours de tous ses parcours, par chap
 
 - L'activité et les passages successifs de chaque parcours.
 - **Les objectifs** travaillés : meilleur niveau atteint, de « Insuffisante » à « Très bonne maîtrise », et la dernière fois travaillé.
-- **Les ceintures**, par chapitre, pour les parcours commencés : une ceinture obtenue prend sa couleur, les autres n'ont que leur contour ; aussi celles de « Teste ton niveau ».
+- **Les ceintures**, par chapitre, pour les parcours commencés : une ceinture obtenue prend sa couleur, les autres n'ont que leur contour ; aussi celles de « Tester son niveau ».
 
 ### Les révisions (répétition espacée)
 
@@ -68,10 +68,10 @@ La tuile « Révisions », en haut de « Mes parcours », dit s'il y a quelque c
 
 Détails : [Révisions](revisions.md).
 
-### Explorer et Teste ton niveau
+### Explorer et Tester son niveau
 
 - **Explorer** : des parcours proposés par l'équipe MathALÉA pour le programme choisi (France ou Suisse), par degré, les parcours d'un degré rangés sous le titre de leur chapitre. Un parcours commencé s'ajoute à Mes parcours. Sur la page d'un degré, le « + » d'un parcours le met à l'accueil, la coche l'en retire ; « Tout ajouter » prend le reste du degré. Ces parcours sont lus sur un dossier kDrive de CoopMaths, celui du programme choisi : la première ouverture demande une connexion, l'app garde ensuite sa copie.
-- **Teste ton niveau** (programme France seulement ; absent en Suisse) : 15 questions de tous les domaines, du CM1 à la Terminale, corrigées à la fin. 80 % donnent la ceinture du niveau (CM1 blanche, CM2 jaune, 6e orange, 5e verte, 4e bleue, 3e marron, 2de noire, puis les dan). Chaque essai tire de nouvelles questions.
+- **Tester son niveau** (programme France seulement ; absent en Suisse) : 15 questions de tous les domaines, du CM1 à la Terminale, corrigées à la fin. 80 % donnent la ceinture du niveau (CM1 blanche, CM2 jaune, 6e orange, 5e verte, 4e bleue, 3e marron, 2de noire, puis les dan). Chaque essai tire de nouvelles questions.
 
 ## Côté enseignant : préparer sur le site
 

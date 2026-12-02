@@ -1,4 +1,4 @@
-// « Teste ton niveau » parcouru comme un élève (pnpm dev seulement) : chaque
+// « Tester son niveau » parcouru comme un élève (pnpm dev seulement) : chaque
 // question reçoit une vraie réponse (case cochée ou saisie au clavier), puis
 // on touche « Question suivante ». À chaque question : bouton du bas visible
 // et non recouvert, pas de score affiché avant la correction. Sur téléphone
@@ -54,7 +54,7 @@ for (const a of appareils) {
   page.on('pageerror', (e) => erreurs.push(`${a.nom}: ${e.message}`))
   await page.goto(base)
   await page.getByRole('tab', { name: 'Explorer' }).or(page.getByRole('button', { name: 'Explorer' })).first().click()
-  await page.getByRole('button', { name: /^Teste ton niveau/ }).click({ timeout: 60_000 })
+  await page.getByRole('button', { name: /^Tester son niveau/ }).click({ timeout: 60_000 })
   const textesNiveaux = await texte(page)
   ok(!/course aux nombres|CAN/i.test(textesNiveaux), `${a.nom} : aucune mention de la CAN dans les niveaux`)
   await page.getByRole('button', { name: new RegExp(`^${niveau} · ceinture`) }).click({ timeout: 60_000 })
@@ -122,15 +122,15 @@ for (const a of appareils) {
   await page.getByRole('tab', { name: 'Suivi' }).or(page.getByRole('button', { name: 'Suivi' })).first().click()
   await pagePrete(page)
   const suivi = await texte(page)
-  ok(suivi.includes(`Teste ton niveau : ${niveau}`), `${a.nom} : le test figure dans le suivi`)
+  ok(suivi.includes(`Tester son niveau : ${niveau}`), `${a.nom} : le test figure dans le suivi`)
   await page.screenshot({ path: `${captures}/reel-${a.nom}-suivi.png`, fullPage: true })
   await page.getByRole('tab', { name: 'Ceintures' }).click()
-  ok((await texte(page)).includes('Teste ton niveau'), `${a.nom} : ceintures du test dans le suivi`)
+  ok((await texte(page)).includes('Tester son niveau'), `${a.nom} : ceintures du test dans le suivi`)
   await page.screenshot({ path: `${captures}/reel-${a.nom}-ceintures.png`, fullPage: true })
 
   // Nouvelle tentative supprimée : retour aux niveaux, pas la fiche d'un parcours
   await page.getByRole('tab', { name: 'Explorer' }).or(page.getByRole('button', { name: 'Explorer' })).first().click()
-  await page.getByRole('button', { name: /^Teste ton niveau/ }).click()
+  await page.getByRole('button', { name: /^Tester son niveau/ }).click()
   await page.getByRole('button', { name: new RegExp(`^${niveau} · ceinture`) }).click()
   await page.getByRole('dialog').getByRole('button').first().click()
   await onglets.waitFor({ timeout: 120_000 })
@@ -154,7 +154,7 @@ for (const a of appareils) {
     presentation: 'une_question_par_page', correction: 'parcours', enTetesMasques: true, titresVisibles: true,
     etapes: [{ ...etape, titre: 'Calcul visible' }, { ...etape, sup2: '2', titreMasque: true }],
   }
-  const test = { ...p, id: 'test-niveau-cm2', titre: 'Teste ton niveau : CM2', objectif: '15 questions de la Course aux nombres' }
+  const test = { ...p, id: 'test-niveau-cm2', titre: 'Tester son niveau : CM2', objectif: '15 questions de la Course aux nombres' }
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   await ctx.addInitScript(([p, test]) => {
@@ -169,7 +169,7 @@ for (const a of appareils) {
   await page.goto(base)
   await page.getByRole('tab', { name: 'Mes parcours' }).or(page.getByRole('button', { name: 'Mes parcours' })).first().waitFor({ timeout: 60_000 })
   await pagePrete(page)
-  ok(!(await texte(page, 'body')).includes('Teste ton niveau : CM2'), 'ancien test ajouté à l’accueil : retiré')
+  ok(!(await texte(page, 'body')).includes('Tester son niveau : CM2'), 'ancien test ajouté à l’accueil : retiré')
   await page.getByRole('tab', { name: 'Explorer' }).or(page.getByRole('button', { name: 'Explorer' })).first().click()
   await page.getByText('6e').first().click().catch(() => {})
   await page.getByRole('button', { name: /^Parcours Explorer/ }).first().click({ timeout: 30_000 })

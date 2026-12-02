@@ -40,6 +40,9 @@ Design (« les dev MathALÉA en charge du design vont me tomber dessus »)
 - Rien d'« AI-like » : pas de dégradés, pastilles décoratives, slogans, texte
   de remplissage ni placeholder. Chaque texte porte une information ou une
   action (« aucun placeholder ou dead text avec moi »).
+- Ni « tu » ni « vous » dans l'app (Nathan, 2 décembre 2026 : « jamais de
+  connecte-toi, jamais de tu ») : infinitif ou tournure impersonnelle
+  (« Se connecter à internet… », « Choisir sa classe », « Tester son niveau »).
 - Aucune tournure IA dans les textes de l'app (Nathan, 26 novembre 2026) :
   écrire ce qu'un enseignant dirait en classe, avec les mots de l'action.
   Refusé : « Conseillé après… », « Il faut 4/4 », « en priorité »,

@@ -98,7 +98,7 @@ describe('teste ton niveau', () => {
 
   it('l’élève ne voit que le titre et la ceinture, jamais les sujets', () => {
     const p = tirerTest(niveau('cm2'), [], 'g', 1, classement)
-    expect(p.titre).toBe('Teste ton niveau : CM2')
+    expect(p.titre).toBe('Tester son niveau : CM2')
     expect(p.objectif).toBe('Ceinture jaune : 80 % de réponses correctes.')
     expect(JSON.stringify([p.titre, p.objectif, p.theme])).not.toMatch(/CAN|Course aux nombres/)
     const q = tirerTest(niveau('6e'), sujets, 'g', 1, classement)

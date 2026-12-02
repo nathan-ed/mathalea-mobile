@@ -473,7 +473,7 @@
       // plus récent que l'app) : MathALÉA le rend vide, sans question. Aucune
       // question du tout : l'élève le sait, au lieu d'un écran vide
       if (seance.etapes.every((etape) => exercices[etape].questions.length === 0)) {
-        erreur = 'Ces exercices demandent une version plus récente de MathALÉA : mets l’application à jour, puis reviens.'
+        erreur = 'Ces exercices demandent une version plus récente de MathALÉA : mettre l’application à jour, puis revenir.'
         inconnus = true
         return
       }
@@ -735,7 +735,7 @@
   {#if signale}
     <Feuille onfermer={() => (signale = null)}>
       <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Signaler un problème</p>
-      <p class="text-sm">Un mail s’ouvre pour l’équipe MathALÉA, avec l’exercice, ta réponse et la version de l’application.</p>
+      <p class="text-sm">Un mail s’ouvre pour l’équipe MathALÉA, avec l’exercice, la réponse donnée et la version de l’application.</p>
       <ul class={listeGroupee}>
         {#each TYPES_SIGNALEMENT as t (t.type)}
           <li>
@@ -790,7 +790,7 @@
   {:else if sortie === 'suppression'}
     <Feuille onfermer={() => (sortie = 'choix')}>
       <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer cette tentative ?</p>
-      <p class="text-sm">Ses réponses seront effacées. Tes passages terminés sont gardés.</p>
+      <p class="text-sm">Les réponses de cette tentative seront effacées. Les passages terminés sont gardés.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (sortie = 'choix')}>Annuler</button>
         <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={supprimerTentative}>Supprimer</button>

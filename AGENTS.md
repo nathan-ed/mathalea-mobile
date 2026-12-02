@@ -22,6 +22,11 @@ toute modification.
 - Étiqueter chaque exercice avec le savoir-faire qu'il interroge réellement. Une question de révision ne doit pas gonfler la maîtrise affichée de l'objectif nouveau. Vérifier l'ordre des ceintures avec les questions générées, pas seulement leurs titres.
 
 - Français partout (interface, commentaires, documentation). Pas de tiret cadratin.
+- Ni tutoiement ni vouvoiement dans l'app (Nathan, 2 décembre 2026 : « jamais
+  de connecte-toi, jamais de tu ») : infinitif (« Se connecter à internet pour
+  télécharger les parcours. », « Choisir sa classe », « Tester son niveau »)
+  ou tournure impersonnelle. Vaut aussi pour les messages d'erreur, les
+  descriptions de parcours et les fiches.
 - Design : couleurs, polices et icônes de MathALÉA (classes Tailwind compilées
   dans `static/moteur/moteur.css`, voir `src/lib/ui/classes.ts`), formes d'une
   app de téléphone et non d'un site : barre de titre avec retour, onglets en

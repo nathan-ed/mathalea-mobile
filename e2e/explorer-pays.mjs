@@ -129,7 +129,7 @@ for (const a of appareils) {
   await toucher(page, page.getByRole('radio', { name: /Suisse/ }))
   await toucher(page, page.getByRole('button', { name: 'Enregistrer et quitter' }))
   await toucher(page, onglet(page, 'Explorer'))
-  await jusqua(async () => (await texte(page)).includes('Connecte-toi à internet pour télécharger les parcours'), { quoi: 'invitation à se connecter' })
+  await jusqua(async () => (await texte(page)).includes('Se connecter à internet pour télécharger les parcours'), { quoi: 'invitation à se connecter' })
   ok(!(await texte(page)).includes('5e'), `${a.nom} : Suisse hors connexion, aucun parcours de la copie française`)
   await page.screenshot({ path: `${captures}/explorer-pays-hors-ligne${s}.png` })
 

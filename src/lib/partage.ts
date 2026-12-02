@@ -106,7 +106,7 @@ export function serviceDuLien(lien: string): Service {
 
 async function octets(r: Response, quoi: string) {
   if (r.status === 404 || r.status === 410 || r.status === 403 || r.status === 401) {
-    throw new Error('Lien introuvable ou expiré. Demandez un nouveau lien à votre enseignant.')
+    throw new Error('Lien introuvable ou expiré : demander un nouveau lien à l’enseignant.')
   }
   if (!r.ok) throw new Error(`${quoi} : erreur ${r.status}.`)
   return new Uint8Array(await r.arrayBuffer())
@@ -152,7 +152,7 @@ function garderDossierKdrive(api: string, id: number | null) {
 
 async function lireKdrive(lien: string, req: Requete, sousDossier?: string): Promise<Uint8Array[]> {
   const m = lien.match(/kdrive\.infomaniak\.com\/app\/share\/(\d+)\/([0-9a-f-]{36})/i)
-  if (!m) throw new Error('Lien kDrive non reconnu : copiez le lien de partage du dossier.')
+  if (!m) throw new Error('Lien kDrive non reconnu : copier le lien de partage du dossier.')
   const api = `https://kdrive.infomaniak.com/2/app/${m[1]}/share/${m[2]}`
   const demanderDossier = async () => {
     const init = JSON.parse(strFromU8(await octets(await req(`${api}/init`), 'kDrive')))
@@ -214,7 +214,7 @@ async function lireGoogle(lien: string, req: Requete): Promise<Uint8Array[]> {
   if (fichier) return [await octets(await req(`https://drive.google.com/uc?export=download&id=${fichier[1]}`), 'Google Drive')]
   const dossier = lien.match(/\/folders\/([\w-]+)/)
   if (!dossier) throw new Error('Lien Google Drive non reconnu.')
-  if (!CLE_GOOGLE) throw new Error('Avec Google Drive, partagez directement le fichier de parcours (lien du fichier).')
+  if (!CLE_GOOGLE) throw new Error('Avec Google Drive, partager directement le fichier de parcours (lien du fichier).')
   const q = encodeURIComponent(`'${dossier[1]}' in parents and name contains '.json' and trashed = false`)
   const liste = JSON.parse(
     strFromU8(await octets(await req(`https://www.googleapis.com/drive/v3/files?q=${q}&key=${CLE_GOOGLE}`), 'Google Drive')),
@@ -357,8 +357,8 @@ export async function lireFichierDistant(lien: string, req: Requete = requete, s
     if (e instanceof TypeError) {
       throw new Error(
         dansTauri
-          ? 'Dossier injoignable : vérifiez la connexion.'
-          : 'Ce drive ne se lit pas depuis un navigateur : utilisez l’application MathALÉA.',
+          ? 'Dossier injoignable : vérifier la connexion.'
+          : 'Ce drive ne se lit pas depuis un navigateur : utiliser l’application MathALÉA.',
       )
     }
     throw e

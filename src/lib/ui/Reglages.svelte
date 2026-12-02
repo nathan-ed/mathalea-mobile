@@ -268,7 +268,7 @@
 
     <section class="flex flex-col gap-3">
       <h2 class={titreSection}>Sauvegarde</h2>
-      <p class="pl-2 {texteDiscret}">Pour changer d’appareil : exportez une sauvegarde, envoyez le fichier sur le nouvel appareil, puis touchez « Récupérer mes données » à son premier lancement. Pour travailler sur deux appareils : « Ajouter ou restaurer une sauvegarde », puis « Fusionner », réunit ce qui a été fait sur l’autre.</p>
+      <p class="pl-2 {texteDiscret}">Pour changer d’appareil : exporter une sauvegarde, envoyer le fichier sur le nouvel appareil, puis toucher « Récupérer mes données » à son premier lancement. Pour travailler sur deux appareils : « Ajouter ou restaurer une sauvegarde », puis « Fusionner », réunit ce qui a été fait sur l’autre.</p>
       <button type="button" class="{boutonInverse} w-full" style="min-height: 44px" onclick={async () => (messageSauvegarde = await onexporterSauvegarde())}>
         Exporter une sauvegarde
       </button>
@@ -288,7 +288,7 @@
       <!-- Enseignant d'avant la 0.6 : ses parcours vont sur la page Parcours du site -->
       <section class="flex flex-col gap-3">
         <h2 class={titreSection}>Bibliothèque d’enseignant</h2>
-        <p class="pl-2 {texteDiscret}">Les parcours se préparent maintenant sur le site MathALÉA, page « Parcours pour l’application ». Exportez votre bibliothèque, puis ouvrez le fichier sur cette page.</p>
+        <p class="pl-2 {texteDiscret}">Les parcours se préparent maintenant sur le site MathALÉA, page « Parcours pour l’application ». Exporter la bibliothèque, puis ouvrir le fichier sur cette page.</p>
         <button type="button" class="{boutonInverse} w-full" style="min-height: 44px" onclick={async () => (messageBibliotheque = await onexporterBibliotheque!())}>
           Exporter ma bibliothèque
         </button>

@@ -1,4 +1,4 @@
-// Sonde du moteur pour « Teste ton niveau » (pnpm dev seulement) : chaque
+// Sonde du moteur pour « Tester son niveau » (pnpm dev seulement) : chaque
 // sujet de CAN retenu produit exactement les questions demandées (sup2).
 //   node e2e/sonde-can.mjs
 import { chromium } from 'playwright'

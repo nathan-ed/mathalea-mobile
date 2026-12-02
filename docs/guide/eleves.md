@@ -65,7 +65,7 @@ L'élève y voit le nombre de questions faites, de réponses correctes et de jou
 - Pour changer de téléphone, l'élève touche « Exporter une sauvegarde » dans les Réglages et envoie le fichier sur le nouveau téléphone (AirDrop, message, drive). Au premier lancement du nouveau téléphone, « Récupérer mes données » reprend tout : dossiers, parcours terminés, séance en cours (à la question où elle s'était arrêtée), suivi.
 - L'onglet Explorer propose aussi des parcours de l'équipe MathALÉA, rangés par degré selon le programme choisi (France ou Suisse) : la page d'un degré montre tous ses parcours sous le titre de leur chapitre. Le bouton « + » d'un parcours le met sur l'accueil, la coche l'en retire ; « Tout ajouter » met d'un coup le reste du degré. Un parcours commencé s'ajoute aussi à Mes parcours. Un parcours retiré garde ses ceintures : remis, il reprend là où il en était. La première ouverture de l'Explorer demande une connexion ; l'app garde ensuite sa copie hors ligne.
 - Certains parcours ont des fiches de cours : formules, graphiques à manipuler, exemples pas à pas et petites questions qui ne comptent pas. La fiche s'ouvre la première fois avant l'entraînement, puis reste sur la page du parcours.
-- En haut de l'Explorer (programme France seulement), « Teste ton niveau » : 15 questions de Course aux nombres ; avec 12 bonnes réponses, l'élève gagne la ceinture du niveau. On commence au niveau que l'on veut.
+- En haut de l'Explorer (programme France seulement), « Tester son niveau » : 15 questions de Course aux nombres ; avec 12 bonnes réponses, l'élève gagne la ceinture du niveau. On commence au niveau que l'on veut.
 
 ## Session partagée
 

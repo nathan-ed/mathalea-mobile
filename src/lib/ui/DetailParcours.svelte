@@ -502,7 +502,7 @@
   {:else if feuille === 'suppression'}
     <Feuille onfermer={() => (feuille = null)}>
       <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer la tentative en cours ?</p>
-      <p class="text-sm">Ses réponses seront effacées. Tes passages terminés sont gardés.</p>
+      <p class="text-sm">Les réponses de cette tentative seront effacées. Les passages terminés sont gardés.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (feuille = null)}>Annuler</button>
         <button
@@ -523,7 +523,7 @@
       <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Signaler un problème</p>
       <p class="text-sm">
         Un bug, une erreur dans un exercice, un contenu inapproprié&nbsp;? Écris à l’équipe MathALÉA ({CONTACT}) : le mail contient déjà ce parcours, ajoute ce qui ne va pas.
-        {#if oncacher}Tu peux aussi le cacher : il ne s’affichera plus sur ton accueil. Pour ne plus rien recevoir de ce dossier, retire-le dans les Réglages.{/if}
+        {#if oncacher}Il peut aussi être caché : il ne s’affichera plus sur l’accueil. Pour ne plus rien recevoir de ce dossier, le retirer dans les Réglages.{/if}
       </p>
       <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => void ouvrirLien(mailSignalement(parcours, source, versionMoteur))}>
         <i aria-hidden="true" class="bx bx-envelope text-xl"></i> Écrire le signalement

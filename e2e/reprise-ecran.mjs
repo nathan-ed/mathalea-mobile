@@ -59,11 +59,11 @@ for (const appareil of ['telephone', 'bureau']) {
   await relancer()
   ok((await page.getByRole('tab', { name: 'Explorer' }).getAttribute('aria-selected')) === 'true', `${appareil} : onglet Explorer retrouvé`)
 
-  // Teste ton niveau
-  await page.getByRole('button', { name: /Teste ton niveau/ }).first().click()
+  // Tester son niveau
+  await page.getByRole('button', { name: /Tester son niveau/ }).first().click()
   await page.getByText(/ceinture blanche/i).first().waitFor({ timeout: 60000 })
   await relancer()
-  ok(await visible(page.getByText(/ceinture blanche/i)), `${appareil} : Teste ton niveau retrouvé`)
+  ok(await visible(page.getByText(/ceinture blanche/i)), `${appareil} : Tester son niveau retrouvé`)
 
   // Test commencé, app relancée dans la séance, tentative supprimée : la liste
   // des niveaux s'affiche (elle restait sur « Lecture des sujets… »)

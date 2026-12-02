@@ -71,9 +71,9 @@ for (const original of choisis) {
         await suite.first().click()
         await pause(page, 150)
       }
-      // Questions « À toi » : la bonne réponse, pour voir l'explication donnée à l'élève
+      // Questions « À essayer » : la bonne réponse, pour voir l'explication donnée à l'élève
       const questions = (palier.fiche?.blocs ?? []).filter((b) => b.type === 'question')
-      const sections = page.getByRole('region', { name: 'À toi' })
+      const sections = page.getByRole('region', { name: 'À essayer' })
       for (let i = 0; i < Math.min(questions.length, await sections.count()); i++) {
         const b = questions[i]
         const sct = sections.nth(i)

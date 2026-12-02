@@ -12,7 +12,7 @@ Au premier lancement, choisissez France ou Suisse.
 
 ## 2. Le lien du dossier
 
-L'accueil attend le dossier de la classe. Touchez le champ « Lien de partage donné par ton enseignant ».
+L'accueil attend le dossier de la classe. Touchez le champ « Lien de partage donné par l’enseignant ».
 
 ![Accueil au premier lancement](images/decouvrir-2-accueil.png)
 

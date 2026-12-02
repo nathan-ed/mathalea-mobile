@@ -52,7 +52,7 @@ const parcoursDeTest = async (page, nom) => {
   await page.getByRole('button', { name: new RegExp(`^\\s*${nom}`) }).first().click()
 }
 const rejoindreClasseTest = async (page) => {
-  await page.getByLabel('Lien de partage donné par ton enseignant').fill(lienTest)
+  await page.getByLabel('Lien de partage donné par l’enseignant').fill(lienTest)
   await page.getByRole('button', { name: 'Ajouter le dossier' }).click()
   await page.getByRole('button', { name: /^\s*Classe test/ }).click()
   await page.getByRole('button', { name: /^\s*Nombres relatifs/ }).first().waitFor()
@@ -77,10 +77,10 @@ const enonce = (page) => page.locator('main').innerText().then((t) => t.replace(
 const a = await appareil('A')
 await a.getByRole('button', { name: /France/ }).click()
 await a.getByRole('tab', { name: 'Mes parcours' }).waitFor()
-ok(await a.getByLabel('Lien de partage donné par ton enseignant').isVisible(), 'sans dossier : lien à coller sur l’accueil')
-await a.getByLabel('Lien de partage donné par ton enseignant').fill(lienTest)
+ok(await a.getByLabel('Lien de partage donné par l’enseignant').isVisible(), 'sans dossier : lien à coller sur l’accueil')
+await a.getByLabel('Lien de partage donné par l’enseignant').fill(lienTest)
 await a.getByRole('button', { name: 'Ajouter le dossier' }).click()
-await a.getByText('Choisis ta classe').waitFor()
+await a.getByText('Choisir sa classe').waitFor()
 ok((await texte(a)).includes('Autre classe'), 'dossier à deux classes : choix de la classe')
 await a.getByRole('button', { name: /^\s*Classe test/ }).click()
 await a.getByRole('button', { name: /^\s*Nombres relatifs/ }).first().waitFor()
@@ -313,11 +313,11 @@ ok((await a.locator('main svg rect').count()) > 0, 'suivi : graphique')
 await a.getByRole('tab', { name: 'Explorer' }).click()
 await a.getByText('Parcours proposés par l’équipe MathALÉA').waitFor({ timeout: 60_000 })
 await cap(a, '6b-explorer')
-ok(await a.getByRole('button', { name: /^Teste ton niveau/ }).isVisible(), 'explorer : Teste ton niveau en tête')
+ok(await a.getByRole('button', { name: /^Tester son niveau/ }).isVisible(), 'explorer : Tester son niveau en tête')
 // Explorer rangé par degré, les parcours sous leur chapitre : on ouvre le degré
-// (la tuile « Teste ton niveau » vient avant les degrés)
+// (la tuile « Tester son niveau » vient avant les degrés)
 for (let i = 0; i < 2 && !(await a.getByRole('button', { name: /^\s*Fractions : les bases/ }).isVisible()); i++) {
-  await a.locator('main .tuile').filter({ hasNotText: 'Teste ton niveau' }).first().click()
+  await a.locator('main .tuile').filter({ hasNotText: 'Tester son niveau' }).first().click()
   await pagePrete(a)
 }
 await a.getByRole('button', { name: /^\s*Fractions : les bases/ }).click()

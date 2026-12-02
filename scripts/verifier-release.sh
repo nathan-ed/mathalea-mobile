@@ -33,7 +33,7 @@ etape check pnpm check
 etape test pnpm test
 etape cargo bash -c 'cd src-tauri && cargo test'
 # Réponses impossibles à taper au clavier de MathALÉA (parcours du kDrive de
-# l'Explorer, explorer/, démonstration, Teste ton niveau)
+# l'Explorer, explorer/, démonstration, Tester son niveau)
 etape claviers env SORTIE="$SORTIE" bash scripts/verifier-claviers.sh
 
 # Dossier partagé local (complet, retour) et catalogue Explorer de test

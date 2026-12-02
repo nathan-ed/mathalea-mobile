@@ -117,7 +117,7 @@ export function coursImprime(fiche: Fiche, fichiers: Record<string, Uint8Array>)
     else if (b.type === 'question') {
       // Réponses proposées « a) … b) … », sur une ligne chacune
       const choix = b.choix ? `<p>${b.choix.map((c, k) => `${'abcdefgh'[k]}) ${html(c).replace(/^<p>|<\/p>$/g, '')}`).join('<br>')}</p>` : ''
-      blocs.push({ type: 'encadre', titre: 'À toi', html: html(b.enonce) + choix })
+      blocs.push({ type: 'encadre', titre: 'À essayer', html: html(b.enonce) + choix })
     } else if (b.type === 'graphique') {
       const svg = graphiqueSvg(b)
       if (svg) blocs.push({ type: 'image', fichier: fichier(new TextEncoder().encode(svg), 'svg'), legende: b.legende ? html(b.legende) : undefined })

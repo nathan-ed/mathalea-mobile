@@ -171,7 +171,7 @@ async function prepareEtRevise(page, suffixe) {
   await pagePrete(page)
   await action(page).getByRole('button', { name: 'Préparer l’évaluation' }).click()
   await pagePrete(page)
-  ok(!(await texte(page)).includes('ne sont plus dans tes parcours'), `${suffixe} : préparation, les exercices sont là sans parcours commencé`)
+  ok(!(await texte(page)).includes('ne sont plus dans Mes parcours'), `${suffixe} : préparation, les exercices sont là sans parcours commencé`)
   await cap(page, `1-preparation-${suffixe}`)
   await accueil(page)
   // Aucun parcours fait : l'accueil propose déjà la série, sur les deux parcours
