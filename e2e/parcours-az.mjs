@@ -957,6 +957,9 @@ async function repondre(e, n, k, a) {
       // signe ou le zéro reste dans la case, comme le fait l'élève
       if (a.format === 'tableau-signes-variations') {
         const cases = JSON.parse(attendu)
+        // Plusieurs réponses acceptées dans une case ([attendue, ...autres],
+        // saisie guidée de MathALÉA depuis décembre 2026) : l'élève en écrit une
+        for (const [k, x] of Object.entries(cases)) if (Array.isArray(x)) cases[k] = x[0]
         for (const [k, x] of Object.entries(cases))
           if (!k.startsWith('L0C') && typeof x === 'string' && /^\|+0?$/.test(x)) {
             cases[k] = x.replace(/\|+/, '')

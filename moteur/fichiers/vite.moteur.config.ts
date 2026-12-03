@@ -78,6 +78,37 @@ const finaliserMoteur = {
   },
 }
 
+/**
+ * Paquets Typst : l'app les embarque (src-tauri/typst/paquets) et ne peut pas
+ * les télécharger. Un moteur téléchargé qui demande une version absente des
+ * apps installées casse l'impression chez tous les élèves. Le moteur garde
+ * donc les versions embarquées par la dernière app publiée (v0.8.3), même
+ * quand MathALÉA monte un paquet (!10639, décembre 2026). À ajuster après
+ * chaque version de l'app qui embarque des paquets plus récents.
+ */
+const PAQUETS_TYPST_DE_L_APP: Record<string, string> = {
+  'exercise-bank': '0.8.0',
+  taskize: '0.2.12',
+  vartable: '0.2.4',
+  'simple-plot': '1.1.1',
+  tiaoma: '0.3.0',
+}
+const paquetsTypstDeLApp = {
+  name: 'paquets-typst-de-l-app',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.endsWith('src/components/setup/typst/typstPackages.ts')) return
+    let sortieCode = code
+    for (const [nom, versionApp] of Object.entries(PAQUETS_TYPST_DE_L_APP)) {
+      const cle = new RegExp(`(['"]?${nom}['"]?\\s*:\\s*)'\\d+\\.\\d+\\.\\d+'`)
+      if (!cle.test(sortieCode))
+        throw new Error(`typstPackages.ts : version de ${nom} introuvable`)
+      sortieCode = sortieCode.replace(cle, `$1'${versionApp}'`)
+    }
+    return { code: sortieCode, map: null }
+  },
+}
+
 export default defineConfig({
   // Chemins relatifs : le moteur est servi depuis un dossier quelconque de l'hôte
   base: './',
@@ -129,6 +160,7 @@ export default defineConfig({
         if (id === '\0empty-test-module') return ''
       },
     },
+    paquetsTypstDeLApp,
     tailwindcss(),
     svelte(),
     finaliserMoteur,
