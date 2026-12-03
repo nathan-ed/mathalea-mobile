@@ -757,19 +757,51 @@ async function repondre(e, n, k, a) {
           .map(({ d, a }) => { const r = d.getBoundingClientRect(); return { v: nombre(a), cx: r.x + r.width / 2 } })
         const axe = [...fig.querySelectorAll('svg line')].map((l) => l.getBoundingClientRect()).sort((p, q) => q.width - p.width)[0]
         if (graduations.length < 2 || !axe || !Number.isFinite(x)) return null
-        const [g1, g2] = [graduations[0], graduations[graduations.length - 1]]
-        return { x: g1.cx + ((x - g1.v) * (g2.cx - g1.cx)) / (g2.v - g1.v), y: axe.y + axe.height / 2, abscisse: x }
-      })
-      // Figure montée puis réduite à la largeur de l'écran : attendre une position stable
-      let cible = null
-      for (let i = 0, avant = null; i < 20; i++) {
-        await pause(page, 300)
-        const c = await lire()
-        if (c && avant && Math.abs(c.x - avant.x) < 1) {
-          cible = c
-          break
+        // Traits de graduation (verticaux, sur l'axe). Le centre d'une étiquette
+        // n'est pas exactement sur son trait (« −0,05 ») : au millième près sur un
+        // téléphone (5 px par millième), l'écart faisait poser le point voisin
+        // (9QCM-22, 2 décembre 2026). Chaque étiquette est rattachée à son trait,
+        // et la cible au trait le plus proche (la figure aimante sur ces traits).
+        const traits = [...fig.querySelectorAll('svg line, svg path')]
+          .map((l) => l.getBoundingClientRect())
+          .filter((r) => r.width < 2 && r.height > 2 && r.top <= axe.y + 1 && r.bottom >= axe.y + axe.height - 1)
+          .map((r) => r.x + r.width / 2)
+        const auTrait = (cx, max) => {
+          const t = traits.reduce((m, v) => (Math.abs(v - cx) < Math.abs(m - cx) ? v : m), Infinity)
+          return Math.abs(t - cx) <= max ? t : cx
         }
-        avant = c
+        const [g1, g2] = [graduations[0], graduations[graduations.length - 1]].map((g) => ({ ...g, cx: auTrait(g.cx, 12) }))
+        const brute = g1.cx + ((x - g1.v) * (g2.cx - g1.cx)) / (g2.v - g1.v)
+        return { x: auTrait(brute, 4), y: axe.y + axe.height / 2, abscisse: x }
+      })
+      // Figure montée puis réduite à la largeur de l'écran : attendre qu'elle ne
+      // bouge plus (même cadre pendant 20 images de suite), puis lire la position.
+      // `pause` n'attend que la fin du travail de la page : les deux lectures
+      // « stables » d'avant se faisaient au même instant, et sous charge la figure
+      // se réduisait encore ensuite, le point tombait à côté (9QCM-22, 2 décembre 2026)
+      const immobile = () =>
+        main.locator(`[id^="apigeomEx${n}F"]`).first().evaluate(
+          (fig) =>
+            new Promise((fini) => {
+              let avant = ''
+              let stables = 0
+              let images = 0
+              const tour = () => {
+                const r = fig.getBoundingClientRect()
+                const cadre = [r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join()
+                stables = cadre === avant ? stables + 1 : 0
+                avant = cadre
+                if (stables >= 20 || ++images > 600) fini(stables >= 20)
+                else requestAnimationFrame(tour)
+              }
+              requestAnimationFrame(tour)
+            }),
+        )
+      let cible = null
+      for (let i = 0; i < 5 && !cible; i++) {
+        await pause(page)
+        await immobile()
+        cible = await lire()
       }
       if (!cible) {
         // « Trace un segment de longueur a/b u.l » : l'unité est le segment de
@@ -820,6 +852,7 @@ async function repondre(e, n, k, a) {
         }
         throw new Error('touché seulement : apigeom-figure (construction)')
       }
+      if (process.env.TRACE_APIGEOM) console.log(`apigeom : abscisse ${cible.abscisse}, toucher (${cible.x.toFixed(1)}; ${cible.y.toFixed(1)})`)
       await (e.touche ? page.touchscreen.tap(cible.x, cible.y) : page.mouse.click(cible.x, cible.y))
       return
     }
@@ -1063,7 +1096,15 @@ async function jouerSeance(e, p, nomCeinture) {
     const etape = s0.contenu.etapes[essai.etape]
     cache[essai.etape] ??= await attendues(e, { ...etape }, s0.graines[essai.etape], essai.etape)
     const att = cache[essai.etape][essai.question]
-    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${JSON.stringify(essai.reponses).slice(0, 300)}`)
+    // Figure apigeom : l'état est long, seuls les points posés (nom, coordonnées) disent ce qui s'est passé
+    const points = Object.values(essai.reponses ?? {}).flatMap((v) => {
+      try {
+        return Object.values(JSON.parse(v)).filter((x) => x?.type === 'Point').map((x) => `${x.label ?? '?'}(${x.x}; ${x.y})`)
+      } catch {
+        return []
+      }
+    })
+    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${points.length ? `points ${points.join(', ')}` : JSON.stringify(essai.reponses).slice(0, 300)}`)
   }
   await pause(page, 1200)
   return problemes
