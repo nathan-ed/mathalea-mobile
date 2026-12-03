@@ -5,7 +5,7 @@
   import { CLE_FICHES, type FicheDuParcours } from '$lib/fiches'
   import Fiches from '$lib/ui/Fiches.svelte'
   import { CLE_AVANT_RESTAURATION, apercuFusion, exporterSauvegarde, fusionnerSauvegarde, restaurerSauvegarde, resumerSauvegarde } from '$lib/sauvegarde'
-  import { appliquerMiseAJourAuRetour, chargerMoteur, chercherMiseAJourMoteur, infoMoteur, misesAJourMoteur, neChercherPasLeMoteur, type Moteur, type Pays } from '$lib/moteur'
+  import { appliquerMiseAJourAuRetour, chargerMoteur, chercherMiseAJourMoteur, infoMoteur, misesAJourMoteur, moteurDisponible, neChercherPasLeMoteur, type Moteur, type Pays } from '$lib/moteur'
   import { dansTauri } from '$lib/stockage'
   import { enregistrerFichier } from '$lib/fichiers'
   import { exporter, lireBibliotheque } from '$lib/bibliotheque'
@@ -72,7 +72,7 @@
   import TestNiveau from '$lib/ui/TestNiveau.svelte'
   import ChoixEnregistrement from '$lib/ui/ChoixEnregistrement.svelte'
   import { NB_QUESTIONS, NIVEAUX_TEST, SEUIL_TEST, ceintureDu, couleurDu, estTest, niveauDuTest, presenterTest, sujetsDu, tirerTest, type EtatTest } from '$lib/testNiveau'
-  import type { ExerciceDuReferentiel } from '$lib/moteur'
+  import type { ExerciceDuReferentiel, MiseAJourMoteur } from '$lib/moteur'
   import { navigation, retourDeBase } from '$lib/navigation.svelte'
 
   type Vue = 'accueil' | 'parcours' | 'seance' | 'bilan' | 'reglages' | 'relecture' | 'test' | 'revisions' | 'cours'
@@ -125,22 +125,61 @@
   // Versions des boutiques : moteur livré seulement (pas de recherche de mise à jour)
   let moteurMisAJour = $state(false)
 
+  /**
+   * Mise à jour du moteur proposée sur l'accueil (Nathan, 3 décembre 2026 : un
+   * bouton « Mettre à jour » dès qu'un moteur est disponible). Annoncée dès que
+   * la forge en publie un, téléchargée en tâche de fond, utilisée au toucher du
+   * bouton : la page se recharge avec le nouveau moteur.
+   */
+  let majMoteur: MiseAJourMoteur | null = $state(null)
+  // « Mettre à jour » touché avant la fin du téléchargement : recharger dès qu'il est prêt
+  let rechargerQuandPret = false
+
   let rechercheMoteur: Promise<string> | null = null
-  /** Mise à jour du moteur : installée en arrière-plan, utilisée au prochain lancement */
   function chercherMoteur(): Promise<string> {
-    // Une seule recherche à la fois (automatique et bouton des réglages)
+    // Une seule recherche à la fois (automatique, accueil et bouton des réglages)
     rechercheMoteur ??= rechercherMoteur().finally(() => (rechercheMoteur = null))
     return rechercheMoteur
   }
   async function rechercherMoteur(): Promise<string> {
     try {
-      const version = await chercherMiseAJourMoteur()
-      if (version) miseAJourMoteur = version
-      return version ? '' : 'Le moteur est à jour.'
+      const disponible = await moteurDisponible()
+      if (!disponible) {
+        majMoteur = null
+        return 'Le moteur est à jour.'
+      }
+      let version = disponible.version
+      if (!disponible.installe) {
+        majMoteur = { version, etat: rechargerQuandPret ? 'telechargement' : 'disponible' }
+        const installee = await chercherMiseAJourMoteur()
+        if (!installee) {
+          majMoteur = null
+          return 'Le moteur est à jour.'
+        }
+        version = installee
+      }
+      majMoteur = { version, etat: 'prete' }
+      miseAJourMoteur = version
+      // Jamais pendant une séance : partie de l'accueil, l'élève retouchera « Mettre à jour »
+      if (rechargerQuandPret && vue === 'accueil') location.reload()
+      rechargerQuandPret = false
+      return ''
     } catch (e) {
       console.warn('Mise à jour du moteur', e)
+      rechargerQuandPret = false
+      if (majMoteur) majMoteur = { ...majMoteur, etat: 'echec' }
       return 'Mise à jour impossible pour le moment (connexion ou serveur indisponible).'
     }
+  }
+  function mettreAJourMoteur() {
+    if (!majMoteur) return
+    if (majMoteur.etat === 'prete') {
+      location.reload()
+      return
+    }
+    rechargerQuandPret = true
+    majMoteur = { ...majMoteur, etat: 'telechargement' }
+    void chercherMoteur()
   }
   // L'élève choisit sa classe dans un dossier qui en a plusieurs
   const aChoisir = $derived(classes.filter((c) => !c.nom && c.disponibles.length > 1).map((c) => ({ lien: c.lien, disponibles: c.disponibles })))
@@ -1146,6 +1185,8 @@
     />
   {:else if vue === 'accueil'}
     <Accueil
+      miseAJourMoteur={majMoteur}
+      onmettreAJourMoteur={mettreAJourMoteur}
       {sources}
       {explorer}
       {etatExplorer}

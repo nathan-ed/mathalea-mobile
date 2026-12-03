@@ -3,13 +3,14 @@
 //! Une publication (scripts/publier-moteur.sh, dans releases/moteur/ de la forge) contient `mise-a-jour.json`,
 //! sa signature Ed25519 `mise-a-jour.json.sig` et l'archive du moteur. L'app
 //! vérifie la signature avec CLE_PUBLIQUE, la version d'API, la taille et le
-//! SHA-256 de l'archive, l'extrait à part, puis l'active au lancement suivant :
-//! une séance ne change jamais de moteur en cours de route. Sans publication
-//! valide, l'app garde le moteur livré avec elle.
+//! SHA-256 de l'archive, l'extrait à part, puis l'active au chargement suivant
+//! de la page (lancement, bouton « Mettre à jour » de l'accueil, retour après
+//! une absence) : une page ne change jamais de moteur en cours de route. Sans
+//! publication valide, l'app garde le moteur livré avec elle.
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{LazyLock, RwLock};
 
 use base64::Engine;
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
@@ -180,16 +181,25 @@ fn dossier_moteurs(app: &tauri::AppHandle) -> Option<PathBuf> {
     Some(app.path().app_data_dir().ok()?.join("moteurs"))
 }
 
-/// Moteur choisi au lancement : il sert toute la session
-static SESSION: OnceLock<Option<(Actif, PathBuf)>> = OnceLock::new();
+/// Moteur choisi au chargement de la page (`moteur_telecharge`) : il sert
+/// jusqu'au chargement suivant. Choisi une fois par processus jusqu'au
+/// 3 décembre 2026 : un téléphone garde l'app en mémoire des jours, si bien
+/// que le moteur téléchargé n'était jamais utilisé, même après un
+/// rechargement (Nathan : « le moteur ne se met pas à jour sur l'app »).
+static SESSION: RwLock<Option<(Actif, PathBuf)>> = RwLock::new(None);
 
-fn session(app: &tauri::AppHandle) -> &'static Option<(Actif, PathBuf)> {
-    SESSION.get_or_init(|| {
-        let d = dossier_moteurs(app)?;
-        let a = lire_actif(&d)?;
-        let racine = d.join(&a.dossier);
-        Some((a, racine))
-    })
+fn session_en_cours() -> Option<(Actif, PathBuf)> {
+    SESSION.read().ok()?.clone()
+}
+
+/// Une seule recherche ou installation à la fois : celle du lancement et celle
+/// de l'accueil se suivent au lieu de télécharger deux fois la même archive
+static VERROU: LazyLock<tauri::async_runtime::Mutex<()>> = LazyLock::new(|| tauri::async_runtime::Mutex::new(()));
+
+/// Moteur installé, plus récent que celui de la page, pas encore utilisé
+fn en_attente(dossier: &Path, publie_actuel: &str) -> Option<Actif> {
+    let en_cours = session_en_cours().map(|(a, _)| a.dossier);
+    lire_actif(dossier).filter(|a| a.publie_le.as_str() > publie_actuel && en_cours.as_deref() != Some(a.dossier.as_str()))
 }
 
 /// Toutes les apps téléchargent notre moteur publié sur la forge : Android et
@@ -207,38 +217,80 @@ pub fn mises_a_jour_moteur() -> bool {
     MISES_A_JOUR
 }
 
-/// Moteur téléchargé utilisé par cette session (None : moteur livré avec l'app)
+/// Choisit le moteur de la page qui se charge : le dernier installé, s'il est
+/// plus récent que le moteur livré avec l'app (`publie_livre`) ; sinon None
+/// (moteur livré)
 #[tauri::command]
-pub fn moteur_telecharge(app: tauri::AppHandle) -> Option<Actif> {
+pub fn moteur_telecharge(app: tauri::AppHandle, publie_livre: String) -> Option<Actif> {
     if !MISES_A_JOUR {
         return None;
     }
-    session(&app).as_ref().map(|(a, _)| a.clone())
+    let choisi = dossier_moteurs(&app).and_then(|d| {
+        let a = lire_actif(&d).filter(|a| a.publie_le > publie_livre)?;
+        let racine = d.join(&a.dossier);
+        Some((a, racine))
+    });
+    if let Ok(mut s) = SESSION.write() {
+        *s = choisi.clone();
+    }
+    choisi.map(|(a, _)| a)
 }
 
-/// Cherche et installe une mise à jour. Appelée au lancement avant le chargement
-/// du moteur, elle est utilisée dans la foulée (la session n'est choisie qu'au
-/// premier `moteur_telecharge`) ; appelée plus tard, elle sera active au
-/// prochain lancement. Elle ne fige jamais la session elle-même.
+/// Le moteur choisi n'a pas pu se charger : la page garde le moteur livré
+#[tauri::command]
+pub fn moteur_inutilisable() {
+    if let Ok(mut s) = SESSION.write() {
+        *s = None;
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Disponible {
+    pub version: String,
+    /// déjà téléchargé : il suffit de recharger la page
+    pub installe: bool,
+}
+
+/// Moteur plus récent que celui de la page : déjà installé, ou publié sur la
+/// forge (seule l'annonce est lue, rien n'est téléchargé). Pour l'accueil.
+#[tauri::command]
+pub async fn moteur_disponible(app: tauri::AppHandle, api: u32, publie_actuel: String) -> Result<Option<Disponible>, String> {
+    if !MISES_A_JOUR {
+        return Ok(None);
+    }
+    let dossier = dossier_moteurs(&app).ok_or("dossier de données introuvable")?;
+    let installe = en_attente(&dossier, &publie_actuel);
+    let reference = installe.as_ref().map(|a| a.publie_le.clone()).unwrap_or(publie_actuel);
+    match chercher(&base_url(), CLE_PUBLIQUE, api, &reference).await {
+        Ok(Some(m)) => Ok(Some(Disponible { version: m.version, installe: false })),
+        // Sans réseau, un moteur déjà installé reste proposé
+        Ok(None) | Err(_) if installe.is_some() => Ok(installe.map(|a| Disponible { version: a.version, installe: true })),
+        Ok(None) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Cherche et installe une mise à jour. Appelée au chargement de la page avant
+/// `moteur_telecharge`, elle est utilisée dans la foulée ; appelée plus tard,
+/// elle sert au chargement suivant. Elle ne choisit jamais le moteur de la page.
 #[tauri::command]
 pub async fn mettre_a_jour_moteur(app: tauri::AppHandle, api: u32, publie_actuel: String) -> Result<Option<String>, String> {
     if !MISES_A_JOUR {
         return Ok(None);
     }
+    let _un_a_la_fois = VERROU.lock().await;
     let dossier = dossier_moteurs(&app).ok_or("dossier de données introuvable")?;
     fs::create_dir_all(&dossier).map_err(|e| e.to_string())?;
     let base = base_url();
-    // Une mise à jour déjà installée (active au prochain lancement) n'est pas retéléchargée
-    let en_attente = lire_actif(&dossier).filter(|a| SESSION.get().and_then(|s| s.as_ref()).map(|(s, _)| s.dossier != a.dossier).unwrap_or(true));
-    let reference = match &en_attente {
-        Some(a) if a.publie_le > publie_actuel => a.publie_le.clone(),
-        _ => publie_actuel,
-    };
+    // Une mise à jour déjà installée (pas encore utilisée) n'est pas retéléchargée
+    let installe = en_attente(&dossier, &publie_actuel);
+    let reference = installe.as_ref().map(|a| a.publie_le.clone()).unwrap_or(publie_actuel);
     let Some(m) = chercher(&base, CLE_PUBLIQUE, api, &reference).await? else {
-        return Ok(en_attente.filter(|a| a.publie_le == reference).map(|a| a.version));
+        return Ok(installe.map(|a| a.version));
     };
     let actif = installer(&base, &m, &dossier).await?;
-    let en_cours = SESSION.get().and_then(|s| s.as_ref()).map(|(a, _)| a.dossier.clone());
+    let en_cours = session_en_cours().map(|(a, _)| a.dossier);
     let mut garder = vec![actif.dossier.as_str()];
     if let Some(d) = en_cours.as_deref() {
         garder.push(d);
@@ -262,7 +314,7 @@ fn type_mime(chemin: &Path) -> &'static str {
 }
 
 /// Protocole moteur:// : fichiers du moteur téléchargé de la session
-pub fn servir(app: &tauri::AppHandle, requete: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+pub fn servir(_app: &tauri::AppHandle, requete: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
     let reponse = |statut: u16, mime: &str, corps: Vec<u8>| {
         tauri::http::Response::builder()
             .status(statut)
@@ -271,7 +323,7 @@ pub fn servir(app: &tauri::AppHandle, requete: &tauri::http::Request<Vec<u8>>) -
             .body(corps)
             .unwrap()
     };
-    let Some((_, racine)) = session(app) else {
+    let Some((_, racine)) = session_en_cours() else {
         return reponse(404, "text/plain", Vec::new());
     };
     let relatif = percent_decode(requete.uri().path().trim_start_matches('/'));
@@ -433,6 +485,28 @@ mod tests {
         let m = chercher(&base, &cle_publique(&cle()), 1, "2026-11-15T10:00:00Z").await.unwrap().expect("republication reprise");
         installer(&base, &m, donnees.path()).await.unwrap();
         assert_eq!(lire_actif(donnees.path()).unwrap().version, "2026-11-03+v3");
+    }
+
+    /// Un moteur installé pendant que la page en utilise un autre est proposé
+    /// (« Mettre à jour » de l'accueil) au lieu d'attendre un lancement qui ne
+    /// vient pas : le téléphone garde l'app en mémoire (3 décembre 2026)
+    #[tokio::test]
+    async fn propose_le_moteur_installe_apres_le_chargement_de_la_page() {
+        let serveur = tempfile::tempdir().unwrap();
+        let donnees = tempfile::tempdir().unwrap();
+        let base = servir_dossier(serveur.path().into());
+        let m = publier(serveur.path(), "2026-12-01+un", 1, "2026-12-01T10:00:00Z", &cle());
+        let un = installer(&base, &m, donnees.path()).await.unwrap();
+        // La page utilise ce moteur : rien d'autre à proposer
+        *SESSION.write().unwrap() = Some((un.clone(), donnees.path().join(&un.dossier)));
+        assert!(en_attente(donnees.path(), &un.publie_le).is_none());
+        // Un nouveau moteur arrive pendant que la page est ouverte
+        let m = publier(serveur.path(), "2026-12-03+deux", 1, "2026-12-03T13:18:51Z", &cle());
+        installer(&base, &m, donnees.path()).await.unwrap();
+        assert_eq!(en_attente(donnees.path(), &un.publie_le).map(|a| a.version).as_deref(), Some("2026-12-03+deux"));
+        // Page rechargée avec le moteur livré (moteur_inutilisable) : le moteur installé reste proposé
+        *SESSION.write().unwrap() = None;
+        assert!(en_attente(donnees.path(), "2026-11-20T00:00:00Z").is_some());
     }
 
     #[tokio::test]

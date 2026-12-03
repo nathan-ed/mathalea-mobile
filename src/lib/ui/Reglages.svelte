@@ -49,7 +49,7 @@
     onapercuFusion: (texte: string) => Promise<BilanFusion>
     onannulerRestauration: (() => Promise<string>) | null // la dernière restauration peut être annulée
     moteur: InfoMoteur | null
-    miseAJourMoteur: string | null // version installée, active au prochain lancement
+    miseAJourMoteur: string | null // version installée, utilisée par « Mettre à jour » de l'accueil
     onchercherMoteur: (() => Promise<string>) | null // null hors de l'application
   } = $props()
 
@@ -313,7 +313,7 @@
         </p>
         {#if miseAJourMoteur}
           <p class="pl-2 text-sm font-bold text-coopmaths-struct dark:text-coopmathsdark-struct" role="status">
-            Moteur {miseAJourMoteur} installé : il sera utilisé au prochain lancement.
+            Moteur {miseAJourMoteur} installé : « Mettre à jour » sur l’accueil l’utilise aussitôt.
           </p>
         {/if}
         {#if onchercherMoteur}

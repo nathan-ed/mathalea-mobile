@@ -577,8 +577,19 @@ l'app après 5 min d'absence (`appliquerMiseAJourAuRetour` recharge la page,
 l'écran quitté et son brouillon reviennent). Pas de plafond de
 durée au téléchargement : 20 s de connexion puis 20 s sans octet reçu (`client()`
 de `moteur.rs`), un téléchargement qui avance va jusqu'au bout ; en cas
-d'échec, l'app s'ouvre avec le moteur qu'elle a. `mettre_a_jour_moteur` ne fige jamais `SESSION`
-(`SESSION.get()`), seul `moteur_telecharge` le fait.
+d'échec, l'app s'ouvre avec le moteur qu'elle a. `SESSION` (moteur de la page) est choisi par
+`moteur_telecharge` **à chaque chargement de la page**, jamais par `mettre_a_jour_moteur`.
+Jusqu'au 3 décembre 2026 il l'était une fois par processus (`OnceLock`) : un téléphone
+garde l'app en mémoire des jours, le moteur téléchargé ne servait donc jamais, même
+après le rechargement au retour (Nathan : « le moteur ne se met pas à jour sur
+l'app »). Depuis, l'accueil propose « Mettre à jour » dès qu'un moteur plus récent
+est publié (`moteur_disponible` ne lit que l'annonce signée) : téléchargement en
+tâche de fond, rechargement au toucher (seulement depuis l'accueil, jamais en
+séance), « Réessayer » en cas d'échec. Un moteur téléchargé qui ne se charge pas
+(`moteur_inutilisable`, clé `moteur-inutilisable`) n'est plus proposé. Une
+recherche ou installation à la fois (`VERROU`). Essai réel sur l'app de bureau
+sous Xvfb avec `MATHALEA_MOTEUR_URL` vers un serveur local lent et
+`XDG_DATA_HOME` neuf (dossier de moteurs vide).
 Détails : `docs/developpement.md`, « Moteur publié sur la forge ».
 - Catalogue de l'Explorer (Nathan, 2026-11-04 : « ne pas les avoir hardcoded
   dans l'app », « un dossier FR et un dossier CH ») : **pas dans l'app**. Un

@@ -38,6 +38,7 @@
   import type { resumerSauvegarde } from '$lib/sauvegarde'
   import type { BilanFusion } from '$lib/fusion'
   import { retourAccueil, retourSi } from '$lib/navigation.svelte'
+  import type { MiseAJourMoteur } from '$lib/moteur'
 
   let {
     sources,
@@ -80,7 +81,11 @@
     onapercuSauvegarde,
     onrestaurer,
     onfusionner,
+    miseAJourMoteur = null,
+    onmettreAJourMoteur,
   }: {
+    miseAJourMoteur?: MiseAJourMoteur | null // moteur plus récent annoncé par la forge
+    onmettreAJourMoteur?: () => void
     onresumer?: typeof resumerSauvegarde // sauvegarde d'un autre appareil : aperçu
     onapercuSauvegarde?: (texte: string) => Promise<{ remplacer: boolean; fusion: BilanFusion | null }> // données déjà sur l'appareil
     onrestaurer?: (texte: string) => Promise<string> // puis restauration
@@ -133,6 +138,11 @@
     messageLien = (await onajouter(lien.trim())) ?? ''
     if (!messageLien) lien = ''
     ajoutEnCours = false
+  }
+  /** « 2026-12-03+… » → « du 3 décembre » (date du moteur publié), rien sans date */
+  const dateMoteur = (version: string) => {
+    const d = new Date(`${version.slice(0, 10)}T12:00:00Z`)
+    return isNaN(d.getTime()) ? '' : ` du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
   }
   const organisation = (id: string): Organisation => organisations[id] ?? { ordre: [], fermes: [] }
 
@@ -290,6 +300,31 @@
   <main class="flex-1 avec-onglets">
     {#if onglet === 'mes'}
       <div class="liste-tuiles flex flex-col px-4 pt-2 pb-4">
+        {#if miseAJourMoteur}
+          <!-- Moteur plus récent publié : l'élève l'utilise d'un toucher, sans relancer l'app -->
+          {@const etat = miseAJourMoteur.etat}
+          <div
+            class="flex flex-row items-center gap-2 pl-2 text-sm text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light"
+            role="status"
+            aria-busy={etat === 'telechargement'}
+          >
+            <i aria-hidden="true" class="bx {etat === 'telechargement' ? 'bx-loader-alt bx-spin' : etat === 'echec' ? 'bx-wifi-off' : 'bx-download'} text-lg shrink-0"></i>
+            <span class="min-w-0 flex-1">
+              {#if etat === 'telechargement'}
+                Téléchargement des nouveaux exercices…
+              {:else if etat === 'echec'}
+                Nouveaux exercices non téléchargés (connexion ou serveur indisponible).
+              {:else}
+                Nouvelle version des exercices{dateMoteur(miseAJourMoteur.version)}.
+              {/if}
+            </span>
+            {#if etat !== 'telechargement' && onmettreAJourMoteur}
+              <button type="button" class="presse shrink-0 px-2 font-semibold text-coopmaths-action dark:text-coopmathsdark-action" style="min-height: 44px" onclick={onmettreAJourMoteur}>
+                {etat === 'echec' ? 'Réessayer' : 'Mettre à jour'}
+              </button>
+            {/if}
+          </div>
+        {/if}
         <!-- Recherche seulement quand la liste est longue : avec trois parcours, un champ vide
              en tête de l'accueil ne sert à rien et repousse les tuiles (Rémi, 26 novembre 2026) -->
         {#if tous.length >= SEUIL_RECHERCHE || recherche}

@@ -216,8 +216,8 @@ const CLE_RECHARGEMENT = 'moteur-rechargement'
 
 /**
  * À appeler juste avant de recharger la page pour une raison qui n'est pas un
- * vrai lancement (restauration d'une sauvegarde) : le rechargement garde le
- * moteur qu'on avait, sans chercher de mise à jour.
+ * vrai lancement (restauration d'une sauvegarde) : le rechargement ne cherche
+ * pas de mise à jour (un moteur déjà installé sert, comme à tout chargement).
  */
 export function neChercherPasLeMoteur(): void {
   try {
@@ -242,9 +242,9 @@ function rechargementSansMiseAJour(): boolean {
  * celui livré ou déjà téléchargé, le télécharger. L'app ne l'attend que
  * `ATTENTE_LANCEMENT` ms (vérification de l'annonce, petit moteur, bon
  * réseau) ; au-delà elle s'ouvre avec le moteur qu'elle a et le
- * téléchargement continue en tâche de fond : le nouveau moteur sert au
- * prochain lancement, ou au retour dans l'app après une absence
- * (`appliquerMiseAJourAuRetour`). Testeurs, 26 novembre 2026 : « une roue qui
+ * téléchargement continue en tâche de fond : le nouveau moteur sert dès que
+ * l'élève touche « Mettre à jour » sur l'accueil, au prochain lancement, ou au
+ * retour dans l'app après une absence (`appliquerMiseAJourAuRetour`). Testeurs, 26 novembre 2026 : « une roue qui
  * tourne et qui est très embêtante ». N'échoue jamais : sans réseau, l'app
  * s'ouvre avec le moteur qu'elle a.
  */
@@ -261,7 +261,7 @@ async function mettreAJourAuLancement(
     // Le téléchargement n'est jamais interrompu : il continue s'il dépasse l'attente
     const miseAJour = invoke<string | null>('mettre_a_jour_moteur', { api: API_ATTENDUE, publieActuel: reference })
       .then((version) => {
-        if (version) miseAJourPrete = true
+        if (version && !inutilisable(version)) miseAJourPrete = true
       })
       .catch((e) => console.warn('Mise à jour du moteur', e))
     await Promise.race([miseAJour, new Promise((r) => setTimeout(r, ATTENTE_LANCEMENT))])
@@ -298,10 +298,11 @@ export function chargerMoteur(): Promise<Moteur> {
     let baseTelechargee = ''
     if (dansTauri) {
       const { invoke, convertFileSrc } = await import('@tauri-apps/api/core')
-      // Avant moteur_telecharge, qui fige le moteur de la session
-      // (Rust compare aussi avec le moteur déjà téléchargé)
+      // Avant moteur_telecharge, qui choisit le moteur de la page (le dernier
+      // installé s'il est plus récent que le livré) ; Rust compare aussi avec
+      // le moteur déjà téléchargé
       await mettreAJourAuLancement(invoke, dateDeVersion(livre.version))
-      telecharge = await invoke<MoteurTelecharge | null>('moteur_telecharge').catch(() => null)
+      telecharge = await invoke<MoteurTelecharge | null>('moteur_telecharge', { publieLivre: dateDeVersion(livre.version) }).catch(() => null)
       baseTelechargee = convertFileSrc('', 'moteur').replace(/\/?$/, '/')
     }
     if (telecharge && telecharge.publieLe > dateDeVersion(livre.version)) {
@@ -311,6 +312,14 @@ export function chargerMoteur(): Promise<Moteur> {
         return moteur
       } catch (e) {
         console.warn('Moteur téléchargé inutilisable, moteur livré utilisé', e)
+        // Plus proposé sur l'accueil (il se rechargerait sans fin) ; Rust sert le livré
+        try {
+          localStorage.setItem(CLE_INUTILISABLE, telecharge.version)
+        } catch {
+          // stockage indisponible : l'accueil le proposera encore, sans gravité
+        }
+        const { invoke } = await import('@tauri-apps/api/core')
+        await invoke('moteur_inutilisable').catch(() => {})
       }
     }
     const moteur = await chargerDepuis(baseLivree())
@@ -332,14 +341,44 @@ export async function misesAJourMoteur(): Promise<boolean> {
   return invoke<boolean>('mises_a_jour_moteur').catch(() => false)
 }
 
+/** Moteur téléchargé qui n'a pas pu se charger : jamais reproposé */
+const CLE_INUTILISABLE = 'moteur-inutilisable'
+function inutilisable(version: string | null | undefined): boolean {
+  try {
+    return !!version && localStorage.getItem(CLE_INUTILISABLE) === version
+  } catch {
+    return false
+  }
+}
+
+/** Moteur plus récent que celui de la page : déjà installé, ou publié (non téléchargé) */
+export type MoteurDisponible = { version: string; installe: boolean }
+
+/** Mise à jour proposée sur l'accueil : annoncée, en téléchargement, prête, ou en échec */
+export type MiseAJourMoteur = { version: string; etat: 'disponible' | 'telechargement' | 'prete' | 'echec' }
+
+/**
+ * Y a-t-il un moteur plus récent que celui de la page ? Ne lit que l'annonce
+ * signée de la forge (quelques centaines d'octets) : l'accueil propose alors
+ * « Mettre à jour » (Nathan, 3 décembre 2026). Rejette sans réseau, sauf si un
+ * moteur est déjà installé.
+ */
+export async function moteurDisponible(): Promise<MoteurDisponible | null> {
+  if (!dansTauri || !info) return null
+  const { invoke } = await import('@tauri-apps/api/core')
+  const disponible = await invoke<MoteurDisponible | null>('moteur_disponible', { api: API_ATTENDUE, publieActuel: info.publieLe })
+  return disponible && !inutilisable(disponible.version) ? disponible : null
+}
+
 /**
  * Cherche et installe une version plus récente du moteur (signée, même API).
- * Elle sera utilisée au prochain lancement. Renvoie sa version, ou null.
+ * Elle sert au prochain chargement de la page. Renvoie sa version, ou null.
  */
 export async function chercherMiseAJourMoteur(): Promise<string | null> {
   if (!dansTauri || !info) return null
   const { invoke } = await import('@tauri-apps/api/core')
   const version = await invoke<string | null>('mettre_a_jour_moteur', { api: API_ATTENDUE, publieActuel: info.publieLe })
-  if (version) miseAJourPrete = true
+  if (!version || inutilisable(version)) return null
+  miseAJourPrete = true
   return version
 }
