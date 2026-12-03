@@ -57,7 +57,7 @@ champs `math-field` et `input` qui ont un id, les cases cochées, et la valeur
 | `echiquier-probleme` | 3 | 0 | prise en compte |
 | `traceur-de-courbe` | 3 | 0 | prise en compte |
 | `interactive-clock` | 2 | 0 | prise en compte |
-| `relier-etiquettes` | 2 | 0 | prise en compte |
+| `relier-etiquettes` | 2 | 0 | correcte (deux touchers par lien, étiquettes à courbes de 3mA2-22 côte à côte sur téléphone) |
 | `scratch-editor` | 2 | 0 | prise en compte |
 | `mathalea-branching-qcm` | 2 | 0 | prise en compte |
 | `intervalle-droite` | 2 | 0 | prise en compte |

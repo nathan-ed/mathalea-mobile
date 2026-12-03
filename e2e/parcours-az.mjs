@@ -420,6 +420,55 @@ async function repondre(e, n, k, a) {
       }
       return
     }
+    case 'relier-etiquettes': {
+      // Comme un élève : toucher l'étiquette de gauche, puis celle de droite.
+      // La réponse n'est jamais écrite dans l'élément : chaque trait vient d'un toucher
+      const hote = main.locator(`#relier-etiquettes${q}`)
+      await hote.waitFor()
+      const colonne = (cote) => hote.locator(`.relier-etiquettes__colonne--${cote} .relier-etiquettes__etiquette`)
+      // Étiquettes à figures (courbes à relier, 3mA2-22) : sur un téléphone,
+      // les deux colonnes côte à côte et chaque figure entière dans son
+      // étiquette ; empilées, on reliait sans voir les courbes (décembre 2026)
+      if (await hote.locator('.relier-etiquettes__etiquette--figure').count()) {
+        const defaut = await hote.evaluate((h) => {
+          const rect = (x) => x.getBoundingClientRect()
+          const g = [...h.querySelectorAll('.relier-etiquettes__colonne--gauche .relier-etiquettes__etiquette')]
+          const d = [...h.querySelectorAll('.relier-etiquettes__colonne--droite .relier-etiquettes__etiquette')]
+          if (!g.length || !d.length) return 'une colonne vide'
+          if (Math.abs(rect(g[0]).top - rect(d[0]).top) > 4 || rect(g[0]).right >= rect(d[0]).left) return 'colonnes empilées'
+          for (const b of [...g, ...d]) {
+            const r = rect(b)
+            const f = b.querySelector('.relier-etiquettes__figure svg')
+            if (!f) return `étiquette ${b.dataset.etiquette} sans figure`
+            const s = rect(f)
+            if (s.width < 80) return `figure ${b.dataset.etiquette} illisible (${Math.round(s.width)} px)`
+            if (s.left < r.left - 1 || s.right > r.right + 1 || s.top < r.top - 1 || s.bottom > r.bottom + 1) return `figure ${b.dataset.etiquette} coupée`
+          }
+          return ''
+        })
+        if (defaut) throw new Error(`relier-etiquettes : ${defaut}`)
+      }
+      const liens = () => hote.evaluate((h) => (h.liensEleve ?? []).map((l) => JSON.stringify([l.gauche, l.droite])))
+      for (const { gauche, droite } of JSON.parse(texteDe(v.reponse) || '[]')) {
+        const cle = JSON.stringify([gauche, droite])
+        for (let essai = 0; ; essai++) {
+          // Une étiquette restée choisie après un toucher perdu : l'élève la touche pour la relâcher
+          const choisie = hote.locator('.relier-etiquettes__etiquette.is-selected')
+          if (await choisie.count()) await toucher(e, choisie.first())
+          await pause(page)
+          await toucher(e, colonne('gauche').and(hote.locator(`[data-etiquette="${gauche}"]`)))
+          await pause(page)
+          await toucher(e, colonne('droite').and(hote.locator(`[data-etiquette="${droite}"]`)))
+          if (await jusqua(async () => (await liens()).includes(cle), { timeout: 3_000, quoi: 'trait tracé' }).then(() => true, () => false)) break
+          if (essai >= 2) throw new Error(`lien ${gauche} → ${droite} jamais tracé`)
+        }
+      }
+      // Autant de traits que de liens attendus : un toucher de trop n'en a pas déplacé un autre
+      const traits = await hote.locator('line.relier-etiquettes__trait').count()
+      const voulus = JSON.parse(texteDe(v.reponse) || '[]').length
+      if (traits !== voulus) throw new Error(`relier-etiquettes : ${traits} traits pour ${voulus} liens`)
+      return
+    }
     case 'traceur-de-courbe': {
       // Tableau de valeurs rempli avec des abscisses régulières de l'intervalle
       // et leurs images, posé comme MathALÉA recharge une réponse ; un toucher d'abord

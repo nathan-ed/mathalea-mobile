@@ -228,6 +228,11 @@
        "acces": "libre"
       },
       {
+       "titre": "relier-etiquettes (courbes)",
+       "nb": 1,
+       "acces": "libre"
+      },
+      {
        "titre": "scratch-editor",
        "nb": 1,
        "acces": "libre"
@@ -528,6 +533,12 @@
        "id": "bd726",
        "nbQuestions": 2,
        "titre": "relier-etiquettes (bd726)"
+      },
+      {
+       "uuid": "96674",
+       "id": "3mA2-22",
+       "nbQuestions": 1,
+       "titre": "relier-etiquettes (3mA2-22, courbes)"
       },
       {
        "uuid": "c1f91",

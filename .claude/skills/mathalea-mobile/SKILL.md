@@ -1008,6 +1008,13 @@ Environnement (machine de Nathan)
   `FORMATS=1 FORMAT=dnd node e2e/parcours-az.mjs e2e/formats-reponse.json`,
   `CORRECTION=parcours` pour la correction à la fin), plusieurs fois, puis
   les groupes `az` ensemble.
+- `relier-etiquettes` (3 décembre 2026) : `parcours-az.mjs` relie au doigt (étiquette de
+  gauche puis de droite, chaque trait vérifié par `liensEleve`, refait au plus deux fois),
+  jamais en écrivant la réponse. Deux exercices dans les formats : bd726 (texte) et 3mA2-22
+  (courbes). Étiquettes à figures (`relier-etiquettes__etiquette--figure`, MathALÉA !10666) :
+  colonnes côte à côte et figure entière dans son étiquette, sinon échec (« colonnes
+  empilées »). Avant le moteur qui contient !10666, 3mA2-22 n'a pas de figures dans ses
+  étiquettes et ce contrôle ne s'applique pas.
 - Contrôle des claviers (`scripts/verifier-claviers.sh`, étape `claviers` de
   `verifier-release.sh`, 3 min) : `scripts/claviers/telecharger-explorer.mjs`
   lit le vrai kDrive de l'Explorer ; `scripts/claviers/claviers.test.ts` est
