@@ -1,0 +1,8 @@
+VERSION 0.8.6: print all exercises of a chapter (Fiches tab); search also finds Explorer paths and course sheets; class links can be copied in Réglages; clearer texts; reference codes of exercises updated. Bug fix: the exercise engine update reviewed since 0.7.2 (signed JavaScript and CSS run in the app's WKWebView, no native code) was only applied after the app was fully closed; it can now be applied from the home screen ("Mettre à jour"). Minimum iOS / iPadOS 16.4.
+
+HOW TO TEST (no account needed)
+a. Launch, choose "France", tap "Je n'ai pas de lien".
+b. Explorer tab: open "Additionner et soustraire des relatifs" (5e), "Commencer", answer with the maths keyboard.
+c. Teacher's class: on "Mes parcours", tap "Ajouter le lien de ma classe", paste this link, then "Ajouter le dossier":
+https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json
+d. Guideline 1.2: path page > "Autres actions" > "Signaler un problème" and "Cacher ce parcours".
