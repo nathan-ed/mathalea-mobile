@@ -307,6 +307,7 @@
             class="flex flex-row items-center gap-2 pl-2 text-sm text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light"
             role="status"
             aria-busy={etat === 'telechargement'}
+            data-moteur={etat}
           >
             <i aria-hidden="true" class="bx {etat === 'telechargement' ? 'bx-loader-alt bx-spin' : etat === 'echec' ? 'bx-wifi-off' : 'bx-download'} text-lg shrink-0"></i>
             <span class="min-w-0 flex-1">

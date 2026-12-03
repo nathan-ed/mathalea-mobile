@@ -196,7 +196,8 @@ jobs:
         if: steps.demande.outputs.type != 'promotion'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+          # xvfb, xdotool, imagemagick : app de bureau de e2e/mise-a-jour-moteur.mjs
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev xvfb xdotool imagemagick
           pnpm install --frozen-lockfile
           # cargo test (avant vite build) : Tauri veut que frontendDist existe
           mkdir -p build

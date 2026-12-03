@@ -587,9 +587,14 @@ est publié (`moteur_disponible` ne lit que l'annonce signée) : téléchargemen
 tâche de fond, rechargement au toucher (seulement depuis l'accueil, jamais en
 séance), « Réessayer » en cas d'échec. Un moteur téléchargé qui ne se charge pas
 (`moteur_inutilisable`, clé `moteur-inutilisable`) n'est plus proposé. Une
-recherche ou installation à la fois (`VERROU`). Essai réel sur l'app de bureau
-sous Xvfb avec `MATHALEA_MOTEUR_URL` vers un serveur local lent et
-`XDG_DATA_HOME` neuf (dossier de moteurs vide).
+recherche ou installation à la fois (`VERROU`). Suite `e2e/mise-a-jour-moteur.mjs`
+(dans `verifier-release.sh`, après `pnpm tauri build --debug --no-bundle`) : la vraie
+app de bureau sous Xvfb, moteur publié par un serveur local (8811 : lent, normal ou
+en panne) et signé par une clé jetable, acceptée par `MATHALEA_MOTEUR_CLE` dans une
+app de développement seulement (`cle_de_verification`, `debug_assertions`) ; toucher
+réel par xdotool, page lue par l'inspecteur WebKit (`WEBKIT_INSPECTOR_HTTP_SERVER`,
+9223) ; la ligne d'annonce porte `data-moteur` (son état). Elle échoue si le moteur
+téléchargé n'est pas utilisé sans relancer l'app (vérifié en remettant l'`OnceLock`).
 Détails : `docs/developpement.md`, « Moteur publié sur la forge ».
 - Catalogue de l'Explorer (Nathan, 2026-11-04 : « ne pas les avoir hardcoded
   dans l'app », « un dossier FR et un dossier CH ») : **pas dans l'app**. Un

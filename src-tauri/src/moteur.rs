@@ -31,6 +31,17 @@ pub const URL_MISES_A_JOUR: &str = "https://forge.apps.education.fr/coopmaths/ma
 /// version de l'app.
 pub const CLE_PUBLIQUE: &str = "wyCd9Vf9ALk4FDwQ8/+ddr7aELkASDGYol42L3+LiSM=";
 
+/// Clé qui vérifie les annonces : CLE_PUBLIQUE. Une app de développement
+/// (debug, jamais publiée) accepte une autre clé par MATHALEA_MOTEUR_CLE : la
+/// suite e2e/mise-a-jour-moteur.sh signe son moteur avec une clé jetable.
+fn cle_de_verification() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(cle) = std::env::var("MATHALEA_MOTEUR_CLE") {
+        return cle;
+    }
+    CLE_PUBLIQUE.into()
+}
+
 const FORMAT: &str = "moteur-mathalea/1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -262,7 +273,7 @@ pub async fn moteur_disponible(app: tauri::AppHandle, api: u32, publie_actuel: S
     let dossier = dossier_moteurs(&app).ok_or("dossier de données introuvable")?;
     let installe = en_attente(&dossier, &publie_actuel);
     let reference = installe.as_ref().map(|a| a.publie_le.clone()).unwrap_or(publie_actuel);
-    match chercher(&base_url(), CLE_PUBLIQUE, api, &reference).await {
+    match chercher(&base_url(), &cle_de_verification(), api, &reference).await {
         Ok(Some(m)) => Ok(Some(Disponible { version: m.version, installe: false })),
         // Sans réseau, un moteur déjà installé reste proposé
         Ok(None) | Err(_) if installe.is_some() => Ok(installe.map(|a| Disponible { version: a.version, installe: true })),
@@ -286,7 +297,7 @@ pub async fn mettre_a_jour_moteur(app: tauri::AppHandle, api: u32, publie_actuel
     // Une mise à jour déjà installée (pas encore utilisée) n'est pas retéléchargée
     let installe = en_attente(&dossier, &publie_actuel);
     let reference = installe.as_ref().map(|a| a.publie_le.clone()).unwrap_or(publie_actuel);
-    let Some(m) = chercher(&base, CLE_PUBLIQUE, api, &reference).await? else {
+    let Some(m) = chercher(&base, &cle_de_verification(), api, &reference).await? else {
         return Ok(installe.map(|a| a.version));
     };
     let actif = installer(&base, &m, &dossier).await?;

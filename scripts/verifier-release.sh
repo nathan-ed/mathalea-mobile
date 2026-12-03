@@ -8,8 +8,9 @@
 #   bash scripts/verifier-release.sh   (tout ; tous les parcours de explorer/
 #   et la démonstration sont joués de A à Z, sans exception)
 # Lancé par scripts/publier.sh, qui ne pose le tag que si tout est vert.
-# Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3
-# et ffmpeg (fausse caméra des suites QR). Captures et journaux dans $SORTIE.
+# Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3,
+# ffmpeg (fausse caméra des suites QR), Xvfb, xdotool et ImageMagick (app de
+# bureau de e2e/mise-a-jour-moteur.mjs). Captures et journaux dans $SORTIE.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 SORTIE="${SORTIE:-${TMPDIR:-/tmp}/verification-mathalea}"
@@ -98,6 +99,12 @@ arreter
 demarrer ""
 etape explorer-pays node e2e/explorer-pays.mjs
 arreter
+
+# Mise à jour du moteur dans la vraie app de bureau, sans la relancer (bogue
+# de la 0.8.5) : app de développement, écran virtuel, moteur signé par une
+# clé jetable et publié sur 8811
+etape app-bureau env VITE_URL_EXPLORER=http://127.0.0.1:8811/explorer.json pnpm tauri build --debug --no-bundle
+etape mise-a-jour-moteur node e2e/mise-a-jour-moteur.mjs
 
 echo
 if [ ${#echecs[@]} -gt 0 ]; then
