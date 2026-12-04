@@ -472,7 +472,11 @@
       // plus récent que l'app) : MathALÉA le rend vide, sans question. Aucune
       // question du tout : l'élève le sait, au lieu d'un écran vide
       if (seance.etapes.every((etape) => exercices[etape].questions.length === 0)) {
-        erreur = 'Ces exercices demandent une version plus récente de MathALÉA : mettre l’application à jour, puis revenir.'
+        // Exercices laissés hors du moteur de l'app (applications externes,
+        // 5N1E-5) : une mise à jour n'y changerait rien
+        erreur = seance.etapes.every((etape) => exercices[etape].horsMoteur)
+          ? 'Ces exercices ne sont pas disponibles dans l’application, seulement sur le site MathALÉA.'
+          : 'Ces exercices demandent une version plus récente de MathALÉA : mettre l’application à jour, puis revenir.'
         inconnus = true
         return
       }

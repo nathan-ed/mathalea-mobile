@@ -16,6 +16,7 @@ import {
 } from 'node:fs'
 import { join, relative } from 'node:path'
 import { defineConfig } from 'vite'
+import { EXERCICES_HORS_MOTEUR } from './src/moteur/horsMoteur'
 
 const commit = (() => {
   try {
@@ -109,6 +110,29 @@ const paquetsTypstDeLApp = {
   },
 }
 
+/**
+ * Exercices hors du moteur (src/moteur/horsMoteur.ts) : retirés des listes
+ * import.meta.glob du catalogue (exerciseModules.ts, exerciseLoader.ts), si
+ * bien qu'aucun de leurs morceaux n'est construit.
+ */
+const exclusionsGlob = EXERCICES_HORS_MOTEUR.map(
+  (e) => `'!../exercices/${e.endsWith('/') ? `${e}**` : e}',`,
+).join(' ')
+const exercicesHorsMoteur = {
+  name: 'exercices-hors-moteur',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/src\/lib\/exercise(Modules|Loader)\.ts$/.test(id)) return
+    const ancre = "'!../exercices/**/*.test.{ts,js}',"
+    if (!code.includes(ancre))
+      throw new Error(`${id} : liste d'exercices introuvable (${ancre})`)
+    return {
+      code: code.replaceAll(ancre, `${ancre} ${exclusionsGlob}`),
+      map: null,
+    }
+  },
+}
+
 export default defineConfig({
   // Chemins relatifs : le moteur est servi depuis un dossier quelconque de l'hôte
   base: './',
@@ -161,6 +185,7 @@ export default defineConfig({
       },
     },
     paquetsTypstDeLApp,
+    exercicesHorsMoteur,
     tailwindcss(),
     svelte(),
     finaliserMoteur,

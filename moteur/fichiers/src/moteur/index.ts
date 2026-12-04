@@ -64,6 +64,11 @@ import {
   isJSONReferentielEnding,
   type JSONReferentielObject,
 } from '../lib/types/referentiels'
+import Exercice from '../exercices/Exercice'
+import uuidToUrl from '../json/uuidsToUrlFR.json'
+import { uuidCourant } from '../lib/uuidsRemplaces'
+import { uuidSelonReferentiel } from '../lib/versionsSuisses'
+import { estHorsMoteur } from './horsMoteur'
 
 export const API_MOTEUR = 1
 export const VERSION_MOTEUR: string =
@@ -103,6 +108,8 @@ export interface ExercicePrepare {
   questions: QuestionPreparee[]
   // Objet MathALÉA, à repasser tel quel à verifier()
   interne: IExercice
+  // Exercice laissé hors du moteur de l'app (horsMoteur.ts) : aucune question
+  horsMoteur?: true
 }
 
 export interface ResultatVerification {
@@ -144,6 +151,30 @@ export function definirLangue(langue: 'fr-FR' | 'fr-CH') {
   referentielLocale.set(langue)
 }
 
+/** Chemin de l'exercice dans src/exercices (comme mathaleaLoadExerciceFromUuid) */
+function cheminExercice(uuid: string): string | undefined {
+  return uuidToUrl[
+    uuidSelonReferentiel(uuidCourant(uuid)) as keyof typeof uuidToUrl
+  ] as string | undefined
+}
+
+/**
+ * Exercice de MathALÉA, ou exercice vide (aucune question) pour un exercice
+ * laissé hors du moteur (horsMoteur.ts) : l'hôte le traite comme un exercice
+ * que ce moteur ne connaît pas, sans les nouvelles tentatives ni les appels
+ * réseau de mathaleaLoadExerciceFromUuid sur un module absent.
+ */
+async function chargerExercice(uuid: string): Promise<IExercice> {
+  const chemin = cheminExercice(uuid)
+  if (chemin && estHorsMoteur(chemin)) {
+    const vide = new Exercice()
+    vide.titre = ''
+    vide.nouvelleVersion = () => {}
+    return vide as unknown as IExercice
+  }
+  return mathaleaLoadExerciceFromUuid(uuid)
+}
+
 /**
  * Charge et génère un exercice. Sans graine, une nouvelle est tirée : l'hôte
  * la conserve (ExercicePrepare.graine) pour régénérer exactement les mêmes valeurs.
@@ -154,7 +185,7 @@ export async function preparerExercice(
   params: ParamsExercice,
   numero: number,
 ): Promise<ExercicePrepare> {
-  const exercice = await mathaleaLoadExerciceFromUuid(params.uuid)
+  const exercice = await chargerExercice(params.uuid)
   const interactif = params.interactif !== false
   const p: InterfaceParams = {
     ...params,
@@ -192,6 +223,7 @@ export async function preparerExercice(
     numero,
     questions,
     interne: exercice,
+    ...(estHorsMoteur(cheminExercice(params.uuid) ?? '') ? { horsMoteur: true as const } : {}),
   }
 }
 
@@ -565,7 +597,7 @@ const optionsDe = (aide: string) =>
 export async function decrireExercice(
   uuid: string,
 ): Promise<DescriptionExercice> {
-  const e = await mathaleaLoadExerciceFromUuid(uuid)
+  const e = await chargerExercice(uuid)
   const parametres: ParametreExercice[] = []
   const suffixes = ['', '2', '3', '4', '5'] as const
   for (const n of suffixes) {
@@ -797,6 +829,8 @@ export async function listerExercices(
       if (valeur == null || typeof valeur !== 'object') continue
       const v = valeur as Record<string, unknown>
       if (typeof v.uuid === 'string' && typeof v.id === 'string') {
+        const fichier = cheminExercice(v.uuid)
+        if (fichier && estHorsMoteur(fichier)) continue
         const features = v.features as
           { interactif?: { isActive?: boolean } } | undefined
         liste.push({
@@ -880,7 +914,7 @@ async function entreeTypst(
   params: ParamsExercice,
   numero: number,
 ): Promise<TypstExerciseInput> {
-  const exercice = await mathaleaLoadExerciceFromUuid(params.uuid)
+  const exercice = await chargerExercice(params.uuid)
   const entree: TypstExerciseInput = {
     title: exercice.titre ?? '',
     ref: params.id ?? '',

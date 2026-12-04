@@ -25,6 +25,22 @@ un **paquet moteur** construit depuis le dépôt MathALÉA (branche
   version demande la forge de MathALÉA. Pour une version publiée sans
   archive, `scripts/moteur-depuis-app.py` extrait le moteur du binaire Linux
   de la release (`.deb`) et le contrôle avec `manifest.json`.
+- Exercices hors du moteur (`moteur/fichiers/src/moteur/horsMoteur.ts`) :
+  les applications externes (`apps/`, iframes vers d'autres sites) et
+  5N1E-5 (corrigé par `@millesimaths/engine`, qui embarque sa propre
+  compute-engine : 7 Mo et 28 lookbehind). Le plugin `exercicesHorsMoteur`
+  de `vite.moteur.config.ts` les retire du catalogue construit ;
+  `listerExercices` ne les propose pas et `preparerExercice` rend un
+  exercice vide marqué `horsMoteur` (la séance dit qu'il n'est pas dans
+  l'app).
+- Lookbehind (`(?<=…`, `(?<!…`) : Safari ne les connaît qu'à partir
+  d'iOS 16.4. esbuild les laisse en `new RegExp("…")`, qui lève « Invalid
+  group specifier name » à l'exécution. `tests/lookbehind-moteur.test.ts`
+  refuse toute lookbehind dans le code de l'app et dans `moteur/fichiers`, et,
+  dans le moteur construit, toute autre que celles de
+  `scripts/moteur/lookbehind-connus.json` (MathALÉA, apigeom, compute-engine,
+  à corriger par des MR à la source ; une disparue est signalée, à retirer de
+  la liste). Relevé : `node scripts/moteur/lookbehind.mjs static/moteur`.
 - `src/lib/moteur.ts` le charge (`import()` dynamique) et vérifie la version
   d'API (`API_MOTEUR`).
 - API : `preparerExercice` (uuid, paramètres, graine), `afficher` (KaTeX,

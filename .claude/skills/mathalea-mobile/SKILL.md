@@ -193,7 +193,17 @@ fait très IA », fiches « très IA » ; recherche dans `docs/recherche-ui-mobi
   après une refonte : `e2e/vitrine.mjs`.
 - Compatibilité : iOS / iPadOS 16.4 et macOS 11 minimum (`tauri.conf.json`,
   lookbehind et color-mix du moteur et de Tailwind 4) ; écran « Appareil trop
-  ancien » / « Mise à jour nécessaire » dans `app.html`.
+  ancien » / « Mise à jour nécessaire » dans `app.html`. Chantier iOS 15.4
+  (Nathan, 4 décembre 2026) : le CSS de Tailwind 4 a ses replis pour Safari
+  15.4, le vrai obstacle est les lookbehind. 5N1E-5 et les applications
+  externes sont sortis du moteur (`horsMoteur.ts`) ; les autres viennent de
+  MathALÉA, d'apigeom et de compute-engine (MR à la source, liste dans
+  `scripts/moteur/lookbehind-connus.json`, vérifiée par
+  `tests/lookbehind-moteur.test.ts` : aucune nouvelle). Jamais de lookbehind
+  dans le code de l'app ni dans `moteur/fichiers`. `pnpm check` ne contrôle
+  pas `moteur/fichiers` : une erreur de type n'y apparaît qu'au build ou aux
+  suites e2e (variable `chemin` masquée dans `listerExercices`, vue par
+  `e2e/exercice-inconnu.mjs`).
 
 ## 2. Architecture
 

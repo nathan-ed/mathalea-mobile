@@ -33,6 +33,8 @@ export interface ExercicePrepare {
   numero: number
   questions: QuestionPreparee[]
   interne: unknown
+  /** Exercice laissé hors du moteur de l'app (absent des moteurs antérieurs au 2026-12-04) */
+  horsMoteur?: true
 }
 
 export interface ResultatVerification {
