@@ -5,7 +5,7 @@
 // format MACLA1. (QR codes de l'app enseignant jusqu'à la 0.5) est encore lu.
 // Une classe absente du drive est signalée sans rien ajouter. Le lien ajouté se
 // retrouve dans les Réglages et se copie (Nathan, 2 décembre 2026 : « pour
-// l'instant il disparaît »).
+// l'instant il disparaît »). Un lien muet au premier essai est relu seul.
 //   CAPTURES=<dossier> node e2e/classe-qr.mjs
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -139,6 +139,19 @@ await c.getByText('La classe 5C n’est pas encore sur le drive de l’enseignan
 await c.goBack()
 await c.getByRole('dialog').waitFor({ state: 'detached' })
 ok(!(await classes(c)).length, 'classe absente du drive : l’élève est prévenu, rien n’est ajouté ; retour referme le scanner')
+
+// ---------- Lien muet un instant (publication en cours) ----------
+// Nathan, 4 décembre 2026 : « Lien introuvable ou expiré » au scan, alors que
+// le fichier répondait quelques minutes plus tard. Le dossier ne répond pas au
+// premier essai : l'app réessaie seule et la classe arrive, sans message.
+const pm = await eleve('pm', `${lien}?classe=5A`)
+let muets = 0
+await pm.context().route('**/__telecharger?**', (route) => (muets++ === 0 ? route.fulfill({ status: 404, body: '' }) : route.fallback()))
+await pm.getByRole('button', { name: SCANNER }).click()
+await pm.getByText('Relatifs de la 5A').first().waitFor({ timeout: 30_000 })
+const cpm = await classes(pm)
+ok(muets >= 2 && cpm.length === 1 && cpm[0].nom === '5A' && !cpm[0].erreur, `lien muet au premier essai : second essai seul, classe 5A ajoutée sans erreur (${muets} requêtes)`)
+ok(!(await pm.getByText('ne répond pas pour l’instant').count()), 'aucun message d’erreur affiché')
 
 // ---------- Un QR code qui n'est pas de MathALÉA ----------
 const x = await eleve('x', 'Bonjour, ceci n’est pas un QR code de MathALÉA')

@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Parcours } from '../src/lib/catalogue'
-import { creerFichier, fusionner, lienDeClasse, separerClasse, lireFichier, lireFichierDistant, NOM_FICHIER, nomHorodate, serviceDuLien, synchroniserClasse } from '../src/lib/partage'
+import { creerFichier, fusionner, lienDeClasse, separerClasse, lireFichier, lireFichierDistant, NOM_FICHIER, nomHorodate, PAUSE_NOUVEL_ESSAI, serviceDuLien, synchroniserClasse } from '../src/lib/partage'
 
 const p = (version: number, titre = 'Fractions'): Parcours => ({
   id: 'fractions-4e',
@@ -62,7 +62,7 @@ describe('kDrive (service de la page de partage)', () => {
   })
   it('signale un lien supprimé', async () => {
     const s = serveur({})
-    await expect(lireFichierDistant(lien, s.req)).rejects.toThrow(/introuvable ou expiré/)
+    await expect(lireFichierDistant(lien, s.req)).rejects.toThrow(/ne répond pas pour l’instant/)
   })
   it('Explorer : lit un sous-dossier du pays, pas la racine ni les autres pays', async () => {
     const s = serveur({
@@ -113,7 +113,7 @@ describe('kDrive : identifiant du dossier partagé gardé', () => {
   })
   it('lien supprimé malgré un identifiant gardé : même message qu’avant', async () => {
     memoire().set('dossiers-kdrive', JSON.stringify({ [api]: 7 }))
-    await expect(lireFichierDistant(lien, serveur({}).req)).rejects.toThrow(/introuvable ou expiré/)
+    await expect(lireFichierDistant(lien, serveur({}).req)).rejects.toThrow(/ne répond pas pour l’instant/)
   })
 })
 
@@ -157,9 +157,44 @@ describe('validation et synchronisation', () => {
     expect(c2.parcours[0].titre).toBe('v3')
   })
   it('garde les parcours en cas d’échec', async () => {
-    const c = await synchroniserClasse({ lien: 'https://cloud.exemple.ch/s/xyz', nom: '3e A', disponibles: ['3e A'], parcours: [p(2)] }, serveur({}).req)
+    const c = await synchroniserClasse({ lien: 'https://cloud.exemple.ch/s/xyz', nom: '3e A', disponibles: ['3e A'], parcours: [p(2)] }, serveur({}).req, 0)
     expect(c.parcours).toHaveLength(1)
-    expect(c.erreur).toMatch(/introuvable/)
+    expect(c.erreur).toMatch(/ne répond pas pour l’instant/)
+  })
+  it('lien muet un instant (publication en cours) : second essai réussi, sans erreur', async () => {
+    let essais = 0
+    const s = serveur({ 'https://parcours.exemple.ch/p/abc.json': () => (++essais === 1 ? reponse('', 404) : reponse(fichier(4))) })
+    const c = await synchroniserClasse({ lien: 'https://parcours.exemple.ch/p/abc.json', nom: '3e A', disponibles: [], parcours: [] }, s.req, 0)
+    expect(c.erreur).toBeUndefined()
+    expect(c.parcours[0].version).toBe(4)
+    expect(s.demandees).toHaveLength(2)
+  })
+  it('serveur en panne (5xx) : un second essai aussi, puis le message', async () => {
+    const s = serveur({ 'https://parcours.exemple.ch/p/abc.json': () => reponse('', 502) })
+    const c = await synchroniserClasse({ lien: 'https://parcours.exemple.ch/p/abc.json', nom: '3e A', disponibles: [], parcours: [] }, s.req, 0)
+    expect(c.erreur).toMatch(/ne répond pas pour l’instant \(erreur 502\)/)
+    expect(s.demandees).toHaveLength(2)
+  })
+  it('fichier illisible : pas de second essai (il ne changerait rien)', async () => {
+    const s = serveur({ 'https://parcours.exemple.ch/p/abc.json': () => reponse('pas du json') })
+    const c = await synchroniserClasse({ lien: 'https://parcours.exemple.ch/p/abc.json', nom: '', disponibles: [], parcours: [] }, s.req, 0)
+    expect(c.erreur).toBeTruthy()
+    expect(s.demandees).toHaveLength(1)
+  })
+  it('attend avant le second essai', async () => {
+    vi.useFakeTimers()
+    try {
+      let essais = 0
+      const s = serveur({ 'https://parcours.exemple.ch/p/abc.json': () => (++essais === 1 ? reponse('', 404) : reponse(fichier(4))) })
+      const attente = synchroniserClasse({ lien: 'https://parcours.exemple.ch/p/abc.json', nom: '', disponibles: [], parcours: [] }, s.req)
+      await vi.advanceTimersByTimeAsync(PAUSE_NOUVEL_ESSAI - 1)
+      expect(s.demandees).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect((await attente).erreur).toBeUndefined()
+      expect(s.demandees).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -185,7 +220,7 @@ describe('dossier commun à plusieurs classes', () => {
     expect(c.fichier!.find((f) => f.nom === '3e A')!.evaluations).toEqual([e])
     expect(c.fichier!.find((f) => f.nom === '3e B')!.evaluations).toBeUndefined()
     // Dossier injoignable ensuite : l'annonce déjà reçue reste
-    const horsLigne = await synchroniserClasse(c, serveur({}).req)
+    const horsLigne = await synchroniserClasse(c, serveur({}).req, 0)
     expect(horsLigne.erreur).toBeTruthy()
     expect(horsLigne.fichier!.find((f) => f.nom === '3e A')!.evaluations).toEqual([e])
   })
