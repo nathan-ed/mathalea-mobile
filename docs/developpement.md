@@ -33,14 +33,24 @@ un **paquet moteur** construit depuis le dépôt MathALÉA (branche
   `listerExercices` ne les propose pas et `preparerExercice` rend un
   exercice vide marqué `horsMoteur` (la séance dit qu'il n'est pas dans
   l'app).
-- Lookbehind (`(?<=…`, `(?<!…`) : Safari ne les connaît qu'à partir
-  d'iOS 16.4. esbuild les laisse en `new RegExp("…")`, qui lève « Invalid
-  group specifier name » à l'exécution. `tests/lookbehind-moteur.test.ts`
-  refuse toute lookbehind dans le code de l'app et dans `moteur/fichiers`, et,
-  dans le moteur construit, toute autre que celles de
-  `scripts/moteur/lookbehind-connus.json` (MathALÉA, apigeom, compute-engine,
-  à corriger par des MR à la source ; une disparue est signalée, à retirer de
-  la liste). Relevé : `node scripts/moteur/lookbehind.mjs static/moteur`.
+- Compatibilité iOS 15 (Safari 15.4) du JavaScript : `scripts/compat-ios15.mjs`
+  lit l'arbre syntaxique (acorn) du moteur et de l'app construits et relève
+  ce que Safari 15.4 ne connaît pas et qu'esbuild ne traduit pas :
+  lookbehind (`(?<=…`, `(?<!…`, Safari 16.4 ; esbuild les laisse en
+  `new RegExp("…")`, qui lève « Invalid group specifier name » à
+  l'exécution), drapeau `v`, groupes nommés en double, modificateurs, bloc
+  `static` de classe, attributs d'import, fonctions récentes (`toSorted`,
+  `Object.groupBy`, `Promise.withResolvers`…). Un appel protégé (`?.()`,
+  `typeof`) n'est pas un défaut. `toSorted`, `toReversed` et `toSpliced` sont
+  comblées dans le moteur par `moteur/fichiers/src/moteur/compat.ts` (4C20-2).
+  Ne voit pas le CSS (`color-mix`, `@property` : écran « Appareil trop ancien »
+  de `app.html`). `tests/compat-ios15.test.ts` refuse toute lookbehind dans
+  le code de l'app et dans `moteur/fichiers`, et, dans le moteur construit,
+  tout constat autre que ceux de `scripts/compat-ios15-connus.json` (MathALÉA
+  !10714, apigeom!89, compute-engine : à corriger à la source ; un disparu est
+  signalé, à retirer de la liste). `verifier-release.sh` contrôle aussi l'app
+  construite (étape `compat-ios15`). Relevé :
+  `node scripts/compat-ios15.mjs static/moteur build/_app`.
 - `src/lib/moteur.ts` le charge (`import()` dynamique) et vérifie la version
   d'API (`API_MOTEUR`).
 - API : `preparerExercice` (uuid, paramètres, graine), `afficher` (KaTeX,

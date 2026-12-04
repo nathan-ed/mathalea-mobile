@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Vérification complète avant une release, sur l'ordinateur de qui publie :
-# pnpm check, pnpm test, cargo test, puis toutes les suites e2e jouées comme
+# pnpm check, pnpm test, cargo test, compatibilité iOS 15 du JavaScript
+# construit, puis toutes les suites e2e jouées comme
 # un élève (dont tous les formats de réponse et les parcours de l'Explorer de
 # A à Z) et le contrôle des claviers (scripts/verifier-claviers.sh), sur la
 # version construite de l'app (vite build, comme chez les
@@ -64,6 +65,9 @@ trap 'kill -- -"${serveur:-0}" 2>/dev/null; kill "$partage" 2>/dev/null' EXIT
 # Adresse de l'Explorer de l'app (bloquée par les suites : elles gardent leur
 # catalogue en cache), imposée même si .env.development.local en donne une autre
 demarrer "https://coopmaths.fr/alea/parcours/"
+# Compatibilité iOS 15 (Safari 15.4) du moteur et de l'app tout juste
+# construite : aucun constat nouveau (scripts/compat-ios15.mjs)
+etape compat-ios15 node scripts/compat-ios15.mjs --verifier static/moteur build/_app
 # Longues suites en parallèle : formats de réponse et parcours de l'Explorer
 paralleles=(formats formats-fin az-1 az-2 az-3)
 pids=()

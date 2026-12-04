@@ -3,6 +3,8 @@
 // (`pnpm build:moteur`) et chargé à l'exécution par une application hôte, qui
 // peut ainsi recevoir les nouveaux exercices sans être mise à jour.
 // L'API est versionnée par API_MOTEUR : l'hôte refuse un moteur incompatible.
+// En premier : fonctions absentes de Safari 15.4 (iOS 15)
+import './compat'
 import Figure from 'apigeom'
 import 'boxicons/css/boxicons.min.css'
 import 'katex/dist/katex.min.css'

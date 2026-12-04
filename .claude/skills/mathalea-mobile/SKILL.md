@@ -197,9 +197,23 @@ fait très IA », fiches « très IA » ; recherche dans `docs/recherche-ui-mobi
   (Nathan, 4 décembre 2026) : le CSS de Tailwind 4 a ses replis pour Safari
   15.4, le vrai obstacle est les lookbehind. 5N1E-5 et les applications
   externes sont sortis du moteur (`horsMoteur.ts`) ; les autres viennent de
-  MathALÉA, d'apigeom et de compute-engine (MR à la source, liste dans
-  `scripts/moteur/lookbehind-connus.json`, vérifiée par
-  `tests/lookbehind-moteur.test.ts` : aucune nouvelle). Jamais de lookbehind
+  MathALÉA, d'apigeom et de compute-engine (MR à la source : !10714,
+  apigeom!89). Contrôle de tout ce que Safari 15.4 ne connaît pas
+  (`scripts/compat-ios15.mjs` : expressions régulières, syntaxe, fonctions
+  récentes ; constats connus dans `scripts/compat-ios15-connus.json`), par
+  `tests/compat-ios15.test.ts` (moteur) et l'étape `compat-ios15` de
+  `verifier-release.sh` (moteur et app construite) : aucun nouveau. Fonctions
+  récentes comblées dans le moteur : `moteur/fichiers/src/moteur/compat.ts`.
+  Les deux lookbehind de compute-engine ne se déclenchent pas dans MathALÉA
+  (analyseur de types internes, `\qty`/`\SI`) : 0 sur les 7797 tests
+  unitaires, compute-engine instrumenté (4 décembre 2026). Plus tard, avec
+  le MacBook Pro de Nathan (décembre 2026) : simulateur iOS 15 dans Xcode
+  (son Safari est celui d'iOS 15 ; runtime à télécharger, ou Xcode plus
+  ancien par `xcodes`), app web servie par `vite preview` et inspecteur web,
+  puis script piloté par `safaridriver` (pas Playwright) qui prépare les 571
+  exercices du catalogue comme `e2e/catalogue-moteur.mjs`, enfin l'app Tauri
+  (baisser `minimumSystemVersion`, écran « Appareil trop ancien » et CSS
+  `color-mix`). Jamais de lookbehind
   dans le code de l'app ni dans `moteur/fichiers`. `pnpm check` ne contrôle
   pas `moteur/fichiers` : une erreur de type n'y apparaît qu'au build ou aux
   suites e2e (variable `chemin` masquée dans `listerExercices`, vue par
