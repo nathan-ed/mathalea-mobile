@@ -11,9 +11,10 @@ attendant de les y reverser :
   `vite.moteur.config.ts`, `tasks/` et `documentation/` pour la publication
   sur https://mathalea.fr/releases/ à chaque mise en ligne du site).
 
-Correctif de MathALÉA en avance, à retirer quand `COMMIT` le contiendra :
-`fichiers/src/lib/customElements/listePastilles.ts` (champs à « Ajouter » des
-études de fonction impossibles à remplir au clavier virtuel, MR !10782).
+Un correctif de MathALÉA mis ici en avance se retire dès que `COMMIT` le
+contient : sinon cette copie remplace les changements suivants du même
+fichier (7 décembre 2026 : `listePastilles.ts` de !10782 aurait effacé le
+correctif des accolades de !10788 au moteur suivant).
 
 `pnpm moteur` (scripts/moteur.sh) clone MathALÉA à ce commit, y copie ces
 fichiers et construit le moteur dans `static/moteur`.
