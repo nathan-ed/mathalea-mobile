@@ -68,6 +68,7 @@ import { uuidCourant } from '../lib/uuidsRemplaces'
 import { uuidSelonReferentiel } from '../lib/versionsSuisses'
 import { estHorsMoteur } from './horsMoteur'
 import { construireArbre } from './referentiel'
+import { creerLesMoteursDeCalcul } from './aLaDemande'
 
 export const API_MOTEUR = 1
 export const VERSION_MOTEUR: string =
@@ -122,6 +123,18 @@ export interface ResultatVerification {
 let initialise = false
 // Exercices préparés, par numéro : afficher() active leurs figures à cliquer
 const exercicesPrepares = new Map<number, IExercice>()
+
+/**
+ * Facultatif, quand rien ne presse (après initialiser) : prépare d'avance ce
+ * que le premier exercice ferait attendre, une tâche courte à la fois, chacune
+ * après `attendre` si l'hôte le donne (les moteurs de calcul, créés au premier
+ * usage : aLaDemande.ts).
+ */
+export async function prechauffer(
+  attendre?: () => Promise<unknown>,
+): Promise<void> {
+  await creerLesMoteursDeCalcul(attendre)
+}
 
 /** À appeler une fois avant le premier exercice */
 export async function initialiser() {

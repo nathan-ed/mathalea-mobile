@@ -5,7 +5,7 @@
   import { CLE_FICHES, type FicheDuParcours } from '$lib/fiches'
   import Fiches from '$lib/ui/Fiches.svelte'
   import { CLE_AVANT_RESTAURATION, apercuFusion, exporterSauvegarde, fusionnerSauvegarde, restaurerSauvegarde, resumerSauvegarde } from '$lib/sauvegarde'
-  import { chargerMoteur, chargerStyleMoteur, chercherMiseAJourMoteur, fixerLangueMoteur, infoMoteur, misesAJourMoteur, moteurDisponible, neChercherPasLeMoteur, type InfoMoteur, type Moteur, type Pays } from '$lib/moteur'
+  import { chargerMoteur, chargerStyleMoteur, chercherMiseAJourMoteur, executerMoteurEnFond, fixerLangueMoteur, prechargerMoteur, respirer, infoMoteur, misesAJourMoteur, moteurDisponible, neChercherPasLeMoteur, type InfoMoteur, type Moteur, type Pays } from '$lib/moteur'
   import { dansTauri } from '$lib/stockage'
   import { enregistrerFichier } from '$lib/fichiers'
   import { exporter, lireBibliotheque } from '$lib/bibliotheque'
@@ -421,6 +421,26 @@
       erreurMoteur = (e as Error).message
     }
     actualiser()
+    void moteurEnFond()
+  }
+
+  /**
+   * Une fois l'accueil dessiné et touchable, le moteur s'exécute en arrière-plan
+   * par petits morceaux (executerMoteurEnFond), puis se prépare : la première
+   * question ne l'attend plus (Nathan, 7 décembre 2026 : « moins de 3 s pour le
+   * premier exo »).
+   */
+  async function moteurEnFond() {
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+    prechargerMoteur()
+    if (!(await executerMoteurEnFond())) return
+    try {
+      await respirer()
+      const m = await demanderMoteur()
+      await m.prechauffer?.(respirer)
+    } catch {
+      // erreurMoteur déjà posé par demanderMoteur
+    }
   }
 
   // Parcours des dossiers suivis, Explorer et moteur : relus au lancement, à chaque retour

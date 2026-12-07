@@ -65,6 +65,8 @@ export interface Moteur {
   definirLangue(langue: 'fr-FR' | 'fr-CH'): void
   /** Source Typst d'une fiche à imprimer (absent des moteurs antérieurs au 2026-11-02) */
   sourceTypst?(exercices: ParamsExercice[], options: OptionsImpression): Promise<string>
+  /** Prépare d'avance, par tâches courtes, ce que le premier exercice ferait attendre (absent des moteurs antérieurs au 2026-12-07) */
+  prechauffer?(attendre?: () => Promise<unknown>): Promise<void>
 }
 
 /** Bloc d'une fiche de cours, en HTML (formules LaTeX entre $) */
@@ -157,6 +159,8 @@ interface Manifeste {
   api: number
   entree: string
   css: string
+  /** Morceaux importés par l'entrée, dans leur ordre d'exécution (absent des moteurs antérieurs au 2026-12-07) */
+  etapes?: string[]
 }
 
 // Moteur téléchargé par une mise à jour (src-tauri/src/moteur.rs)
@@ -190,23 +194,61 @@ function lireManifeste(base: string): Promise<Manifeste> {
 }
 
 /**
- * Précharge l'entrée du moteur et les modules qu'elle importe (le gros
- * morceau, une quinzaine de Mo) : sans exécution, rien ne bloque l'affichage.
+ * Précharge l'entrée du moteur et les morceaux qu'elle importe (une quinzaine
+ * de Mo) : téléchargés et compilés hors du fil principal, sans exécution,
+ * rien ne bloque l'affichage.
  */
-async function precharger(base: string, entree: string) {
+async function precharger(base: string, manifeste: Manifeste) {
   const lier = (href: string) => {
     const l = document.createElement('link')
     l.rel = 'modulepreload'
     l.href = href
     document.head.append(l)
   }
-  lier(base + entree)
+  if (manifeste.etapes) {
+    for (const e of manifeste.etapes) lier(base + e)
+    lier(base + manifeste.entree)
+    return
+  }
+  // Moteur sans étapes : les morceaux lus dans l'entrée
+  lier(base + manifeste.entree)
   try {
-    const texte = await (await fetch(base + entree)).text()
-    for (const [, chemin] of texte.matchAll(/from\s*["'](\.\/[^"']+)["']/g)) lier(new URL(chemin, new URL(base + entree, location.href)).href)
+    const texte = await (await fetch(base + manifeste.entree)).text()
+    for (const [, chemin] of texte.matchAll(/from\s*["'](\.\/[^"']+)["']/g)) lier(new URL(chemin, new URL(base + manifeste.entree, location.href)).href)
   } catch {
     // préchargement seulement : l'import du moteur fera le travail
   }
+}
+
+/** Une image dessinée (au plus 100 ms quand la page est cachée), puis une tâche libre */
+function uneImage(): Promise<void> {
+  return new Promise((r) => {
+    let fait = false
+    const suite = () => {
+      if (fait) return
+      fait = true
+      setTimeout(r, 0)
+    }
+    requestAnimationFrame(suite)
+    setTimeout(suite, 100)
+  })
+}
+
+// Dernier geste de l'élève (toucher, touche, défilement)
+let dernierGeste = -Infinity
+function suivreGestes() {
+  for (const type of ['pointerdown', 'keydown', 'scroll', 'wheel'])
+    window.addEventListener(type, () => (dernierGeste = performance.now()), { capture: true, passive: true })
+}
+
+/**
+ * Entre deux morceaux du moteur exécutés en arrière-plan : une image dessinée,
+ * et une demi-seconde de calme après le dernier geste de l'élève, pour que
+ * l'écran qu'il vient d'ouvrir se dessine sans attendre le moteur
+ */
+export async function respirer(): Promise<void> {
+  do await uneImage()
+  while (performance.now() - dernierGeste < 500)
 }
 
 // Feuille de style d'un moteur, chargée une fois, après vérification de son API
@@ -366,16 +408,49 @@ export async function chargerStyleMoteur(): Promise<InfoMoteur> {
 }
 
 /**
- * Code du moteur téléchargé à l'avance, sans l'exécuter : la première action
- * qui en a besoin l'attend moins
+ * Dès le lancement : code du moteur téléchargé et compilé à l'avance, sans
+ * l'exécuter (rien n'occupe le fil principal)
  */
 let prechargement = false
 export function prechargerMoteur() {
   if (prechargement) return
   prechargement = true
   void choisirMoteur()
-    .then(async (c) => precharger(c.base, (await lireManifeste(c.base)).entree))
+    .then(async (c) => precharger(c.base, await lireManifeste(c.base)))
     .catch(() => {})
+}
+
+/**
+ * Une fois l'accueil touchable (Nathan, 7 décembre 2026 : « charger le moteur
+ * dès que l'accueil est chargé, en arrière-plan » ; « moins de 3 s pour le
+ * premier exo ») : les morceaux du moteur s'exécutent un par un, dans l'ordre
+ * du manifeste (`etapes`), une image dessinée entre deux : un toucher sur
+ * l'accueil passe entre deux morceaux au lieu d'attendre tout le moteur. Vrai
+ * si le moteur s'y prête ; il reste alors à `chargerMoteur` d'importer
+ * l'entrée, presque sans travail. Un moteur sans étapes (antérieur au
+ * 2026-12-07) s'exécuterait d'un seul tenant, 1 à 2 s d'accueil gelé : il
+ * attend la première action qui le demande. Dès qu'une action demande le
+ * moteur (`chargerMoteur`), le reste s'exécute d'un coup, pour elle.
+ */
+let enFond: Promise<boolean> | null = null
+export function executerMoteurEnFond(): Promise<boolean> {
+  enFond ??= (async () => {
+    const c = await choisirMoteur()
+    const manifeste = await lireManifeste(c.base)
+    if (!manifeste.etapes?.length) return false
+    suivreGestes()
+    for (const etape of manifeste.etapes) {
+      if (chargement) return true
+      await respirer()
+      await import(/* @vite-ignore */ c.base + etape)
+    }
+    return true
+  })().catch((e) => {
+    // L'action qui demandera le moteur le chargera (ou le livré, s'il le faut)
+    console.warn('Moteur en arrière-plan', e)
+    return false
+  })
+  return enFond
 }
 
 /**

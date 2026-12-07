@@ -14,7 +14,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { EXERCICES_HORS_MOTEUR } from './src/moteur/horsMoteur'
 
@@ -45,9 +45,29 @@ function* fichiers(dossier: string): Generator<string> {
  * listant chaque fichier avec son empreinte. L'hôte compare deux manifestes
  * pour ne télécharger que ce qui a changé.
  */
+/**
+ * Ordre d'exécution des morceaux que l'entrée importe (dépendances d'abord),
+ * relevé à la génération : l'hôte peut les exécuter un à un, une tâche
+ * courte chacun, avant d'importer l'entrée (manifeste, `etapes`).
+ */
+let etapes: string[] = []
 const finaliserMoteur = {
   name: 'finaliser-moteur',
   apply: 'build' as const,
+  generateBundle(_: unknown, bundle: Record<string, { type: string; isEntry?: boolean; imports?: string[] }>) {
+    const vus = new Set<string>()
+    const ordre: string[] = []
+    const visiter = (nom: string) => {
+      if (vus.has(nom)) return
+      vus.add(nom)
+      for (const i of bundle[nom]?.imports ?? []) visiter(i)
+      ordre.push(nom)
+    }
+    const entree = Object.keys(bundle).find((n) => bundle[n].type === 'chunk' && bundle[n].isEntry)
+    if (!entree) throw new Error('Entrée du moteur introuvable')
+    visiter(entree)
+    etapes = ordre.filter((n) => n !== entree)
+  },
   closeBundle() {
     cpSync('public/fonts', join(sortie, 'fonts'), { recursive: true })
     const css = join(sortie, 'moteur.css')
@@ -72,6 +92,7 @@ const finaliserMoteur = {
         version,
         api: API_MOTEUR,
         entree: 'moteur.js',
+        etapes,
         css: 'moteur.css',
         fichiers: liste,
       }),
@@ -133,6 +154,46 @@ const exercicesHorsMoteur = {
   },
 }
 
+/**
+ * Moteurs de calcul créés au premier usage (src/moteur/aLaDemande.ts) : les
+ * `const x = new ComputeEngine()` des modules communs de MathALÉA (pas des
+ * exercices, chargés à part) en deviennent un intermédiaire.
+ */
+const calculALaDemande = {
+  name: 'calcul-a-la-demande',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/\/src\/lib\/.*\.ts$/.test(id)) return
+    const creation = /^(export )?const (\w+) = new ComputeEngine\(\)$/gm
+    if (!creation.test(code)) return
+    const aide = relative(dirname(id), resolve('src/moteur/aLaDemande')).replace(/^(?!\.)/, './')
+    return {
+      code: `import { aLaDemande as __aLaDemande } from '${aide}';\n${code.replace(creation, '$1const $2 = __aLaDemande(() => new ComputeEngine())')}`,
+      map: null,
+    }
+  },
+}
+
+/**
+ * Un morceau par paquet de node_modules et par fichier de données : chacun
+ * s'exécute dans sa propre tâche quand l'hôte suit les `etapes` du
+ * manifeste. Un paquet n'importe que d'autres paquets, un fichier de données
+ * rien, jamais le code de MathALÉA : aucun cycle entre morceaux.
+ * Les aides de Rollup et de Vite (modules virtuels) et compat.ts (à exécuter
+ * en premier) ont aussi le leur.
+ */
+const PAQUET = /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)\//
+function morceau(id: string): string | undefined {
+  if (id.endsWith('.css')) return
+  if (id.includes('/src/moteur/compat')) return 'compat'
+  // Données de MathALÉA (2 Mo lus par JSON.parse au chargement) : sans import, un morceau chacune
+  const donnees = /\/src\/json\/(.+)\.json$/.exec(id)
+  if (donnees) return `donnees-${donnees[1].replaceAll('/', '-')}`
+  const paquet = PAQUET.exec(id)
+  if (paquet) return `paquet-${paquet[1].replace(/^@/, '').replace('/', '-')}`
+  if (id.startsWith('\0')) return 'aides'
+}
+
 export default defineConfig({
   // Chemins relatifs : le moteur est servi depuis un dossier quelconque de l'hôte
   base: './',
@@ -165,6 +226,7 @@ export default defineConfig({
       },
       output: {
         chunkFileNames: 'morceaux/[name]-[hash].js',
+        manualChunks: morceau,
         assetFileNames: (info) =>
           info.names?.some((n) => n.endsWith('.css'))
             ? 'moteur.css'
@@ -186,6 +248,7 @@ export default defineConfig({
     },
     paquetsTypstDeLApp,
     exercicesHorsMoteur,
+    calculALaDemande,
     tailwindcss(),
     svelte(),
     finaliserMoteur,
