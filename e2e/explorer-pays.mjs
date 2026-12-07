@@ -70,6 +70,8 @@ const appareils = [
 for (const a of appareils) {
   const s = a.theme === 'sombre' ? '-sombre' : ''
   const ctx = await nav.newContext({ ...a.options, colorScheme: a.theme === 'sombre' ? 'dark' : 'light' })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   let enLigne = true
   const demandes = []
   await ctx.route('**/*', async (r) => {

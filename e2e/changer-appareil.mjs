@@ -44,6 +44,8 @@ const soustractions = parcours('ca-soustractions', 'Soustractions de relatifs', 
 const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: SANS_BRIDAGE })
 async function telephone(nom, avant, sombre = false) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, colorScheme: sombre ? 'dark' : 'light' })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   if (avant) await ctx.addInitScript(avant[0], avant[1])
   const page = await ctx.newPage()

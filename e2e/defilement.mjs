@@ -20,6 +20,8 @@ const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: S
 
 async function ouvrir(options) {
   const ctx = await nav.newContext(options)
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.addInitScript((classe) => {
     localStorage.setItem('copie:profil', '"eleve"')
     localStorage.setItem('copie:pays', '"FR"')

@@ -304,9 +304,9 @@ const sombre = await page.evaluate(() => ({
 console.log(`Thème sombre : ${JSON.stringify(sombre)}`);
 const nuit = (await appareil.shell("cmd uimode night")).toString().trim();
 console.log(`Mode nuit d'Android : ${nuit}`);
-if (sombre.telephone) ok(sombre.app, `mode nuit du téléphone : l'app passe en sombre (${JSON.stringify(sombre)})`);
-else console.log("La WebView de l'émulateur n'annonce pas le mode nuit : thème choisi dans les Réglages.");
-if (!sombre.app) {
+// Clair par défaut, même en mode nuit (Nathan, 7 décembre 2026) : le sombre se choisit
+ok(!sombre.app, `mode nuit du téléphone : l'app reste claire sans choix de l'élève (${JSON.stringify(sombre)})`);
+{
   // Thème « Sombre » choisi dans les Réglages de l'app
   await toucher(page.getByRole("button", { name: "Réglages" }).first());
   await toucher(page.getByRole("radio", { name: "Sombre" }));

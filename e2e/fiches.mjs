@@ -31,6 +31,8 @@ const appareils = [
 async function ouvrirOnglet(liste, a) {
   const { nom, ...options } = a
   const ctx = await nav.newContext({ ...options, deviceScaleFactor: 1 })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   await ctx.addInitScript((l) => {
     if (sessionStorage.getItem('pret')) return

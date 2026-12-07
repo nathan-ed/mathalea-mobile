@@ -49,6 +49,8 @@ async function eleve(nom, p, bureau) {
   const ctx = await nav.newContext(
     bureau ? { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light' },
   )
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   const donnees = { profil: 'eleve', pays: 'FR', classes: [{ lien: 'http://127.0.0.1:9/etapes/', nom: '3A', disponibles: ['3A'], parcours: [p] }] }
   await ctx.addInitScript((d) => {

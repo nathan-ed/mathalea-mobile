@@ -45,6 +45,8 @@ const appareils = {
 
 async function eleve(nom, p, appareil, theme = 'light') {
   const ctx = await nav.newContext({ ...appareils[appareil], colorScheme: theme })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   const donnees = { profil: 'eleve', pays: 'CH', classes: [{ lien: 'http://127.0.0.1:9/essai/', nom: 'Essai', disponibles: ['Essai'], parcours: [p] }] }
   await ctx.addInitScript((d) => {

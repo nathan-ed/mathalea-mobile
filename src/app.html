@@ -4,16 +4,18 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%sveltekit.assets%/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#282a36" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
     <title>MathALÉA</title>
     <script>
       // Thème choisi dans les Réglages appliqué avant le premier affichage
-      // (sinon un éclair clair au lancement en thème sombre)
+      // (sinon un éclair clair au lancement en thème sombre). Sans choix :
+      // clair (theme.svelte.ts)
       try {
         const t = localStorage.getItem('theme')
-        if (t === 'sombre' || (t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches))
+        if (t === 'sombre' || (t === 'telephone' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark')
+          document.querySelector('meta[name="theme-color"]').content = '#282a36'
+        }
       } catch (e) {}
       // Démarrage raté (WebView trop ancien, fichier manquant) : la raison
       // s'affiche sous le dé au lieu d'un écran figé

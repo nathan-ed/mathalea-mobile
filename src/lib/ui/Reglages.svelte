@@ -191,9 +191,9 @@
         nom="theme"
         bind:valeur={() => theme.preference, (p: PreferenceTheme) => choisirTheme(p)}
         options={[
-          { libelle: 'Comme le téléphone', valeur: 'telephone' },
           { libelle: 'Clair', valeur: 'clair' },
           { libelle: 'Sombre', valeur: 'sombre' },
+          { libelle: 'Comme le téléphone', valeur: 'telephone' },
         ]}
       />
     </section>
