@@ -8,6 +8,7 @@
   import BlocQuestion from './BlocQuestion.svelte'
   import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee } from './classes'
   import EnTete from './EnTete.svelte'
+  import Chargement from './Chargement.svelte'
   import Feuille from './Feuille.svelte'
   import { retourSi } from '$lib/navigation.svelte'
   import { ouvrirLien } from '$lib/fichiers'
@@ -457,6 +458,8 @@
       hauteurClavier = Math.max(hautPave, visible > 8 ? visible : 0)
     }, 120)
     try {
+      // L'écran de chargement d'abord dessiné : la préparation occupe ensuite le fil principal
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
       for (const etape of seance.etapes) {
         const ex = await moteur.preparerExercice({ ...parcours.etapes[etape], alea: seance.graines[etape] }, etape)
         exercices[etape] = ex
@@ -579,6 +582,9 @@
       <p class="py-4 font-bold text-coopmaths-action dark:text-coopmathsdark-action" role="alert">{erreur}</p>
     {/if}
 
+    {#if !pret && !erreur}
+      <Chargement texte="Préparation des questions…" />
+    {/if}
     {#if correctionCachee}
       <p class="py-8 text-center font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest" role="status" aria-busy="true">Correction…</p>
     {/if}
