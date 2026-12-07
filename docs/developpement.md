@@ -862,16 +862,45 @@ Ancien fonctionnement (moteur publié par mathalea.fr, désactivé le
 - Pourquoi signer : le moteur téléchargé s'exécute avec les droits de l'app.
   HTTPS protège le trajet, pas le serveur : la signature empêche qu'un accès
   au serveur web suffise pour envoyer du code à toutes les apps.
-- App : au lancement, `chargerMoteur()` prend le plus récent entre le moteur
+- App : au lancement, `choisirMoteur()` prend le plus récent entre le moteur
   livré et le moteur téléchargé (`moteur://`, repli sur le livré en cas
   d'échec), puis `mettre_a_jour_moteur` cherche une publication plus récente :
   signature, même `API_MOTEUR`, taille et SHA-256, extraction dans
-  `<données>/moteurs/`. Au lancement, l'app attend cette mise à jour 1,5 s au
-  plus (`ATTENTE_LANCEMENT`, 26 novembre 2026 : la roue du lancement gênait) :
-  arrivée à temps, elle sert tout de suite ; sinon elle finit en tâche de fond
-  et sert au lancement suivant, ou au retour dans l'app après 5 min d'absence
-  (`appliquerMiseAJourAuRetour` : rechargement, l'écran quitté revient).
+  `<données>/moteurs/`. Cette mise à jour n'est jamais attendue (Nathan,
+  7 décembre 2026 : « même le téléchargement, on a de toute manière le
+  bandeau sur l'accueil ») : elle sert quand l'élève touche « Mettre à jour »
+  sur l'accueil, ou au lancement suivant, jamais par un rechargement au retour
+  dans l'app (« si ouverte, elle n'a pas besoin de tout recharger »).
   Réglages : version du moteur et recherche manuelle.
+- Lancement (7 décembre 2026 : « 3,5 s c'est plus long que le lancement du
+  site », « s'il s'affiche l'accueil mais on ne peut pas toucher c'est
+  pire », « moins de 3 s pour le premier exo ») :
+  - l'accueil n'attend que la feuille de style du moteur
+    (`chargerStyleMoteur`) et les données de l'élève, lues en parallèle ; les
+    repères et l'index du référentiel viennent d'une copie (`referentiel`,
+    recalculée à l'accueil quand le moteur ou l'app change) ;
+  - une fois l'accueil dessiné, `moteurEnFond()` précharge le code du moteur
+    (`modulepreload` : téléchargé et compilé hors du fil principal ; lancé
+    plus tôt, il retardait l'accueil de 0,2 s), puis
+    `executerMoteurEnFond()` exécute ses morceaux un par un dans l'ordre du
+    manifeste (`etapes`), une image dessinée entre deux et une demi-seconde de
+    calme après chaque geste de l'élève (`respirer`) ; puis `initialiser` et
+    `prechauffer(respirer)` (moteurs de calcul créés d'avance, un par tâche) ;
+  - une action qui demande le moteur avant la fin (séance, fiche, test,
+    relecture, impression) exécute le reste d'un coup sous l'écran de
+    chargement (`avecMoteur`) ;
+  - un moteur sans `etapes` (publié avant le 7 décembre 2026) s'exécuterait
+    d'un seul tenant (1 à 2 s d'accueil gelé) : il attend la première action ;
+  - côté moteur (`moteur/fichiers`) : un morceau par paquet de node_modules et
+    par fichier de données JSON (`morceau()` de `vite.moteur.config.ts`,
+    aucun cycle possible avec le code de MathALÉA), et les `new
+    ComputeEngine()` des modules communs de MathALÉA créés au premier usage
+    (`aLaDemande.ts`, transformation `calculALaDemande`) : 0,6 s de moins à
+    l'exécution du moteur ;
+  - mesure (Chromium, processeur ralenti 4 fois, élève qui a déjà ses
+    parcours, profil de navigateur neuf) : accueil dessiné vers 1,15 s, plus
+    gros morceau du moteur 0,19 s, première question 0,3 s après
+    « Commencer » quand l'élève a lu l'accueil avant de toucher.
 - Actualisation (`actualiser()`, `+page.svelte`) : dossiers suivis, Explorer
   et moteur sont relus au lancement, à chaque retour dans l'app
   (`visibilitychange`), au retour de la connexion et toutes les 10 minutes

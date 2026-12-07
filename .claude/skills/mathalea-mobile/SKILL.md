@@ -592,13 +592,30 @@ commit de MathALÉA), signé par la clé
 (forge et Google Play) et ordinateurs, jamais sur iOS tant qu'Apple n'a pas
 répondu ni avec `MATHALEA_MOTEUR_FIGE=1`. Jamais le moteur de mathalea.fr.
 Au lancement (Nathan, 2026-11-18 : les élèves ne doivent pas avoir à
-rouvrir l'app ; 2026-11-26, testeurs : « une roue qui tourne et qui est très
-embêtante »), `chargerMoteur` lance la recherche et le téléchargement de la
-nouvelle version mais ne l'attend que 1,5 s (`ATTENTE_LANCEMENT`) ; au-delà
-l'app s'ouvre avec le moteur qu'elle a, le téléchargement continue en tâche
-de fond, et le nouveau moteur sert au prochain lancement ou au retour dans
-l'app après 5 min d'absence (`appliquerMiseAJourAuRetour` recharge la page,
-l'écran quitté et son brouillon reviennent). Pas de plafond de
+rouvrir l'app ; 2026-12-07 : « même le téléchargement, on a de toute manière
+le bandeau sur l'accueil »), `choisirMoteur` lance la recherche et le
+téléchargement de la nouvelle version sans jamais l'attendre : l'app s'ouvre
+avec le moteur qu'elle a, et le nouveau sert quand l'élève touche « Mettre à
+jour » sur l'accueil ou au prochain lancement. Jamais de rechargement au
+retour dans l'app (2026-12-07 : « si ouverte, elle n'a pas besoin de tout
+recharger »).
+
+Lancement rapide (2026-12-07 : « s'il s'affiche l'accueil mais on ne peut pas
+toucher c'est pire », « moins de 3 s pour le premier exo ») : l'accueil
+n'attend que la feuille de style du moteur et les données de l'élève (copie
+du référentiel en stockage) ; ensuite le moteur est préchargé
+(`modulepreload`) puis exécuté morceau par morceau en arrière-plan
+(`executerMoteurEnFond`, manifeste `etapes`, `respirer` entre deux : une image
+et 0,5 s de calme après chaque geste), puis `prechauffer`. Le moteur est
+construit pour s'y prêter : un morceau par paquet et par fichier JSON
+(`morceau()`), `new ComputeEngine()` des modules communs de MathALÉA créés au
+premier usage (`aLaDemande.ts`). Ne jamais réintroduire une exécution du
+moteur d'un seul tenant pendant que l'accueil est affiché, ni un
+préchargement avant que l'accueil soit dessiné (+0,2 s). Mesurer avant et
+après tout changement du lancement : processeur ralenti 4 fois (CDP
+`Emulation.setCPUThrottlingRate`), profil de navigateur neuf (le cache de
+code de V8 fausse tout), élève qui a déjà ses parcours, tâches longues
+(`PerformanceObserver` `longtask`) et `largest-contentful-paint`. Pas de plafond de
 durée au téléchargement : 20 s de connexion puis 20 s sans octet reçu (`client()`
 de `moteur.rs`), un téléchargement qui avance va jusqu'au bout ; en cas
 d'échec, l'app s'ouvre avec le moteur qu'elle a. `SESSION` (moteur de la page) est choisi par
