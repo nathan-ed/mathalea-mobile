@@ -5,7 +5,7 @@
   import { CLE_FICHES, type FicheDuParcours } from '$lib/fiches'
   import Fiches from '$lib/ui/Fiches.svelte'
   import { CLE_AVANT_RESTAURATION, apercuFusion, exporterSauvegarde, fusionnerSauvegarde, restaurerSauvegarde, resumerSauvegarde } from '$lib/sauvegarde'
-  import { appliquerMiseAJourAuRetour, chargerMoteur, chercherMiseAJourMoteur, infoMoteur, misesAJourMoteur, moteurDisponible, neChercherPasLeMoteur, type Moteur, type Pays } from '$lib/moteur'
+  import { chargerMoteur, chargerStyleMoteur, chercherMiseAJourMoteur, fixerLangueMoteur, infoMoteur, misesAJourMoteur, moteurDisponible, neChercherPasLeMoteur, type InfoMoteur, type Moteur, type Pays } from '$lib/moteur'
   import { dansTauri } from '$lib/stockage'
   import { enregistrerFichier } from '$lib/fichiers'
   import { exporter, lireBibliotheque } from '$lib/bibliotheque'
@@ -13,7 +13,8 @@
   import { acquisDe, ceinturesObtenues, conditionPalier, etatsPaliers, type Objectif } from '$lib/objectifs'
   import { ecrireClasses, fusionnerCatalogues, lienDeClasse, lireClasses, lireExplorer, sourcesExplorer, nomHorodate, memeClasse, separerClasse, synchroniserClasse, type Classe } from '$lib/partage'
   import { arborescence, reperesDu, reperesParDefaut, type Repere } from '$lib/explorer'
-  import { choisirPaysReferences, poserReferentiel, sansReferentielFrancais } from '$lib/references.svelte'
+  import { choisirPaysReferences, indexEnTableau, poserIndex, poserReferentiel, sansReferentielFrancais, type IndexEnTableau } from '$lib/references.svelte'
+  import { version as versionApp } from '../../package.json'
   import {
     bilan,
     ecrireSeance,
@@ -68,6 +69,7 @@
   import { boutonAction, boutonInverse } from '$lib/ui/classes'
   import { decoderClasse, decoderInvitation, moteurPlusAncien, type InvitationSession } from '$lib/invitation'
   import Seance from '$lib/ui/Seance.svelte'
+  import Chargement from '$lib/ui/Chargement.svelte'
   import Suivi from '$lib/ui/Suivi.svelte'
   import TestNiveau from '$lib/ui/TestNiveau.svelte'
   import ChoixEnregistrement from '$lib/ui/ChoixEnregistrement.svelte'
@@ -80,6 +82,45 @@
   let stockage: Stockage | undefined
   let pret = $state(false)
   let moteur: Moteur | undefined = $state()
+  /**
+   * Lancement (Nathan, 7 décembre 2026 : « 3,5 s, c'est plus long que le
+   * lancement du site » ; « s'il s'affiche l'accueil mais on ne peut pas
+   * toucher, c'est pire »). L'accueil n'attend que la feuille de style du
+   * moteur (`infoChoisi`) ; le code du moteur, qui occupe le fil principal 2 s
+   * d'un seul tenant sur un téléphone lent, se charge à la première action qui
+   * en a besoin (séance, fiche, test, relecture, bilan, impression), sous
+   * l'écran de chargement.
+   */
+  let infoChoisi: InfoMoteur | null = $state(null)
+  let chargementMoteur: Promise<Moteur> | null = null
+  function demanderMoteur(): Promise<Moteur> {
+    chargementMoteur ??= chargerMoteur().then((m) => {
+      moteur = m
+      // Moteur téléchargé abandonné au chargement : le livré l'a remplacé
+      infoChoisi = infoMoteur()
+      return m
+    })
+    chargementMoteur.catch((e) => {
+      erreurMoteur = (e as Error).message
+      chargementMoteur = null
+    })
+    return chargementMoteur
+  }
+  // Texte de l'écran de chargement pendant que le moteur se charge pour une action
+  let attenteMoteur: string | null = $state(null)
+  async function avecMoteur(texte = 'Préparation des questions…'): Promise<Moteur | null> {
+    if (moteur) return moteur
+    attenteMoteur = texte
+    try {
+      // L'écran de chargement dessiné avant que le moteur n'occupe le fil principal
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+      return await demanderMoteur()
+    } catch {
+      return null
+    } finally {
+      attenteMoteur = null
+    }
+  }
   let erreurMoteur = $state('')
   // Premier lancement passé (programme choisi) ; « enseignant » d'avant la 0.6 vaut élève
   let profil: string | null = $state(null)
@@ -96,8 +137,11 @@
   const formule: RenduFormule = $derived((latex: string, centree: boolean) =>
     moteur?.titreHtml ? moteur.titreHtml(`$${centree ? '\\displaystyle ' : ''}${latex}$`) : formuleBrute(latex, centree),
   )
-  function ouvrirCours(fiche: Fiche, ensuite?: () => void, parcours?: Parcours) {
-    cours = { fiche, depuis: vue, ensuite, parcours }
+  async function ouvrirCours(fiche: Fiche, ensuite?: () => void, parcours?: Parcours) {
+    // Formules de la fiche : KaTeX du moteur
+    const depuis = vue
+    if (!(await avecMoteur('Préparation de la fiche…'))) return
+    cours = { fiche, depuis, ensuite, parcours }
     aller('cours')
   }
   /** Fiche de l'onglet Fiches ou de la recherche : son parcours, s'il est toujours là, mène à sa page (jamais une séance directe) */
@@ -200,20 +244,50 @@
   let reperes: Repere[] | null = $state(null)
   const explorer = $derived(arborescence(catalogue ?? [], pays, reperes ?? reperesParDefaut(pays)))
   let explorerNiveau: string | null = $state(null)
+  /**
+   * Repères et références tirés du référentiel du moteur : ils ne changent
+   * qu'avec le moteur ou l'app, gardés sur l'appareil. Les recalculer
+   * (listerExercices) occupait le fil principal juste après l'affichage de
+   * l'accueil, à chaque lancement (7 décembre 2026).
+   */
+  const CLE_REFERENTIEL = 'referentiel'
+  type CopieReferentiel = { cle: string; reperes: Repere[] | null; index: Partial<Record<Pays, IndexEnTableau>> }
+  // Copie absente ou d'un autre moteur : recalculée au retour à l'accueil, une fois le moteur chargé
+  let referentielARecalculer = $state(false)
   async function lireReperes() {
     const p = pays
     choisirPaysReferences(p)
+    if (!infoChoisi) return
+    const cleCopie = `${versionApp}|${infoChoisi.version}|${p}`
     try {
-      const liste = (await suivre(moteur?.listerExercices(p) ?? Promise.resolve([]))) ?? []
+      const copie = await stockage!.lire<CopieReferentiel>(CLE_REFERENTIEL)
+      // Copie de ce pays, même d'un autre moteur : elle sert en attendant
+      if (copie && copie.cle.endsWith(`|${p}`)) {
+        for (const [x, entrees] of Object.entries(copie.index)) if (entrees) poserIndex(x as Pays, entrees)
+        if (p === pays) reperes = copie.reperes
+      }
+      if (copie?.cle === cleCopie) return
+      if (!moteur) {
+        referentielARecalculer = true
+        return
+      }
+      const liste = (await suivre(moteur.listerExercices(p))) ?? []
       const r = reperesDu(liste)
       if (liste.length) poserReferentiel(p, liste)
       if (p === pays) reperes = r.length ? r : null
       // Référence française d'un exercice absent du référentiel suisse
-      if (liste.length && p !== 'FR' && sansReferentielFrancais()) poserReferentiel('FR', (await suivre(moteur?.listerExercices('FR') ?? Promise.resolve([]))) ?? [])
+      if (liste.length && p !== 'FR' && sansReferentielFrancais()) poserReferentiel('FR', (await suivre(moteur.listerExercices('FR'))) ?? [])
+      if (liste.length && p === pays)
+        await stockage!.ecrire(CLE_REFERENTIEL, { cle: cleCopie, reperes: r.length ? r : null, index: { [p]: indexEnTableau(p), FR: indexEnTableau('FR') } } satisfies CopieReferentiel)
     } catch (e) {
       console.warn('Référentiel', e)
     }
   }
+  $effect(() => {
+    if (vue !== 'accueil' || !moteur || !referentielARecalculer) return
+    referentielARecalculer = false
+    setTimeout(() => void suivre(lireReperes()), 500)
+  })
   let ajoutes: Parcours[] = $state([])
   const tous: Parcours[] = $derived.by(() => {
     const vus = new Map<string, Parcours>()
@@ -281,42 +355,68 @@
     }
   })
   async function demarrer() {
+    // Feuille de style du moteur demandée d'abord : elle se charge pendant la
+    // lecture des données de l'élève
+    const style = chargerStyleMoteur()
+    style.catch(() => {})
+    const misAJour = misesAJourMoteur()
     stockage = await ouvrirStockage()
-    profil = await stockage.lire<string>('profil')
-    pays = (await stockage.lire<Pays>('pays')) ?? 'FR'
-    classes = await lireClasses(stockage)
-    epingles = (await stockage.lire<string[]>('epingles')) ?? []
-    caches = (await stockage.lire<string[]>('caches')) ?? []
-    sansLien = (await stockage.lire<boolean>('sans-lien')) ?? false
-    fichesVues = (await stockage.lire<string[]>('fiches-vues')) ?? []
-    fichesEnregistrees = (await stockage.lire<FicheDuParcours[]>(CLE_FICHES)) ?? []
-    organisations = (await stockage.lire<Record<string, Organisation>>('chapitres')) ?? {}
-    // Copie du catalogue reçue la dernière fois : l'Explorer s'affiche aussitôt, même hors connexion
-    catalogue = await stockage.lire<Parcours[]>('explorer')
+    const st = stockage
+    // Toutes les lectures en même temps : dans l'app, chacune est un aller-retour vers SQLite
+    const [lus, cl, bib, et] = await Promise.all([
+      Promise.all([
+        st.lire<string>('profil'),
+        st.lire<Pays>('pays'),
+        st.lire<string[]>('epingles'),
+        st.lire<string[]>('caches'),
+        st.lire<boolean>('sans-lien'),
+        st.lire<string[]>('fiches-vues'),
+        st.lire<FicheDuParcours[]>(CLE_FICHES),
+        st.lire<Record<string, Organisation>>('chapitres'),
+        st.lire<Parcours[]>('explorer'),
+        st.lire<Pays>('explorer-pays'),
+        st.lire<Parcours[]>('ajoutes'),
+        st.lire<string>(CLE_AVANT_RESTAURATION),
+        // Écran où l'on était à la dernière fermeture, lu avant que l'accueil ne l'écrase
+        st.lire<Ecran>('ecran'),
+      ] as const),
+      lireClasses(st),
+      lireBibliotheque(st),
+      st.lire<EtatTest>('test-niveau'),
+    ])
+    const [pr, pa, ep, ca, sl, fv, fe, org, cat, paysCopie, aj, avantRestauration, ecranAvant] = lus
+    profil = pr
+    pays = pa ?? 'FR'
+    fixerLangueMoteur(pays === 'CH' ? 'fr-CH' : 'fr-FR')
+    classes = cl
+    epingles = ep ?? []
+    caches = ca ?? []
+    sansLien = sl ?? false
+    fichesVues = fv ?? []
+    fichesEnregistrees = fe ?? []
+    organisations = org ?? {}
+    // Copie du catalogue reçue la dernière fois : l'Explorer s'affiche aussitôt, même hors connexion.
     // Copie reçue pour l'autre pays : pas montrée (le dossier décide du pays)
-    const paysCopie = await stockage.lire<Pays>('explorer-pays')
-    if (paysCopie && paysCopie !== pays) catalogue = null
+    catalogue = paysCopie && paysCopie !== pays ? null : cat
     // Un test ajouté à l'accueil par une version précédente : il vit dans Teste ton niveau.
     // Un parcours de l'Explorer ajouté à l'accueil suit sa nouvelle version (mise à jour de l'app)
-    ajoutes = ((await stockage.lire<Parcours[]>('ajoutes')) ?? []).filter((p) => !estTest(p.id)).map((a) => plusRecent(a))
-    bibliothequeExportable = (await lireBibliotheque(stockage)).parcours.length > 0
-    etatTest = (await stockage.lire<EtatTest>('test-niveau')) ?? {}
+    ajoutes = (aj ?? []).filter((p) => !estTest(p.id)).map((a) => plusRecent(a))
+    bibliothequeExportable = bib.parcours.length > 0
+    etatTest = et ?? {}
     for (const e of Object.values(etatTest)) if (e.tirage) e.tirage = presenterTest(e.tirage)
-    for (const e of Object.values(etatTest)) if (e.tirage) await chargerParcours(e.tirage)
-    for (const p of catalogue ?? []) await chargerParcours(p)
-    restaurationAnnulable = !!(await stockage.lire<string>(CLE_AVANT_RESTAURATION))
-    for (const p of tous) await chargerParcours(p)
-    await chargerRevisions()
-    // Écran où l'on était à la dernière fermeture, lu avant que l'accueil ne l'écrase
-    const ecranAvant = await stockage.lire<Ecran>('ecran')
+    restaurationAnnulable = !!avantRestauration
+    const tirages = Object.values(etatTest).flatMap((e) => (e.tirage ? [e.tirage] : []))
+    await Promise.all([...[...tirages, ...(catalogue ?? []), ...tous].map(chargerParcours), chargerRevisions()])
     vue = 'accueil'
     pret = true
     try {
-      moteurMisAJour = await misesAJourMoteur()
-      moteur = await chargerMoteur()
-      moteur.definirLangue(pays === 'CH' ? 'fr-CH' : 'fr-FR')
-      void lireReperes()
-      if (ecranAvant) await reprendreEcran(ecranAvant)
+      moteurMisAJour = await misAJour
+      infoChoisi = await style
+      // Écran repris qui demande le moteur (séance) : son écran de chargement
+      // remplace aussitôt le dé, sans passer par l'accueil
+      const reprise = ecranAvant ? reprendreEcran(ecranAvant) : null
+      void suivre(lireReperes())
+      await reprise
     } catch (e) {
       erreurMoteur = (e as Error).message
     }
@@ -334,7 +434,7 @@
     actualisation = suivre(Promise.all([
       classes.length ? synchroniserClasses() : null,
       synchroniserExplorer(),
-      moteur && moteurMisAJour ? chercherMoteur() : null,
+      infoChoisi && moteurMisAJour ? chercherMoteur() : null,
     ])).finally(
       () => (actualisation = null),
     )
@@ -347,10 +447,8 @@
     document.addEventListener('visibilitychange', auPremierPlan)
     window.addEventListener('online', auPremierPlan)
     const arreterHeure = suivreHeure()
-    const arreterMiseAJour = appliquerMiseAJourAuRetour()
     return () => {
       arreterHeure()
-      arreterMiseAJour()
       clearInterval(minuteur)
       document.removeEventListener('visibilitychange', auPremierPlan)
       window.removeEventListener('online', auPremierPlan)
@@ -420,7 +518,7 @@
   async function changerPays(p: Pays) {
     const autre = p !== pays
     pays = p
-    moteur?.definirLangue(p === 'CH' ? 'fr-CH' : 'fr-FR')
+    fixerLangueMoteur(p === 'CH' ? 'fr-CH' : 'fr-FR')
     reperes = null
     explorerNiveau = null
     void lireReperes()
@@ -474,9 +572,15 @@
     accueil()
   }
 
+  // Écran qui affiche des exercices (relecture d'une séance…) : le moteur se charge
+  $effect(() => {
+    if (moteur || attenteMoteur || !['relecture', 'seance', 'bilan', 'cours'].includes(vue)) return
+    void avecMoteur()
+  })
+
   // Écran de lancement (app.html) : retiré quand le moteur est prêt ou en erreur
   $effect(() => {
-    if (!((moteur && pret) || erreurMoteur)) return
+    if (!((infoChoisi && pret) || erreurMoteur)) return
     const lancement = document.getElementById('lancement')
     lancement?.classList.add('fini')
     setTimeout(() => lancement?.remove(), 250)
@@ -523,8 +627,9 @@
     return [...vus.values()]
   })
 
-  function ouvrirTest() {
-    aller('test')
+  async function ouvrirTest() {
+    // Sujets de la CAN lus dans le référentiel du moteur
+    if (await avecMoteur('Lecture des sujets…')) aller('test')
   }
   // Sujets lus dès que l'écran des niveaux s'affiche, quel que soit le chemin
   // (séance de test reprise au relancement puis tentative supprimée : l'écran
@@ -546,7 +651,7 @@
 
   /** Nouveau tirage d'un niveau, puis le test */
   async function lancerTest(rang: number) {
-    if (!moteur || !referentielCan) return
+    if (!referentielCan) return
     const n = NIVEAUX_TEST[rang]
     const avant = etatTest[n.cle]
     const p = tirerTest(n, sujetsDu(n, referentielCan), `${Date.now()}-${Math.random()}`, (avant?.tirage?.version ?? 0) + 1)
@@ -554,7 +659,7 @@
     await sauverTest()
     await chargerParcours(p)
     actif = p
-    void lancer(nouvelleSeance(p, moteur.VERSION_MOTEUR, 'complet'))
+    void lancer((v) => nouvelleSeance(p, v, 'complet'))
   }
 
   function reprendreTest(rang: number) {
@@ -693,7 +798,6 @@
   /** Palier d'une séance (rang dans le parcours), pour nommer et dessiner sa ceinture */
   const palierDeSeance = (p: Parcours, s: TSeance | null | undefined) => (s && aDesPaliers(p) ? paliersDe(p).findIndex((x) => x.etapes.join() === s.etapes.join()) : -1)
   const actionProposee = $derived.by((): { libelle: string; detail: string; fn: () => void; id?: string; titre?: string; contexte?: string; couleur?: string } | null => {
-    if (!moteur) return null
     const visibles = tous.filter((p) => !caches.includes(p.id))
     // 1. Séance commencée, la plus récente
     const commencees = visibles.filter((p) => resumes[p.id]?.enCours).sort((a, b) => (seances[b.id]?.debut ?? '').localeCompare(seances[a.id]?.debut ?? ''))
@@ -752,9 +856,9 @@
       return
     }
     const p = tirerRevision(revisions, undefined, undefined, tous)
-    if (!p || !moteur) return
+    if (!p) return
     actif = p
-    void lancer(nouvelleSeance(p, moteur.VERSION_MOTEUR, 'complet'))
+    void lancer((v) => nouvelleSeance(p, v, 'complet'))
   }
   async function choisirTaille(n: number) {
     revisions = { ...revisions, taille: n }
@@ -786,9 +890,11 @@
     aller('parcours')
   }
 
-  async function lancer(s: TSeance) {
-    if (!moteur) return
-    await sauverSeance(s)
+  /** Séance donnée, ou fabriquée avec la version du moteur (chargé d'abord s'il ne l'est pas) */
+  async function lancer(s: TSeance | ((versionMoteur: string) => TSeance)) {
+    const m = await avecMoteur()
+    if (!m) return
+    await sauverSeance(typeof s === 'function' ? s(m.VERSION_MOTEUR) : s)
     aller('seance')
   }
 
@@ -803,7 +909,7 @@
     // Palier fermé (seuil pas atteint, date d'ouverture pas arrivée) : rien ne se lance
     const palier = etapes && etatsPaliers(p, resultats[p.id] ?? {}, heure.maintenant, Date.now(), acquisDe(p, historiques[p.id] ?? [])).find((x) => x.etapes.join() === etapes.join())
     if (palier && !palier.ouvert) return
-    const nouvelle = () => void lancer(nouvelleSeance(p, moteur!.VERSION_MOTEUR, 'complet', etapes))
+    const nouvelle = () => void lancer((v) => nouvelleSeance(p, v, 'complet', etapes))
     // Fiche de cours à lire d'abord, la première fois seulement
     const f = ficheDe(p, etapes)
     if (f?.fiche.avant && !fichesVues.includes(f.cle)) {
@@ -815,7 +921,7 @@
   }
 
   // Refaire : les mêmes exercices que la dernière tentative (un palier, ou tout le parcours)
-  const refaire = () => void lancer(nouvelleSeance(actif!, moteur!.VERSION_MOTEUR, 'complet', seances[actif!.id]?.etapes))
+  const refaire = () => void lancer((v) => nouvelleSeance(actif!, v, 'complet', seances[actif!.id]?.etapes))
   /**
    * Ce qui manque pour ouvrir le palier suivant, dit au bilan. Le seuil du
    * suivant est celui qui fait obtenir celui-ci : « au moins 80 % (obtenu
@@ -883,7 +989,7 @@
     if (!valides && p.version === inv.v) return { erreur: 'Ce QR code de session est abîmé : afficher à nouveau la session, puis scanner son QR code.' }
     const session = valides ? inv : { ...inv, e: undefined }
     scanSession = false
-    if (moteurPlusAncien(moteur!.VERSION_MOTEUR, inv.m)) invitationAncienne = { inv: session, p }
+    if (moteurPlusAncien(infoChoisi!.version, inv.m)) invitationAncienne = { inv: session, p }
     else await rejoindreSession(session, p)
     return 'nouveau'
   }
@@ -935,7 +1041,7 @@
     }
     await chargerParcours(p)
     actif = p
-    await lancer(nouvelleSeance(p, moteur!.VERSION_MOTEUR, 'complet', inv.e, inv.c))
+    await lancer((v) => nouvelleSeance(p, v, 'complet', inv.e, inv.c))
   }
 
   /** Lien du dossier d'un parcours de classe, avec la classe : porté par le QR code de session */
@@ -952,11 +1058,11 @@
   }
 
   // Avec des paliers : la session porte sur un palier ouvert, choisi au lancement
-  const session = (code: string, etapes?: number[]) => void lancer(nouvelleSeance(actif!, moteur!.VERSION_MOTEUR, 'complet', etapes, code))
+  const session = (code: string, etapes?: number[]) => void lancer((v) => nouvelleSeance(actif!, v, 'complet', etapes, code))
 
   function ameliorer() {
     const etapes = etapesAAmeliorer(actif!, resultats[actif!.id] ?? {})
-    if (etapes.length) void lancer(nouvelleSeance(actif!, moteur!.VERSION_MOTEUR, 'ciblee', etapes))
+    if (etapes.length) void lancer((v) => nouvelleSeance(actif!, v, 'ciblee', etapes))
   }
 
   async function terminer() {
@@ -1150,8 +1256,11 @@
 
   {#key vue}
   <div class="ecran ecran-{sens}">
-  {#if !moteur || !pret}
-    <!-- rien tant que le moteur (et sa feuille de style) n'est pas chargé -->
+  {#if !infoChoisi || !pret}
+    <!-- rien tant que la feuille de style du moteur n'est pas chargée (dé du lancement) -->
+  {:else if attenteMoteur}
+    <!-- Action qui attend le chargement du moteur -->
+    <Chargement texte={attenteMoteur} />
   {:else if profil === null}
     <ChoixProfil
       onchoisir={async (pa) => {
@@ -1179,7 +1288,7 @@
       onfusionner={fusionner}
       onapercuFusion={(texte) => apercuFusion(stockage!, texte)}
       onannulerRestauration={restaurationAnnulable ? annulerRestauration : null}
-      moteur={moteur ? infoMoteur() : null}
+      moteur={infoChoisi}
       {miseAJourMoteur}
       onchercherMoteur={moteurMisAJour ? chercherMoteur : null}
     />
@@ -1203,11 +1312,11 @@
       onouvrirFiche={ouvrirFiche}
       oncontinuer={commencer}
       onreglages={() => aller('reglages')}
-      onscanner={moteur ? () => (scanSession = true) : undefined}
+      onscanner={() => (scanSession = true)}
       revisions={resumeRevisions}
       onrevisions={() => aller('revisions')}
       action={actionProposee}
-      ontest={moteur && testPropose ? ouvrirTest : undefined}
+      ontest={testPropose ? ouvrirTest : undefined}
       {resumeTest}
       onajouter={ajouterClasse}
       onchoisirClasse={choisirClasse}
@@ -1289,7 +1398,7 @@
       onsupprimer={() => supprimerTentative(actif!.id)}
       onfiche={(f) => ouvrirCours(f)}
       lienSession={lienDuParcours(actif.id)}
-      versionMoteur={moteur?.VERSION_MOTEUR}
+      versionMoteur={infoChoisi?.version}
       source={sourceDuParcours(actif.id)}
       oncacher={dansSources(actif.id) && !caches.includes(actif.id)
         ? () => {
@@ -1322,14 +1431,17 @@
       onreprendre={reprendreTest}
       onretour={accueil}
     />
-  {:else if vue === 'relecture' && relue}
+  {:else if !moteur && (vue === 'relecture' || vue === 'seance' || vue === 'bilan' || vue === 'cours')}
+    <!-- Écran du moteur ouvert sans lui (relecture) : il se charge -->
+    <Chargement texte="Préparation des questions…" />
+  {:else if vue === 'relecture' && relue && moteur}
     <Relecture
       parcours={estTest(relue.parcours) ? presenterTest(relue.contenu) : relue.contenu}
       seance={relue}
       {moteur}
       onretour={() => aller(relueDepuis === 'suivi' || !actif ? 'accueil' : 'parcours')}
     />
-  {:else if vue === 'seance' && seance}
+  {:else if vue === 'seance' && seance && moteur}
     {#key seance.debut}
       <Seance
         parcours={seance.contenu}
@@ -1350,7 +1462,7 @@
       oncommencer={cours.ensuite}
       onparcours={cours.parcours ? () => ouvrir(cours!.parcours!) : undefined}
     />
-  {:else if vue === 'bilan' && seance && actif}
+  {:else if vue === 'bilan' && seance && actif && moteur}
     <Bilan
       parcours={seance.contenu}
       {seance}

@@ -49,6 +49,16 @@ export function poserReferentiel(pays: Pays, liste: ExerciceDuReferentiel[]) {
   etat.index = { ...etat.index, [pays]: indexerReferences(liste) }
 }
 
+/** Index d'un pays en tableau, pour en garder une copie sur l'appareil */
+export type IndexEnTableau = [string, { id: string; niveaux: string[] }[]][]
+export const indexEnTableau = (pays: Pays): IndexEnTableau | undefined => {
+  const i = etat.index[pays]
+  return i ? [...i.entries()] : undefined
+}
+export function poserIndex(pays: Pays, entrees: IndexEnTableau) {
+  etat.index = { ...etat.index, [pays]: new Map(entrees) }
+}
+
 export function choisirPaysReferences(pays: Pays) {
   etat.pays = pays
 }

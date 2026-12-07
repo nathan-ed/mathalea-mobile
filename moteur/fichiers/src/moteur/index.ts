@@ -55,11 +55,7 @@ import {
   htmlToTypst,
 } from '../components/setup/typst/latexToTypst'
 import { context } from '../modules/context'
-import {
-  buildReferentiel,
-  codeToLevelTitle,
-  getAllEndings,
-} from '../lib/components/refUtils'
+import { codeToLevelTitle, getAllEndings } from '../lib/components/refUtils'
 import { sortArrayOfResourcesBasedOnPathThenId } from '../lib/components/sorting'
 import {
   isExerciceItemInReferentiel,
@@ -71,6 +67,7 @@ import uuidToUrl from '../json/uuidsToUrlFR.json'
 import { uuidCourant } from '../lib/uuidsRemplaces'
 import { uuidSelonReferentiel } from '../lib/versionsSuisses'
 import { estHorsMoteur } from './horsMoteur'
+import { construireArbre } from './referentiel'
 
 export const API_MOTEUR = 1
 export const VERSION_MOTEUR: string =
@@ -690,6 +687,10 @@ function estSousTheme(code: string): boolean {
   )
 }
 
+// Mêmes comparaisons que localeCompare(b, 'fr', …), sans recréer le comparateur à chaque appel
+const comparerFr = new Intl.Collator('fr').compare
+const comparerNumerique = new Intl.Collator('fr', { numeric: true }).compare
+
 /**
  * Ordre des enfants d'un nœud du menu du site (ReferentielNode.svelte,
  * `prepareSubset`), pour les exercices aléatoires.
@@ -717,7 +718,7 @@ function ordonnerEnfants(
       const fa = a.toLowerCase().includes('-flash')
       const fb = b.toLowerCase().includes('-flash')
       if (fa !== fb) return fa ? -1 : 1
-      return a.localeCompare(b, 'fr', { numeric: true })
+      return comparerNumerique(a, b)
     })
   // Exercices : ordre du tri par chemin puis id (déjà appliqué)
   if (entrees.length && entrees.every(([, v]) => isJSONReferentielEnding(v))) return entrees
@@ -731,7 +732,7 @@ function ordonnerEnfants(
       const aa = a.includes('auto')
       const ab = b.includes('auto')
       if (aa !== ab) return aa ? 1 : -1
-      return a.localeCompare(b, 'fr')
+      return comparerFr(a, b)
     })
   const prefixe = (k: string) => {
     const m = k.match(/^(\d+)/)
@@ -802,8 +803,18 @@ export async function listerExercices(
     const t = nomsThemes[code]
     return typeof t === 'string' ? t : (t?.['fr-FR'] ?? t?.['fr-CH'] ?? code)
   }
-  // Libellé d'un nœud comme dans le menu du site (codeToLevelTitle + themeTitle)
+  // Un même nœud revient pour chaque exercice qu'il contient : calculé une fois
+  const noeuds = new Map<string, NoeudDuReferentiel>()
   const noeud = (code: string): NoeudDuReferentiel => {
+    let n = noeuds.get(code)
+    if (!n) {
+      n = calculerNoeud(code)
+      noeuds.set(code, n)
+    }
+    return { ...n }
+  }
+  // Libellé d'un nœud comme dans le menu du site (codeToLevelTitle + themeTitle)
+  const calculerNoeud = (code: string): NoeudDuReferentiel => {
     const sousTheme = estSousTheme(code)
     const intitule = Object.hasOwn(intitules, code) ? intitules[code]?.titre : undefined
     if (sousTheme) return { code, titre: intitule || code, sousTheme }
@@ -823,7 +834,7 @@ export async function listerExercices(
   const feuilles = getAllEndings(brut).filter((r) =>
     isExerciceItemInReferentiel(r.resource),
   )
-  const arbre = buildReferentiel(sortArrayOfResourcesBasedOnPathThenId(feuilles, brut))
+  const arbre = construireArbre(sortArrayOfResourcesBasedOnPathThenId(feuilles, brut))
   const niveaux = Object.keys(codesNiveaux)
   const liste: ExerciceDuReferentiel[] = []
   const parcourir = (n: Record<string, unknown>, chemin: string[]) => {
