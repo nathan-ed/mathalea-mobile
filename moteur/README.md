@@ -11,6 +11,10 @@ attendant de les y reverser :
   `vite.moteur.config.ts`, `tasks/` et `documentation/` pour la publication
   sur https://mathalea.fr/releases/ à chaque mise en ligne du site).
 
+Correctif de MathALÉA en avance, à retirer quand `COMMIT` le contiendra :
+`fichiers/src/lib/customElements/listePastilles.ts` (champs à « Ajouter » des
+études de fonction impossibles à remplir au clavier virtuel, MR !10782).
+
 `pnpm moteur` (scripts/moteur.sh) clone MathALÉA à ce commit, y copie ces
 fichiers et construit le moteur dans `static/moteur`.
 La CI fait de même : chaque commit de l'app porte exactement son moteur.

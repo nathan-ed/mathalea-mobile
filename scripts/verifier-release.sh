@@ -2,8 +2,8 @@
 # Vérification complète avant une release, sur l'ordinateur de qui publie :
 # pnpm check, pnpm test, cargo test, compatibilité iOS 15 du JavaScript
 # construit, puis toutes les suites e2e jouées comme
-# un élève (dont tous les formats de réponse et les parcours de l'Explorer de
-# A à Z) et le contrôle des claviers (scripts/verifier-claviers.sh), sur la
+# un élève (dont tous les formats de réponse, les parcours de l'Explorer de
+# A à Z et les champs remplis au doigt, e2e/saisie-champs.mjs) et le contrôle des claviers (scripts/verifier-claviers.sh), sur la
 # version construite de l'app (vite build, comme chez les
 # élèves) servie par vite preview, jamais sur le serveur de développement.
 #   bash scripts/verifier-release.sh   (tout ; tous les parcours de explorer/
@@ -68,6 +68,13 @@ demarrer "https://coopmaths.fr/alea/parcours/"
 # Compatibilité iOS 15 (Safari 15.4) du moteur et de l'app tout juste
 # construite : aucun constat nouveau (scripts/compat-ios15.mjs)
 etape compat-ios15 node scripts/compat-ios15.mjs --verifier static/moteur build/_app
+# Champs remplis au doigt avec le clavier de MathALÉA (téléphone tactile) :
+# exercices à listes « Ajouter » et parcours des classes 4M1, 1re du Collège et
+# 3M2 de Nathan (fichier publié des élèves). Décembre 2026 : ces champs
+# restaient vides sur iOS et Android, alors qu'ils marchaient à l'ordinateur
+curl -sf -o "$SORTIE/classes-gemaths.json" https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json \
+  || echo "   (parcours des classes non téléchargés : seuls les exercices à listes sont contrôlés)"
+etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e/saisie-champs.mjs
 # Longues suites en parallèle : formats de réponse et parcours de l'Explorer
 paralleles=(formats formats-fin az-1 az-2 az-3)
 pids=()
