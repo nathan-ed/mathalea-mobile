@@ -118,7 +118,7 @@ etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e
 for s in reponses-elements defilement un-toucher terminer-passees barre-clavier regressions changer-appareil classe-qr \
   fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers papier correction-parcours \
   revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour \
-  auteurs signalement references catalogue-moteur impression impression-parcours recherche-impression-chapitre interface; do
+  auteurs signalement references catalogue-moteur impression impression-parcours recherche-impression-chapitre interface esquisse-doigt; do
   etape "$s" node "e2e/$s.mjs"
 done
 arreter

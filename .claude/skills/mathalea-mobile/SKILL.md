@@ -1283,6 +1283,32 @@ Pièges :
   l'aveugle sur `tableau-signes-variations` : la réponse est écrite, puis
   ses cases retapées au clavier (`CLAVIER=mathalea`). Pas un défaut du
   moteur : un élève qui efface son étiquette le fait exprès.
+- Esquisse au doigt (Sketch d'ApiGeom, 3mA3-2 et 4mExpLog-8 ; Nathan,
+  8 décembre 2026 : « je ne peux plus recoller la courbe », « pas friendly
+  sur mobile », « deux doigts pas très réactif », « zone trop petite »).
+  Trois causes, corrigées dans `moteur/fichiers/src/moteur/index.ts` et
+  `src/app.css`, gardées par `e2e/esquisse-doigt.mjs` :
+  - lenteur : `TextByPosition.update` (graduations des axes) écrivait la
+    position d'une étiquette puis lisait sa boîte (`getBoundingClientRect`),
+    et `set x` lisait `clientWidth` : une mise en page de toute la séance par
+    étiquette, une trentaine par mouvement. Glisser 1,4 s et pincer 4,2 s par
+    mouvement à CPU/6, 0,23 s et 0,47 s après (boîtes lues ensemble à
+    l'image suivante, largeur lue une fois par image). Mesure : profil CDP
+    (`Profiler.start`) pendant des `Input.dispatchTouchEvent`, et
+    `Performance.getMetrics` (`LayoutCount`) ;
+  - recoller : « Relier au point suivant » est dans le menu du point, mais
+    `handleAt` (ronds « ? », 22 px) passe avant `nodeAt`, et les ronds sont
+    à moins de 30 px du point : un doigt un peu à côté ouvrait le menu du
+    rond. Sur écran tactile (`pointer: coarse`), le plus proche gagne, rayon
+    28 px ;
+  - taille : marges `m-6` et zoom calculé sur 95 % de l'élément sans
+    compter le retrait de la liste a), b) : 278 px utiles sur 390. Marges
+    retirées, zoom calculé depuis le bord gauche réel de la figure : 342 px.
+  Ces corrections de l'enveloppe sont provisoires : à reporter dans ApiGeom
+  (dépôt `coopmaths/apigeom`, Sketch écrit par Nathan), puis à retirer de
+  l'enveloppe quand MathALÉA demandera la version corrigée. Les gestes à
+  plusieurs doigts se testent par CDP (`Input.dispatchTouchEvent`), pas par
+  `page.touchscreen`, qui n'a qu'un doigt.
 
 - Glisser-déposer dans l'app de bureau (5 novembre 2026, signalé en classe
   sur la 0.5.0) : Tauri 2 capte par défaut le glisser de la fenêtre pour le

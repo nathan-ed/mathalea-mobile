@@ -79,6 +79,12 @@ math-field,
 math-field::part(container) {
   touch-action: pan-y;
 }
+/* Figures apigeom (esquisse, droite graduée) : pas de marge à gauche ni à
+   droite (m-6 de MathALÉA), toute la largeur du téléphone sert à la figure */
+.contenu-mathalea div[id^='apigeomEx'] {
+  margin-left: 0;
+  margin-right: 0;
+}
 /* Texte à copier à la main (lien d'un dossier) : menu Copier de l'appui long sur iOS */
 .texte-selectionnable {
   -webkit-touch-callout: default;
