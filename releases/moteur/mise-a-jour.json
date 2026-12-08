@@ -1,9 +1,9 @@
 {
   "format": "moteur-mathalea/1",
-  "version": "2026-12-07+78ed30ca9.f73b709",
+  "version": "2026-12-07+1e836a655.9a81f44",
   "api": 1,
-  "publieLe": "2026-12-07T18:27:00.957Z",
-  "archive": "moteur-2026-12-07_78ed30ca9.f73b709.tar.gz",
-  "taille": 24069523,
-  "sha256": "49e2fbf30de2ad5aa313b5dcf80335b926c89e8c16aeaa563bb5204e4d44478d"
+  "publieLe": "2026-12-08T06:21:26.628Z",
+  "archive": "moteur-2026-12-07_1e836a655.9a81f44.tar.gz",
+  "taille": 24103643,
+  "sha256": "3fa12e36af12aa1b7e8a123eda7ae2b768b4770212a0ea507a102f078ea04544"
 }
