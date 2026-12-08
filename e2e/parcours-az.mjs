@@ -940,8 +940,20 @@ async function repondre(e, n, k, a) {
         throw new Error('touché seulement : apigeom-figure (construction)')
       }
       if (process.env.TRACE_APIGEOM) console.log(`apigeom : abscisse ${cible.abscisse}, toucher (${cible.x.toFixed(1)}; ${cible.y.toFixed(1)})`)
-      await (e.touche ? page.touchscreen.tap(cible.x, cible.y) : page.mouse.click(cible.x, cible.y))
-      return
+      // Le toucher doit poser un point (la figure s'enrichit de ses éléments). Sur
+      // une machine lente (CI, 8 décembre 2026), il arrivait avant que la figure
+      // ait activé son outil « point » : rien n'était posé et la question
+      // partait vide. Sans point, on attend et on retouche, au plus deux fois.
+      const elements = () => main.locator(`[id^="apigeomEx${n}F"]`).first().evaluate((fig) => fig.querySelectorAll('svg *').length)
+      const avant = await elements()
+      for (let essai = 0; essai < 3; essai++) {
+        await (e.touche ? page.touchscreen.tap(cible.x, cible.y) : page.mouse.click(cible.x, cible.y))
+        const pose = await jusqua(async () => (await elements()) > avant, { timeout: 3_000, quoi: 'point posé' }).then(() => true, () => false)
+        if (pose) return
+        console.log(`apigeom : aucun point posé au toucher ${essai + 1}, nouvel essai`)
+        await pause(page, 300)
+      }
+      throw new Error('apigeom-figure : aucun point posé après trois touchers')
     }
     default: {
       // mathlive, mathalea-mathfield, possible-multi-lines-answer : un champ

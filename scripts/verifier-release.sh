@@ -9,6 +9,10 @@
 #   bash scripts/verifier-release.sh   (tout ; tous les parcours de explorer/
 #   et la démonstration sont joués de A à Z, sans exception)
 # Lancé par scripts/publier.sh, qui ne pose le tag que si tout est vert.
+# Ordre : les suites qui échouent le plus souvent d'abord (parcours de A à Z,
+# formats de réponse), et arrêt au premier échec, avec la fin de son journal
+# (Nathan, 8 décembre 2026 : être prévenu plus vite).
+#   TOUT=1 bash scripts/verifier-release.sh   joue tout malgré les échecs
 # Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3,
 # ffmpeg (fausse caméra des suites QR), Xvfb, xdotool et ImageMagick (app de
 # bureau de e2e/mise-a-jour-moteur.mjs). Captures et journaux dans $SORTIE.
@@ -21,22 +25,30 @@ export CAPTURES="$SORTIE"
 echecs=()
 # Notification du bureau (scripts/prevenir.sh) : un test qui échoue, la fin
 prevenir() { bash scripts/prevenir.sh "$@" || true; }
+# Échec d'une suite : fin de son journal à l'écran (lisible dans le journal de
+# la CI sans télécharger l'artefact), puis arrêt sauf avec TOUT=1
+echec() {
+  local nom="$1"
+  echo "   ÉCHEC (voir $SORTIE/$nom.log)"
+  echecs+=("$nom")
+  prevenir echec "Test en échec : $nom" "$SORTIE/$nom.log"
+  { grep -E '✘|ÉCHEC|Error|erreur' "$SORTIE/$nom.log" | head -20; echo '   …'; tail -15 "$SORTIE/$nom.log"; } | cut -c1-400 | sed 's/^/   | /'
+  if [ "${TOUT:-0}" != 1 ]; then
+    echo
+    echo "À CORRIGER AVANT LA RELEASE : $nom (arrêt au premier échec ; TOUT=1 pour tout jouer)"
+    exit 1
+  fi
+}
 etape() {
   local nom="$1"
   shift
   echo "== $nom"
-  if "$@" > "$SORTIE/$nom.log" 2>&1; then echo "   vert"; else echo "   ÉCHEC (voir $SORTIE/$nom.log)"; echecs+=("$nom"); prevenir echec "Test en échec : $nom" "$SORTIE/$nom.log"; fi
+  if "$@" > "$SORTIE/$nom.log" 2>&1; then echo "   vert"; else echec "$nom"; fi
 }
 
 test -s static/moteur/manifest.json || { echo "static/moteur manquant : pnpm moteur"; exit 1; }
 # Moteur construit à partir de moteur/ tel qu'il est (sinon suites faussées)
 bash scripts/moteur-a-jour.sh || exit 1
-etape check pnpm check
-etape test pnpm test
-etape cargo bash -c 'cd src-tauri && cargo test'
-# Réponses impossibles à taper au clavier de MathALÉA (parcours du kDrive de
-# l'Explorer, explorer/, démonstration, Tester son niveau)
-etape claviers env SORTIE="$SORTIE" bash scripts/verifier-claviers.sh
 
 # Dossier partagé local (complet, retour) et catalogue Explorer de test
 dossier="$SORTIE/partage/s/Xk42demo"
@@ -65,6 +77,34 @@ trap 'kill -- -"${serveur:-0}" 2>/dev/null; kill "$partage" 2>/dev/null' EXIT
 # Adresse de l'Explorer de l'app (bloquée par les suites : elles gardent leur
 # catalogue en cache), imposée même si .env.development.local en donne une autre
 demarrer "https://coopmaths.fr/alea/parcours/"
+# Longues suites, les plus souvent en échec, en premier et en parallèle :
+# formats de réponse et parcours de l'Explorer. Le premier échec arrête les
+# autres (sauf TOUT=1)
+paralleles=(az-1 az-2 az-3 formats formats-fin)
+declare -A pids=()
+for s in "${paralleles[@]}"; do
+  (node "e2e/$s.mjs" > "$SORTIE/$s.log" 2>&1; echo $? > "$SORTIE/$s.code") &
+  pids[$s]=$!
+done
+for s in "${paralleles[@]}"; do echo "== $s (en parallèle)"; done
+while [ ${#pids[@]} -gt 0 ]; do
+  wait -n "${pids[@]}" 2>/dev/null
+  for s in "${!pids[@]}"; do
+    [ -s "$SORTIE/$s.code" ] || continue
+    unset "pids[$s]"
+    if [ "$(cat "$SORTIE/$s.code")" = 0 ]; then echo "== $s"; echo "   vert"; else
+      echo "== $s"
+      [ "${TOUT:-0}" = 1 ] || for p in "${pids[@]}"; do pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null; done
+      echec "$s"
+    fi
+  done
+done
+etape check pnpm check
+etape test pnpm test
+etape cargo bash -c 'cd src-tauri && cargo test'
+# Réponses impossibles à taper au clavier de MathALÉA (parcours du kDrive de
+# l'Explorer, explorer/, démonstration, Tester son niveau)
+etape claviers env SORTIE="$SORTIE" bash scripts/verifier-claviers.sh
 # Compatibilité iOS 15 (Safari 15.4) du moteur et de l'app tout juste
 # construite : aucun constat nouveau (scripts/compat-ios15.mjs)
 etape compat-ios15 node scripts/compat-ios15.mjs --verifier static/moteur build/_app
@@ -75,17 +115,6 @@ etape compat-ios15 node scripts/compat-ios15.mjs --verifier static/moteur build/
 curl -sf -o "$SORTIE/classes-gemaths.json" https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json \
   || echo "   (parcours des classes non téléchargés : seuls les exercices à listes sont contrôlés)"
 etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e/saisie-champs.mjs
-# Longues suites en parallèle : formats de réponse et parcours de l'Explorer
-paralleles=(formats formats-fin az-1 az-2 az-3)
-pids=()
-for s in "${paralleles[@]}"; do
-  (node "e2e/$s.mjs" > "$SORTIE/$s.log" 2>&1; echo $? > "$SORTIE/$s.code") &
-  pids+=($!)
-done
-wait "${pids[@]}"
-for s in "${paralleles[@]}"; do
-  if [ "$(cat "$SORTIE/$s.code")" = 0 ]; then echo "== $s"; echo "   vert"; else echo "== $s"; echo "   ÉCHEC (voir $SORTIE/$s.log)"; echecs+=("$s"); prevenir echec "Test en échec : $s" "$SORTIE/$s.log"; fi
-done
 for s in reponses-elements defilement un-toucher terminer-passees barre-clavier regressions changer-appareil classe-qr \
   fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers papier correction-parcours \
   revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour \
