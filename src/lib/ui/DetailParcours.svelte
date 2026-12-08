@@ -77,16 +77,17 @@
   let code = $state('')
   // Actions secondaires dans un panneau du bas : l'écran garde un seul bouton
   let feuille: 'actions' | 'suppression' | 'impression' | 'signaler' | null = $state(null)
-  // Le mail porte les références actuelles des exercices : au premier lancement, le référentiel est lu d'abord
+  // Le mail porte les références actuelles des exercices : au premier lancement,
+  // le référentiel est lu d'abord. Occupé jusqu'à l'ouverture du mail
   let mailEnPreparation = $state(false)
   async function ecrireSignalement() {
     mailEnPreparation = true
     try {
       await referentielPret()
+      await ouvrirLien(mailSignalement(parcours, source, versionMoteur))
     } finally {
       mailEnPreparation = false
     }
-    void ouvrirLien(mailSignalement(parcours, source, versionMoteur))
   }
   retourSi(() => session !== 'aucune', () => (session = 'aucune'))
 

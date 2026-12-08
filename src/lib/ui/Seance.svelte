@@ -304,26 +304,27 @@
     const { etape, question } = signale
     signale = null
     garderBrouillons()
-    // Référence actuelle de l'exercice : séance ouverte avant la lecture du référentiel
+    // Référence actuelle de l'exercice : séance ouverte avant la lecture du
+    // référentiel. Occupé jusqu'à l'ouverture du mail
     mailEnPreparation = true
     try {
       await referentielPret()
+      await ouvrirLien(
+        mailSignalementExercice({
+          parcours,
+          etape: parcours.etapes[etape],
+          rang: etape,
+          question,
+          questions: questionsSignalees(etape, question),
+          versionApp: version,
+          moteur: moteur.VERSION_MOTEUR,
+          plateforme: plateforme(navigator.userAgent, navigator.maxTouchPoints, dansTauri),
+          navigateur: navigator.userAgent,
+        }, type),
+      )
     } finally {
       mailEnPreparation = false
     }
-    void ouvrirLien(
-      mailSignalementExercice({
-        parcours,
-        etape: parcours.etapes[etape],
-        rang: etape,
-        question,
-        questions: questionsSignalees(etape, question),
-        versionApp: version,
-        moteur: moteur.VERSION_MOTEUR,
-        plateforme: plateforme(navigator.userAgent, navigator.maxTouchPoints, dansTauri),
-        navigateur: navigator.userAgent,
-      }, type),
-    )
   }
   // Bouton retour du téléphone : referme ce qui est ouvert, sinon demande quoi faire
   retourSi(
