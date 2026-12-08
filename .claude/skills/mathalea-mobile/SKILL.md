@@ -1286,8 +1286,14 @@ Pièges :
 - Esquisse au doigt (Sketch d'ApiGeom, 3mA3-2 et 4mExpLog-8 ; Nathan,
   8 décembre 2026 : « je ne peux plus recoller la courbe », « pas friendly
   sur mobile », « deux doigts pas très réactif », « zone trop petite »).
-  Trois causes, corrigées dans `moteur/fichiers/src/moteur/index.ts` et
-  `src/app.css`, gardées par `e2e/esquisse-doigt.mjs` :
+  Corrigé dans ApiGeom (branche `feat/esquisse-tactile` de
+  `coopmaths/apigeom` : Sketch, TextByPosition, Figure) et MathALÉA (branche
+  `feat/esquisse-tactile` : le plein écran n'est pas redimensionné par
+  `ajusteALaLargeur` ni `figureApigeom`), plus `src/app.css` et
+  `Seance.svelte` ; gardé par `e2e/esquisse-doigt.mjs`. Une première
+  version corrigeait dans l'enveloppe (`moteur/fichiers/src/moteur/index.ts`,
+  commit 6f34f5b) : retirée, seule y reste la largeur réelle
+  (`ajusterApigeom`). Causes et remèdes :
   - lenteur : `TextByPosition.update` (graduations des axes) écrivait la
     position d'une étiquette puis lisait sa boîte (`getBoundingClientRect`),
     et `set x` lisait `clientWidth` : une mise en page de toute la séance par
@@ -1295,20 +1301,38 @@ Pièges :
     mouvement à CPU/6, 0,23 s et 0,47 s après (boîtes lues ensemble à
     l'image suivante, largeur lue une fois par image). Mesure : profil CDP
     (`Profiler.start`) pendant des `Input.dispatchTouchEvent`, et
-    `Performance.getMetrics` (`LayoutCount`) ;
+    `Performance.getMetrics` (`LayoutCount` : 24 pour 12 mouvements) ;
   - recoller : « Relier au point suivant » est dans le menu du point, mais
-    `handleAt` (ronds « ? », 22 px) passe avant `nodeAt`, et les ronds sont
-    à moins de 30 px du point : un doigt un peu à côté ouvrait le menu du
-    rond. Sur écran tactile (`pointer: coarse`), le plus proche gagne, rayon
-    28 px ;
-  - taille : marges `m-6` et zoom calculé sur 95 % de l'élément sans
-    compter le retrait de la liste a), b) : 278 px utiles sur 390. Marges
-    retirées, zoom calculé depuis le bord gauche réel de la figure : 342 px.
-  Ces corrections de l'enveloppe sont provisoires : à reporter dans ApiGeom
-  (dépôt `coopmaths/apigeom`, Sketch écrit par Nathan), puis à retirer de
-  l'enveloppe quand MathALÉA demandera la version corrigée. Les gestes à
-  plusieurs doigts se testent par CDP (`Input.dispatchTouchEvent`), pas par
-  `page.touchscreen`, qui n'a qu'un doigt.
+    `handleAt` (ronds « ? ») passait avant `nodeAt`, à moins de 30 px du
+    point : un doigt un peu à côté ouvrait le menu du rond. Au doigt, le plus
+    proche gagne, zones de 28 px (point) et 24 px (courbe, asymptote) ;
+  - bouger : gestes coopératifs comme une carte dans une page. Dans la
+    question, un doigt sur le vide du repère fait défiler la page
+    (`touch-action: pan-x pan-y`, aide « Deux doigts pour déplacer ou zoomer
+    le repère, ou ⤢ pour l'agrandir »), deux doigts déplacent et zooment ;
+    un doigt sur un point, un rond ou une asymptote les déplace (touchstart
+    non passif qui appelle `preventDefault`) ;
+  - taille : marges `m-6` retirées (`src/app.css`), zoom calculé depuis le
+    bord gauche réel (342 px utiles sur 390), et bouton ⤢ : plein écran
+    (conteneur sous `body`, `position: fixed`, z-index 1000 sous le clavier
+    9999 et les menus 10000), un doigt y déplace la vue. État gardé par
+    `figure.sketchFullscreen` (survit à Annuler, qui recrée le Sketch),
+    retiré si la question quitte la page. Attribut `data-sketch-fullscreen`,
+    événement `sketchfullscreen`, Échap le ferme : le bouton retour de la
+    séance (`retourSi`) envoie Échap tant qu'un menu ou le plein écran est
+    ouvert, avant de proposer de quitter ;
+  - thème sombre : les traits du repère sont noirs. `src/app.css` inverse le
+    svg (`invert(1) hue-rotate(180deg)`, comme MathALÉA pour mathalea2d)
+    dans la question et sous `[data-sketch-fullscreen]` ; « Point : » et
+    « À faire : » prennent la couleur du texte, le plein écran le fond de la
+    page.
+  Les gestes à plusieurs doigts se testent par CDP
+  (`Input.dispatchTouchEvent`), pas par `page.touchscreen`, qui n'a qu'un
+  doigt. Le plein écran est sous `body` : chercher le repère par
+  `#divFigure > svg`, pas sous `.contenu-mathalea`. Moteur d'essai avant la
+  fusion : le clone de MathALÉA avec `node_modules/apigeom` lié au clone
+  d'ApiGeom (`main` de son `package.json` : `src/main.ts`, aucune
+  construction).
 
 - Glisser-déposer dans l'app de bureau (5 novembre 2026, signalé en classe
   sur la 0.5.0) : Tauri 2 capte par défaut le glisser de la fenêtre pour le

@@ -85,6 +85,14 @@ math-field::part(container) {
   margin-left: 0;
   margin-right: 0;
 }
+/* Thème sombre : le repère d'une figure apigeom (traits noirs) inversé comme
+   les figures mathalea2d de MathALÉA, dans la question et en plein écran
+   (esquisse agrandie, sous body). Les étiquettes des axes sont du HTML à la
+   couleur du texte. */
+.dark .contenu-mathalea div[id^='apigeomEx'] #divFigure > svg,
+.dark [data-sketch-fullscreen] #divFigure > svg {
+  filter: invert(1) hue-rotate(180deg);
+}
 /* Texte à copier à la main (lien d'un dossier) : menu Copier de l'appui long sur iOS */
 .texte-selectionnable {
   -webkit-touch-callout: default;

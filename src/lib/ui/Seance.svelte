@@ -326,11 +326,15 @@
       mailEnPreparation = false
     }
   }
+  // Esquisse de courbe (apigeom) : menu ouvert ou plein écran, refermés par
+  // Échap ; le plein écran passe par-dessus la séance
+  const esquisseOuverte = () => document.querySelector('.apigeom-sketch-menu, [data-sketch-fullscreen]') !== null
   // Bouton retour du téléphone : referme ce qui est ouvert, sinon demande quoi faire
   retourSi(
     () => true,
     () => {
-      if (signale) signale = null
+      if (esquisseOuverte()) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      else if (signale) signale = null
       else if (avertissement) avertissement = null
       else demanderSortie()
     },
