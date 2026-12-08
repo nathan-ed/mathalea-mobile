@@ -10,15 +10,9 @@ import 'boxicons/css/boxicons.min.css'
 import 'katex/dist/katex.min.css'
 import seedrandom from 'seedrandom'
 import { mount, unmount } from 'svelte'
-import { get } from 'svelte/store'
 import '../app.css'
 
 import Keyboard from '../components/keyboard/Keyboard.svelte'
-import { alphanumericLayouts } from '../components/keyboard/layouts/alphanumericRows'
-import { keyboardBlocks } from '../components/keyboard/layouts/keysBlocks'
-import { keys } from '../components/keyboard/lib/keycaps'
-import { toucheDepuisCle } from '../components/keyboard/lib/touchesPersonnalisees'
-import { keyboardState } from '../components/keyboard/stores/keyboardStore'
 
 import { composeQuestionContext } from '../lib/components/questionContext'
 import {
@@ -606,36 +600,6 @@ export function monterClavier(cible: HTMLElement): () => void {
   return () => {
     void unmount(clavier)
   }
-}
-
-/**
- * Clavier virtuel tel qu'il est monté pour le champ touché : son champ, s'il
- * est affiché, et ce qu'insère chacune de ses touches (toutes ses pages,
- * touches propres à la question comprises). Sert aux suites de l'app, qui
- * vérifient qu'une réponse se tape avec les touches présentes (Nathan,
- * 8 décembre 2026 : « quand tu fais les tests, tu vérifies que les touches
- * sont toutes là »). Absent des moteurs antérieurs au 8 décembre 2026.
- */
-export function etatClavier(): { champ: string; visible: boolean; touches: string[] } {
-  const etat = get(keyboardState)
-  const insertion = (nom: string) => {
-    const k = (keys as Record<string, { insert?: string; display?: string }>)[nom]
-    return k?.insert ?? k?.display ?? nom
-  }
-  const touches: string[] = []
-  for (const bloc of etat.blocks) {
-    if (bloc === 'alphanumeric') {
-      for (const nom of Object.values(alphanumericLayouts).flat(2)) touches.push(insertion(String(nom)))
-      continue
-    }
-    const caps = keyboardBlocks[bloc]?.keycaps
-    for (const nom of [caps?.inline ?? [], caps?.block ?? []].flat(2)) touches.push(insertion(String(nom)))
-  }
-  for (const cle of (etat.customKeys ?? []).flat()) {
-    const k = toucheDepuisCle(cle)
-    touches.push(k.insert ?? k.display ?? cle)
-  }
-  return { champ: etat.idMathField, visible: etat.isVisible, touches }
 }
 
 /** Paramètre réglable d'un exercice, comme dans le formulaire du site (Settings.svelte) */
