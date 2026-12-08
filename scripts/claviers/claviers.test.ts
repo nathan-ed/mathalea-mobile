@@ -11,6 +11,7 @@ import { basename } from 'node:path'
 import { it, vi } from 'vitest'
 import { keyboardBlocks } from '../src/components/keyboard/layouts/keysBlocks'
 import { buildDataKeyboardFromStyle } from '../src/lib/interactif/claviers/keyboard'
+import { fonctionComparaison } from '../src/lib/interactif/comparisonFunctions'
 import { alphanumericLayouts } from '../src/components/keyboard/layouts/alphanumericRows'
 import { keys } from '../src/components/keyboard/lib/keycaps'
 import { toucheDepuisCle } from '../src/components/keyboard/lib/touchesPersonnalisees'
@@ -166,14 +167,30 @@ it('claviers', { timeout: 7_200_000 }, async () => {
        * (blocs séparés par des espaces) et les touches propres `perso` ?
        * `donnees` : atomes fournis par le champ lui-même (« Ajouter » d'une
        * liste sépare les éléments, « ∅ aucune » donne l'ensemble vide).
+       * `predefinies` : valeurs que les boutons de réponse prédéfinie de la
+       * question écrivent dans le champ (« Pas factorisable »).
        */
-      const controle = (v: unknown, clavier: string | null, perso: string | null, champ: string, donnees: string[] = []) => {
+      const controle = (v: unknown, clavier: string | null, perso: string | null, champ: string, donnees: string[] = [], predefinies: string[] = []) => {
         // Intervalle accepté (estDansIntervalle) : on tape un nombre
         if ((v as { options?: { estDansIntervalle?: boolean } })?.options?.estDansIntervalle) { champs++; return }
         if (String(JSON.stringify(v ?? {})).includes('"estDansIntervalle":true')) { champs++; return }
         const formes = valeurs(v).filter((f) => f !== '')
         if (!formes.length) return
         champs++
+        // Comparaison de l'exercice : une autre écriture ne compte que si
+        // elle l'accepte
+        const accepte = (saisie: string, attendu: string) => {
+          const o = v as { compare?: (s: string, a: string, opt?: unknown) => { isOk?: boolean }; options?: unknown }
+          try { return Boolean((o?.compare ?? fonctionComparaison)(saisie, attendu, o?.options ?? {})?.isOk) } catch { return false }
+        }
+        // Bouton de réponse prédéfinie : il écrit la réponse dans le champ
+        if (predefinies.some((p) => formes.some((f) => p === f || accepte(p, f)))) return
+        // Puissance d'un entier (2^{2}\times5) : la forme développée
+        // 2\times2\times5 se tape sans touche ^
+        for (const f of [...formes]) {
+          const d = f.replace(/(\d+)\^\{?(\d+)\}?/g, (m, b, n) => (Number(n) <= 12 ? Array(Number(n)).fill(b).join('\\times ') : m))
+          if (d !== f && accepte(d, f)) formes.push(d)
+        }
         const dispo = touches(clavier, perso)
         for (const a of donnees) dispo.add(a)
         // Une seule forme acceptée saisissable suffit
@@ -205,9 +222,18 @@ it('claviers', { timeout: 7_200_000 }, async () => {
         if (tag) {
           const clavier = /data-keyboard="([^"]*)"/.exec(tag)?.[1] ?? (tag.startsWith('<mathalea') ? '' : null)
           const perso = /data-keys="([^"]*)"/.exec(tag)?.[1]?.replaceAll('&quot;', '"') ?? null
+          const predefinies: string[] = []
+          const boutons = document.createElement('template')
+          boutons.innerHTML = html
+          boutons.content.querySelectorAll('[action="bouton-reponse-predefinie"]').forEach((b) => {
+            try {
+              const p = JSON.parse(b.getAttribute('payload') ?? '') as { indiceQuestion?: number; valeur?: string }
+              if (p.indiceQuestion === i && typeof p.valeur === 'string') predefinies.push(p.valeur)
+            } catch { /* bouton illisible : ignoré */ }
+          })
           for (const [k, v] of Object.entries(reponsesDe(i))) {
             if (k !== 'reponse' && !/^champ\d+$/.test(k)) continue
-            controle(v, clavier, perso, 'champ')
+            controle(v, clavier, perso, 'champ', [], predefinies)
           }
         }
         // Éléments de la question (multi-champs, tableaux), lus sans être montés
