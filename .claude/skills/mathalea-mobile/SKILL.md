@@ -12,6 +12,13 @@ en développant les versions 0.1.0 et 0.1.1 (octobre 2026).
 
 ## 1. Exigences de Nathan (à respecter sans qu'il le redise)
 
+Gratuit et libre (Nathan, 8 décembre 2026 : « tout gratuit, tout open source,
+c'est la voie qu'il faut suivre »)
+- L'app reste gratuite pour les élèves et les enseignants, sans publicité,
+  sans achat intégré ni abonnement ; code public sous AGPL-3.0, comme
+  MathALÉA. Toute dépendance, service ou outil ajouté doit le permettre
+  (licence libre compatible, pas de service payant imposé aux utilisateurs).
+
 Rédaction
 - Français partout : interface, commentaires, docs, réponses. Aucun tiret
   cadratin (le caractère long), ni dans le chat ni dans les fichiers.
