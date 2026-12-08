@@ -12,6 +12,7 @@
   import QrSession from './QrSession.svelte'
   import { lienSur, ouvrirLien } from '$lib/fichiers'
   import { CONTACT, mailSignalement } from '$lib/signalement'
+  import { referentielPret } from '$lib/references.svelte'
   import ChampTexte from './ChampTexte.svelte'
   import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee, pastilleNeutre } from './classes'
   import EnTete from './EnTete.svelte'
@@ -76,6 +77,17 @@
   let code = $state('')
   // Actions secondaires dans un panneau du bas : l'écran garde un seul bouton
   let feuille: 'actions' | 'suppression' | 'impression' | 'signaler' | null = $state(null)
+  // Le mail porte les références actuelles des exercices : au premier lancement, le référentiel est lu d'abord
+  let mailEnPreparation = $state(false)
+  async function ecrireSignalement() {
+    mailEnPreparation = true
+    try {
+      await referentielPret()
+    } finally {
+      mailEnPreparation = false
+    }
+    void ouvrirLien(mailSignalement(parcours, source, versionMoteur))
+  }
   retourSi(() => session !== 'aucune', () => (session = 'aucune'))
 
   const difficultes = ['Découverte', 'Entraînement', 'Approfondissement']
@@ -522,11 +534,11 @@
     <Feuille onfermer={() => (feuille = null)}>
       <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Signaler un problème</p>
       <p class="text-sm">
-        Un bug, une erreur dans un exercice, un contenu inapproprié&nbsp;? Écris à l’équipe MathALÉA ({CONTACT}) : le mail contient déjà ce parcours, ajoute ce qui ne va pas.
+        Un bug, une erreur dans un exercice, un contenu inapproprié&nbsp;? Le mail à l’équipe MathALÉA ({CONTACT}) contient déjà ce parcours : il reste à dire ce qui ne va pas.
         {#if oncacher}Il peut aussi être caché : il ne s’affichera plus sur l’accueil. Pour ne plus rien recevoir de ce dossier, le retirer dans les Réglages.{/if}
       </p>
-      <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => void ouvrirLien(mailSignalement(parcours, source, versionMoteur))}>
-        <i aria-hidden="true" class="bx bx-envelope text-xl"></i> Écrire le signalement
+      <button type="button" class="{boutonAction} w-full" style="min-height: 44px" disabled={mailEnPreparation} aria-busy={mailEnPreparation} onclick={ecrireSignalement}>
+        <i aria-hidden="true" class="bx {mailEnPreparation ? 'bx-loader-alt bx-spin' : 'bx-envelope'} text-xl"></i> Écrire le signalement
       </button>
       {#if oncacher}
         <button

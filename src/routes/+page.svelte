@@ -13,7 +13,7 @@
   import { acquisDe, ceinturesObtenues, conditionPalier, etatsPaliers, type Objectif } from '$lib/objectifs'
   import { ecrireClasses, fusionnerCatalogues, lienDeClasse, lireClasses, lireExplorer, sourcesExplorer, nomHorodate, memeClasse, separerClasse, synchroniserClasse, type Classe } from '$lib/partage'
   import { arborescence, reperesDu, reperesParDefaut, type Repere } from '$lib/explorer'
-  import { choisirPaysReferences, indexEnTableau, poserIndex, poserReferentiel, sansReferentielFrancais, type IndexEnTableau } from '$lib/references.svelte'
+  import { choisirPaysReferences, indexEnTableau, lireReferentielAvec, poserIndex, poserReferentiel, sansReferentielFrancais, type IndexEnTableau } from '$lib/references.svelte'
   import { version as versionApp } from '../../package.json'
   import {
     bilan,
@@ -283,6 +283,12 @@
       console.warn('Référentiel', e)
     }
   }
+  // Signalement ou impression avant que le référentiel soit lu : le moteur est chargé pour lui
+  lireReferentielAvec(async () => {
+    await demanderMoteur()
+    referentielARecalculer = false
+    await lireReperes()
+  })
   $effect(() => {
     if (vue !== 'accueil' || !moteur || !referentielARecalculer) return
     referentielARecalculer = false

@@ -66,6 +66,18 @@ export function choisirPaysReferences(pays: Pays) {
 /** Le référentiel français manque encore (programme suisse) */
 export const sansReferentielFrancais = () => !etat.index.FR
 
+// Référentiel pas encore lu (premier lancement, ou programme changé, avant le
+// chargement du moteur) : ce qui montre une référence à l'équipe ou sur papier
+// (signalement, impression) l'attend. La lecture est fournie par l'accueil.
+let lecture: (() => Promise<unknown>) | undefined
+export function lireReferentielAvec(f: () => Promise<unknown>) {
+  lecture = f
+}
+/** Référentiel du programme choisi lu (ou sa copie gardée sur l'appareil) */
+export async function referentielPret(): Promise<void> {
+  if (!etat.index[etat.pays]) await lecture?.().catch((e) => console.warn('Référentiel', e))
+}
+
 /** Référence actuelle d'une étape d'un parcours de ce niveau (celle du fichier tant que le référentiel n'est pas lu) */
 export const referenceDe = (e: Pick<Etape, 'uuid' | 'id'>, niveau: string) =>
   etat.index[etat.pays] ? referenceActuelle(e, niveau, etat.index[etat.pays], etat.index.FR) : e.id

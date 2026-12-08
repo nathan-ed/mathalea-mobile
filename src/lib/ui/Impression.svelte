@@ -5,6 +5,7 @@
   import { titreEleve, type Parcours } from '$lib/catalogue'
   import { enregistrerPdf } from '$lib/fichiers'
   import { fichesDe, nomPdf, pdfDuParcours } from '$lib/impression'
+  import { referentielPret } from '$lib/references.svelte'
   import { chargerMoteur } from '$lib/moteur'
   import Feuille from './Feuille.svelte'
   import { boutonAction, desactive } from './classes'
@@ -31,6 +32,8 @@
     message = ''
     try {
       const moteur = await chargerMoteur()
+      // Références actuelles des exercices sur la feuille
+      await referentielPret()
       const pdf = await pdfDuParcours(moteur, parcours, { etapes: choisies, cours: cours && avecCours, corrections, versions })
       const r = await enregistrerPdf(nomPdf(parcours), pdf)
       if (r) onfermer()

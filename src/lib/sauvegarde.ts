@@ -39,8 +39,10 @@ export const CLE_AVANT_RESTAURATION = 'avant-restauration'
  * « ecran » : écran ouvert à la dernière fermeture (reprise au relancement) ;
  * exporté, il rendait la sauvegarde « endommagée » (clé inconnue), ici comme
  * dans les versions d'avant 0.4.11.
+ * « referentiel » : copie des repères et références tirés du moteur de cet
+ * appareil (accueil, lireReperes), recalculée quand elle manque.
  */
-export const CLES_DE_L_APPAREIL = ['cle-ia', 'ecran']
+export const CLES_DE_L_APPAREIL = ['cle-ia', 'ecran', 'referentiel']
 
 export async function exporterSauvegarde(st: Stockage): Promise<string> {
   const donnees: Record<string, unknown> = {}

@@ -14,6 +14,7 @@
   import { ouvrirLien } from '$lib/fichiers'
   import { dansTauri } from '$lib/stockage'
   import { TYPES_SIGNALEMENT, mailSignalementExercice, plateforme, type QuestionSignalee, type TypeSignalement } from '$lib/signalement'
+  import { referentielPret } from '$lib/references.svelte'
   import { version } from '../../../package.json'
 
   let {
@@ -297,11 +298,19 @@
     })
   }
 
-  function ecrireSignalement(type: TypeSignalement) {
+  let mailEnPreparation = $state(false)
+  async function ecrireSignalement(type: TypeSignalement) {
     if (!signale) return
     const { etape, question } = signale
     signale = null
     garderBrouillons()
+    // Référence actuelle de l'exercice : séance ouverte avant la lecture du référentiel
+    mailEnPreparation = true
+    try {
+      await referentielPret()
+    } finally {
+      mailEnPreparation = false
+    }
     void ouvrirLien(
       mailSignalementExercice({
         parcours,
@@ -735,6 +744,7 @@
   {/if}
 
   <div bind:this={hoteClavier}></div>
+  {#if mailEnPreparation}<p class="sr-only" role="status" aria-busy="true">Préparation du mail…</p>{/if}
   {#if signale}
     <Feuille onfermer={() => (signale = null)}>
       <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Signaler un problème</p>
@@ -742,7 +752,7 @@
       <ul class={listeGroupee}>
         {#each TYPES_SIGNALEMENT as t (t.type)}
           <li>
-            <button type="button" class={elementListe} onclick={() => ecrireSignalement(t.type)}>
+            <button type="button" class={elementListe} onclick={() => void ecrireSignalement(t.type)}>
               <span class="flex flex-row items-center gap-3 text-coopmaths-corpus dark:text-coopmathsdark-corpus">
                 <i aria-hidden="true" class="bx {t.icone} text-2xl text-coopmaths-action dark:text-coopmathsdark-action"></i>
                 {t.libelle}
