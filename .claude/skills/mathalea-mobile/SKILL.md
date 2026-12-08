@@ -902,6 +902,19 @@ Environnement (machine de Nathan)
   ne pousse pas un commit qui touche `.github/workflows` : miroir à mettre à
   jour depuis un ordinateur dans ce cas. Un artefact par nom dans un run :
   `ios.yml` nomme le sien `moteur-ios`.
+- Reposer la même demande après un échec (8 décembre 2026) : `demande.yml`
+  ne part que si `publication/demande.json` change dans la poussée. Deux
+  poussées séparées : retrait du fichier (son run « demande » échoue, voulu,
+  et la publication qu'il déclenche est sautée ; le dire à Nathan, GitHub lui
+  signale l'échec), puis remise du même contenu. Attendre la fin du run sauté
+  avant la remise : un run en attente annule le précédent (concurrence
+  `publication`, promotion 0.8.7 perdue ainsi le 8 décembre). Après une
+  publication, `main` reçoit un commit : la demande suivante part d'une
+  branche à jour de `main` (« Prolonge main de la forge »).
+- Artefacts de la CI depuis une session cloud : servis par
+  `productionresultssa<N>.blob.core.windows.net`, `N` change d'un run à
+  l'autre (1, 4, 6, 7, 11 vus) et le réseau n'accepte pas de joker. D'où le
+  détail des échecs écrit dans la sortie de `verifier-release.sh`.
 - **Jamais `git push --tags`** : des tags locaux anciens (`v0.1.0`, `v0.1.1`,
   `moteur`) partent avec. Un tag `v*` absent de GitHub relance une release
   (à annuler : `gh run cancel <id>`) ; le tag `moteur` sur la forge lance un
@@ -1065,6 +1078,21 @@ Environnement (machine de Nathan)
   `FORMATS=1 FORMAT=dnd node e2e/parcours-az.mjs e2e/formats-reponse.json`,
   `CORRECTION=parcours` pour la correction à la fin), plusieurs fois, puis
   les groupes `az` ensemble.
+- Ordre et arrêt (Nathan, 8 décembre 2026 : « commence par le test qui échoue
+  le plus souvent ») : `verifier-release.sh` construit l'app puis lance
+  d'abord les suites longues en parallèle (`az-1` à `az-3`, `formats`,
+  `formats-fin`), ensuite check, test, cargo, claviers et le reste. Au
+  premier échec, tout s'arrête et la fin du journal de la suite (lignes ✘ et
+  les trois suivantes) s'affiche dans la sortie : lisible dans le journal du
+  job de la CI sans télécharger l'artefact. `TOUT=1` joue tout malgré les
+  échecs. En CI : verdict des parcours vers 25 min, fin vers 55 min.
+- Rouge en CI, vert en local : la machine de la CI est plus lente, un geste
+  de la suite arrive trop tôt ou tombe à côté. Récupérer le détail (journal du
+  job, artefact `verification`), rejouer le parcours seul puis trois copies en
+  parallèle (charge), tracer dans une copie jetable de la suite
+  (`e2e/zz-*.mjs`, supprimée après) ce qui change à chaque geste. Rouge en
+  local aussi, une fois sur deux ou trois : tirage, jamais « instable »
+  (voir 9QCM-22 et 4mExpLog-8 dans les pièges).
 - `relier-etiquettes` (3 décembre 2026) : `parcours-az.mjs` relie au doigt (étiquette de
   gauche puis de droite, chaque trait vérifié par `liensEleve`, refait au plus deux fois),
   jamais en écrivant la réponse. Deux exercices dans les formats : bd726 (texte) et 3mA2-22
@@ -1082,9 +1110,16 @@ Environnement (machine de Nathan)
   insertions des touches en ligne (mode téléphone) des blocs `data-keyboard`,
   des `data-keys` et du clavier alphanumérique. Écartés : intervalles
   (`estDansIntervalle`), point décimal, fraction décimale finie, `2e4`
-  (écriture scientifique), casse (`texteSansCasse`), parenthèses. Hors
-  contrôle : QCM, listes, tableaux, champs texte, et champs créés après un
-  clic (justification de `MathaleaBranchingQcm` après Vrai/Faux : clavier vide
+  (écriture scientifique), casse (`texteSansCasse`), parenthèses ; réponse
+  qu'écrit un bouton de réponse prédéfinie de la question (« Pas
+  factorisable », 1AL22-2) ; puissance d'entier tapée développée
+  (2\times2\times5 pour 2^{2}\times5) si la comparaison de l'exercice
+  (`compare`, sinon `fonctionComparaison`) l'accepte (9NO1B-3, 9NO1B-11).
+  Depuis le 8 décembre 2026, aussi les multi-champs, listes « Ajouter » et
+  cases des tableaux de signes et de variations ; `connus.json` vide (plus
+  aucun faux positif : on corrige le contrôle ou l'exercice, jamais une
+  entrée de plus sans raison). Hors contrôle : QCM, champs texte, et champs
+  créés après un clic (justification de `MathaleaBranchingQcm` après Vrai/Faux : clavier vide
   dans 4L23 non vu, corrigé par MathALÉA !10204). Un défaut connu va dans
   `connus.json` avec sa raison ; l'en retirer quand le moteur monte à un
   commit qui le corrige (le script le signale).
@@ -1222,6 +1257,20 @@ Pièges :
   masqué quand la question n'a qu'un champ.
 
 ## 9. Pièges rencontrés
+
+- Droite graduée apigeom (9QCM-22, CI du 8 décembre 2026) : le toucher de
+  `parcours-az` arrivait avant que la figure ait activé son outil « point » ;
+  rien n'était posé et la bonne réponse partait vide. Après le toucher, la
+  suite vérifie qu'un point est apparu (éléments du `svg`), sinon elle
+  retouche (trois touchers au plus, ligne « aucun point posé » au journal).
+- Tableau de signes à facteurs libres (4mExpLog-8, 3mA3-2, depuis 01c4e073) :
+  l'étiquette de chaque facteur est modifiable, sa barre a un bouton
+  « effacer » qui la vide. Les touchers à l'aveugle de `parcours-az` (pour
+  les éléments inconnus) ouvraient l'étiquette de la ligne 1 puis tombaient
+  sur « effacer » : ligne illisible, 13 points sur 15. Aucun toucher à
+  l'aveugle sur `tableau-signes-variations` : la réponse est écrite, puis
+  ses cases retapées au clavier (`CLAVIER=mathalea`). Pas un défaut du
+  moteur : un élève qui efface son étiquette le fait exprès.
 
 - Glisser-déposer dans l'app de bureau (5 novembre 2026, signalé en classe
   sur la 0.5.0) : Tauri 2 capte par défaut le glisser de la fenêtre pour le
