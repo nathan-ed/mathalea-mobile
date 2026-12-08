@@ -1197,7 +1197,7 @@ async function jouerSeance(e, p, nomCeinture) {
         return []
       }
     })
-    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${points.length ? `points ${points.join(', ')}` : JSON.stringify(essai.reponses).slice(0, 300)}`)
+    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${points.length ? `points ${points.join(', ')}` : JSON.stringify(essai.reponses).slice(0, process.env.DETAIL_BILAN ? undefined : 300)}`)
   }
   await pause(page, 1200)
   return problemes
