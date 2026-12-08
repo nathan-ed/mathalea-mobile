@@ -381,9 +381,36 @@ function ajusterApigeom(element: HTMLElement, largeur: number) {
   }
 }
 
+// Esquisses (apigeom) dont la copie enregistrée va être rechargée, par id de
+// figure. Une esquisse rechargée garde ses points et asymptotes venus des
+// réponses a), b), c) tels qu'enregistrés : sans cela, elle réapplique les
+// derniers éléments reportés par relieEsquisse, qui peuvent venir des champs
+// encore vides de la question remontée (un « change » de l'essai arrivé
+// pendant la relecture). Ses points disparaissaient, l'esquisse juste était
+// notée 0 sur 3 à la fin de l'essai (4mExpLog-8, décembre 2026). Les
+// réponses a), b), c) restaurées les reportent ensuite comme d'habitude.
+const esquissesRestaurees = new Set<string>()
+const loadJson = Figure.prototype.loadJson
+Figure.prototype.loadJson = function (
+  this: Figure,
+  ...args: Parameters<Figure['loadJson']>
+) {
+  if (esquissesRestaurees.delete(this.id)) this.sketchImports = undefined
+  return loadJson.apply(this, args)
+}
+
 /** Réinjecte des réponses enregistrées dans les champs affichés */
 export async function ecrireReponses(reponses: Record<string, string>) {
-  await Promise.all(mathaleaWriteStudentPreviousAnswers(reponses))
+  // Même repérage des figures que mathaleaWriteStudentPreviousAnswers
+  const figures = Object.keys(reponses).filter(
+    (cle) => cle.includes('apigeom') || reponses[cle].includes('apiGeomVersion'),
+  )
+  for (const cle of figures) esquissesRestaurees.add(cle)
+  try {
+    await Promise.all(mathaleaWriteStudentPreviousAnswers(reponses))
+  } finally {
+    for (const cle of figures) esquissesRestaurees.delete(cle)
+  }
 }
 
 // Figures apigeom affichées, par élément qui les contient (apigeomEx<n>F<k>).
