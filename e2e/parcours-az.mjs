@@ -12,11 +12,18 @@
 //   CEINTURES=<n> : seulement les n premières ceintures (suivi avec des ceintures à obtenir)
 //   FORMATS=1 node e2e/parcours-az.mjs e2e/formats-reponse.json : un exercice
 //   par format de réponse de MathALÉA (docs/types-de-reponse.md)
-import { readFileSync } from 'node:fs'
+//   CLAVIER=mathalea : chaque réponse mathématique tapée touche par touche au
+//   clavier virtuel de MathALÉA (e2e/clavier-mathalea.mjs), jamais au clavier
+//   physique ni écrite dans le champ ; un champ qu'aucune suite de touches ne
+//   sait écrire est un défaut du clavier
+import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { champsCoupes } from './champs-visibles.mjs'
 import { incoherencesVert } from './couleurs-verdict.mjs'
 import { jusqua, pagePrete, pointStable, SANS_BRIDAGE } from './attente.mjs'
+import { decouperListe, defautsClavier, taperAuClavier, taperDansTrouClavier, taperTableau } from './clavier-mathalea.mjs'
+
+const CLAVIER = process.env.CLAVIER === 'mathalea'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const CAPTURES = process.env.CAPTURES
@@ -40,7 +47,10 @@ async function eleve(nom, classe, parcours) {
   const ctx = await nav.newContext(options)
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   // Essai d'un moteur construit ailleurs (MOTEUR=<dossier>), sans toucher à static/moteur
-  if (process.env.MOTEUR) await ctx.route('**/moteur/**', (r) => r.fulfill({ path: `${process.env.MOTEUR}/${new URL(r.request().url()).pathname.replace(/^\/moteur\//, '')}` }))
+  if (process.env.MOTEUR) await ctx.route('**/moteur/**', (r) => {
+    const chemin = `${process.env.MOTEUR}/${new URL(r.request().url()).pathname.replace(/^\/moteur\//, '')}`
+    return existsSync(chemin) ? r.fulfill({ path: chemin }) : r.fulfill({ status: 404 })
+  })
   const donnees = { profil: 'eleve', pays: 'CH', classes: [{ lien: 'http://127.0.0.1:9/az/', nom: classe, disponibles: [classe], parcours }] }
   await ctx.addInitScript((d) => {
     if (sessionStorage.getItem('pret')) return
@@ -240,9 +250,19 @@ async function remplirChamp(e, champ, latex) {
   }
   // Nombre suivi d'une unité (« 24cm », « 12cm^2 ») : chiffres au clavier, unité par sa touche du clavier de MathALÉA
   const unite = /^(-?[\d,.]+)\s*(?:\\,)?\s*(?:\\(?:text|mathrm|operatorname)\{)?([a-zA-Zµμ]+)\}?(\^\{?([23])\}?)?$/.exec(latex)
+  if (CLAVIER && !unite) {
+    await focaliser(e, champ)
+    if (await taperAuClavier(e, champ, latex, { toucher, quoi: e.quoi })) return
+    // Défaut noté : la réponse est posée pour que le parcours continue
+    return champ.evaluate((el, v) => {
+      el.setValue(v)
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+    }, latex)
+  }
   if (unite) {
     await focaliser(e, champ)
-    await e.page.keyboard.type(unite[1].replace('.', ','))
+    if (CLAVIER) await taperAuClavier(e, champ, unite[1].replace('.', ','), { toucher, quoi: e.quoi })
+    else await e.page.keyboard.type(unite[1].replace('.', ','))
     // Texte d'une touche du clavier de MathALÉA : « cm », « cm² », ou « cm⁡3cm3 » pour cm³ (rendu MathLive doublé)
     const touche = unite[2] + (unite[4] ?? '')
     const chercher = () =>
@@ -394,6 +414,23 @@ async function repondre(e, n, k, a) {
         const qcm = hote.locator(`[data-type="qcm"][data-name="${nom}"] input[value="${texteDe(rep).replace(/["\\]/g, '\\$&')}"]`)
         if (await qcm.count()) {
           await toucher(e, qcm.first())
+          continue
+        }
+        // Liste à « Ajouter » : chaque élément tapé dans le champ de saisie, puis « Ajouter »
+        const pastilles = hote.locator(`.liste-pastilles[data-liste="${nom}"]`)
+        if (CLAVIER && !process.env.SANS_LISTE && (await pastilles.count())) {
+          const elements = decouperListe(reponseDe(rep))
+          if (!elements.length || elements.every((x) => /^\\(emptyset|varnothing)$|^\\\{\s*\\\}$|^\{\s*\}$/.test(x.replace(/\\left|\\right/g, '')))) {
+            await toucher(e, pastilles.locator('button', { hasText: /aucun|∅/ }).first())
+            continue
+          }
+          for (const x of elements) {
+            const saisie = pastilles.locator('math-field.saisie')
+            await focaliser(e, saisie)
+            await taperAuClavier(e, saisie, x, { toucher, quoi: `${e.quoi} liste ${nom}` })
+            await toucher(e, pastilles.locator('button', { hasText: /^\s*Ajouter\s*$/ }).first())
+            await pause(page, 200)
+          }
           continue
         }
         await remplirChamp(e, hote.locator(`math-field[data-name="${nom}"]`), reponseDe(rep))
@@ -668,6 +705,7 @@ async function repondre(e, n, k, a) {
       }
       for (const [nom, rep] of Object.entries(v)) {
         if (!/^champ\d+$/.test(nom)) continue
+        if (CLAVIER && (await taperDansTrouClavier(e, champ, nom, texteDe(rep), { toucher, quoi: `${e.quoi} ${nom}` }))) continue
         await champ.evaluate((el, [p, val]) => el.setPromptValue(p, val, { mode: 'math' }), [nom, texteDe(rep)])
       }
       await champ.evaluate((el) => el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true })))
@@ -697,7 +735,7 @@ async function repondre(e, n, k, a) {
         // 845fa reprend dans la question 2 les id de la question 1 (défaut de MathALÉA) : le champ affiché
         let champ = main.locator(`#MetaInteractif2d${q}${nom}`)
         if (!(await champ.count())) champ = main.locator(`math-field[id^="MetaInteractif2dEx${n}Q"][id$="${nom}"]`).last()
-        await champ.evaluate((el, val) => el.setPromptValue('champ1', val, { mode: 'math' }), texteDe(rep))
+        if (!(CLAVIER && (await taperDansTrouClavier(e, champ, 'champ1', texteDe(rep), { toucher, quoi: e.quoi })))) await champ.evaluate((el, val) => el.setPromptValue('champ1', val, { mode: 'math' }), texteDe(rep))
         await champ.evaluate((el) => el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true })))
       }
       return
@@ -1000,6 +1038,8 @@ async function repondre(e, n, k, a) {
       }, attendu).catch(() => false)
       e.restaurees = (e.restaurees ?? 0) + 1
       if (!ecrit) throw new Error(`touché seulement : ${a.format}`)
+      // Cases de valeur retapées au clavier de MathALÉA
+      if (CLAVIER && !process.env.SANS_TABLEAU && a.format === 'tableau-signes-variations') await taperTableau(e, main.locator(`#${a.format}${q}`), { toucher, quoi: e.quoi, attendu: JSON.parse(attendu) })
     }
   }
 }
@@ -1041,6 +1081,7 @@ async function jouerSeance(e, p, nomCeinture) {
         if (a.format === 'apigeom-figure') continue
         bilanFormats[a.format] = (bilanFormats[a.format] ?? 0) + 1
         etiquette += `${s0.contenu.etapes[n].id} Q${k} ${a.format} `
+        e.quoi = `${p.id} ${s0.contenu.etapes[n].id} Q${k} ${a.format}`
         try {
           await repondre(e, n, k, a)
         } catch (err) {
@@ -1273,6 +1314,14 @@ for (const f of fichiers) {
         const pourcent = /(\d+)\s*%/.exec(texteBilan)?.[1]
         ok(problemes.length === 0, `${p.id} ${nom} : toutes les bonnes réponses acceptées (${pourcent ?? '?'} %)`, '\n    ' + problemes.join('\n    '))
         if (k === 0) await capture(page, `az-${p.id}-bilan`)
+        // Détail du bilan d'une ceinture manquée : chaque exercice déplié
+        if (problemes.length && CAPTURES && process.env.DETAIL_BILAN) {
+          const exos = page.getByRole('button', { name: /^Exercice \d+/ })
+          for (let j = 0; j < (await exos.count()); j++) await toucher(e, exos.nth(j)).catch(() => {})
+          await pause(page, 500)
+          await page.screenshot({ path: `${CAPTURES}/az-${p.id}-${k + 1}-detail.png`, fullPage: true })
+          await import('node:fs').then((fs) => page.locator('main').innerText().then((t) => fs.writeFileSync(`${CAPTURES}/az-${p.id}-${k + 1}-detail.txt`, t)))
+        }
         if (k + 1 < paliers.length) {
           const continuer = page.getByRole('button', { name: /^Continuer : / })
           if (!ok(await continuer.count(), `${p.id} ${nom} : la ceinture suivante s'ouvre`, texteBilan.slice(0, 300))) break
@@ -1308,6 +1357,10 @@ for (const f of fichiers) {
 }
 
 console.log('\nFormats rencontrés :', JSON.stringify(bilanFormats))
+if (CLAVIER) {
+  for (const d of defautsClavier) console.log(`✘ clavier : ${d.quoi} : « ${d.attendu} » : ${d.raison}${d.touches ? ` (touches : ${d.touches.join('  ')})` : ''}`)
+  ok(defautsClavier.length === 0, `toutes les réponses se tapent au clavier de MathALÉA (${defautsClavier.length} défaut(s))`)
+}
 ok(erreurs.length === 0, 'aucune erreur JavaScript', erreurs.slice(0, 10).join('\n'))
 await nav.close()
 console.log(echecs ? `${echecs} ÉCHEC(S)` : 'TOUT VERT')
