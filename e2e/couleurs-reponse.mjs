@@ -6,7 +6,7 @@
 //   CAPTURES=<dossier> node e2e/couleurs-reponse.mjs
 import { chromium } from 'playwright'
 import { incoherencesVert } from './couleurs-verdict.mjs'
-import { pagePrete, SANS_BRIDAGE, taperDans } from './attente.mjs'
+import { pagePrete, SANS_BRIDAGE, taperDansTrou } from './attente.mjs'
 
 const base = 'http://localhost:1420/'
 const captures = process.env.CAPTURES ?? '.'
@@ -58,8 +58,7 @@ for (const theme of ['clair', 'sombre']) {
   ]) {
     await page.getByRole('tablist', { name: 'Questions' }).getByRole('tab').nth(i).click()
     await pagePrete(page)
-    await taperDans(page, page.locator('main math-field[id^="MetaInteractif2dEx"]').first(), saisie)
-    await pagePrete(page)
+    await taperDansTrou(page, page.locator('main math-field[id^="MetaInteractif2dEx"]').first(), saisie)
     await page.locator('footer').getByRole('button', { name: 'Vérifier', exact: true }).click()
     await pagePrete(page)
     const couleur = await page.locator('main .correction-juste .mathbf, main .contenu-mathalea .mathbf').last().evaluate((c) => getComputedStyle(c).color)

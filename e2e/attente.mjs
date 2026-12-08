@@ -71,6 +71,22 @@ export async function taperDans(page, champ, texte, toucher = (c) => c.click()) 
 }
 
 /**
+ * Champ à trou (MetaInteractif2d, « … cm ») : taper comme un élève, puis
+ * vérifier que le trou a reçu la saisie, au plus trois fois. Juste après le
+ * toucher, MathLive n'a pas toujours placé le curseur dans le trou : la
+ * frappe se perdait et « Vérifier » restait grisé (vérification de la 0.8.7
+ * sur GitHub, 8 décembre 2026 ; papier.mjs faisait déjà de même).
+ */
+export async function taperDansTrou(page, champ, texte, trou = 'champ1') {
+  for (let essai = 0; essai < 3; essai++) {
+    await taperDans(page, champ, texte)
+    await pagePrete(page)
+    if (await champ.evaluate((el, t) => (el.getPromptValue?.(t) ?? '') !== '', trou)) return
+  }
+  throw new Error(`trou ${trou} encore vide après trois saisies`)
+}
+
+/**
  * Élément immobile et découvert : même position sur deux lectures espacées de
  * 150 ms (la barre du bas suit le clavier, mesuré par l'app toutes les 120 ms)
  * et c'est bien lui qui reçoit le toucher en son centre (lu dans son shadow DOM

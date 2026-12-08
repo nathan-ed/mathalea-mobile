@@ -7,7 +7,7 @@
 //   CAPTURES=<dossier> node e2e/test-niveau.mjs
 import { chromium } from 'playwright'
 import { champsCoupes } from './champs-visibles.mjs'
-import { pagePrete, pointStable, SANS_BRIDAGE, taperDans } from './attente.mjs'
+import { pagePrete, pointStable, SANS_BRIDAGE, taperDansTrou } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const captures = process.env.CAPTURES ?? '.'
@@ -189,7 +189,7 @@ for (const theme of ['clair', 'sombre']) {
     return ex.interne.autoCorrection[0].valeur.field0.value
   })
   const champ = page.locator('main math-field[id^="MetaInteractif2dEx"]').first()
-  await taperDans(page, champ, String(attendue))
+  await taperDansTrou(page, champ, String(attendue))
   await pagePrete(page) // brouillon (350 ms)
   await page.getByRole('tablist', { name: 'Questions' }).getByRole('tab').last().click()
   await page.getByRole('button', { name: 'Terminer l’essai' }).click()
