@@ -1,5 +1,9 @@
 {
   "_lisezmoi": "Défauts de clavier déjà connus (exercice : uuid ou source CAN). Non bloquants pour la release ; retirer l'entrée quand le moteur est monté à un commit qui les corrige. « faux positif » : réponse saisissable autrement (vérifié dans le code de l'exercice).",
   "7f50c": { "touches": ["^"], "raison": "faux positif : 2×2×5×11 accepté (isPrimeFactorization), 9NO1B-3" },
-  "1eaf7": { "touches": ["^"], "raison": "faux positif probable : décomposition tapée avec ×, 9NO1B-11" }
+  "1eaf7": { "touches": ["^"], "raison": "faux positif probable : décomposition tapée avec ×, 9NO1B-11" },
+  "75a84": { "touches": [";"], "raison": "à vérifier : 4L13-2 (10FA5D-1, ch-11e-ls), réponse 24;51 au clavier de base sans point-virgule ; vu le 8 décembre 2026 par le contrôle étendu aux multi-champs" },
+  "156fa": { "touches": ["\\frac"], "raison": "faux positif probable : 3F21-3 (11FA1B-7), réponse attendue écrite \\frac{5}{1}x+-1, 5x-1 se tape ; vu le 8 décembre 2026" },
+  "5622b": { "touches": ["+", "x"], "raison": "à vérifier : 3F14-1 (11FA1C-1), expression 21+4,70x dans un champ au clavier de chiffres seuls ; vu le 8 décembre 2026" },
+  "b429f": { "touches": ["-"], "raison": "défaut : 4F12 (10FA1B-18), température négative (-2°C) au clavier chiffres et °C, sans signe moins ; vu le 8 décembre 2026" }
 }

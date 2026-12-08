@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { it, vi } from 'vitest'
 import { keyboardBlocks } from '../src/components/keyboard/layouts/keysBlocks'
+import { buildDataKeyboardFromStyle } from '../src/lib/interactif/claviers/keyboard'
 import { alphanumericLayouts } from '../src/components/keyboard/layouts/alphanumericRows'
 import { keys } from '../src/components/keyboard/lib/keycaps'
 import { toucheDepuisCle } from '../src/components/keyboard/lib/touchesPersonnalisees'
@@ -61,6 +62,8 @@ function touches(clavier: string | null, perso: string | null) {
   }
   // Une barre de fraction se tape avec la touche fraction
   if (dispo.has('\\frac')) dispo.add('/')
+  // « \ » (privé de) : les corrections acceptent \backslash comme \setminus
+  if (dispo.has('\\backslash')) dispo.add('\\setminus')
   return dispo
 }
 
@@ -158,34 +161,103 @@ it('claviers', { timeout: 7_200_000 }, async () => {
         erreurs.push({ ou: e.ous[0], erreur: String((err as Error).message).slice(0, 120) })
         break
       }
+      /**
+       * Une réponse attendue `v` se tape-t-elle avec le clavier `clavier`
+       * (blocs séparés par des espaces) et les touches propres `perso` ?
+       * `donnees` : atomes fournis par le champ lui-même (« Ajouter » d'une
+       * liste sépare les éléments, « ∅ aucune » donne l'ensemble vide).
+       */
+      const controle = (v: unknown, clavier: string | null, perso: string | null, champ: string, donnees: string[] = []) => {
+        // Intervalle accepté (estDansIntervalle) : on tape un nombre
+        if ((v as { options?: { estDansIntervalle?: boolean } })?.options?.estDansIntervalle) { champs++; return }
+        if (String(JSON.stringify(v ?? {})).includes('"estDansIntervalle":true')) { champs++; return }
+        const formes = valeurs(v).filter((f) => f !== '')
+        if (!formes.length) return
+        champs++
+        const dispo = touches(clavier, perso)
+        for (const a of donnees) dispo.add(a)
+        // Une seule forme acceptée saisissable suffit
+        if (formes.some((f) => decimalFini(f) && dispo.has(','))) return
+        const sansCasse = JSON.stringify((v as { options?: unknown })?.options ?? {}).includes('SansCasse":true')
+        const tapable = (a: string) => dispo.has(a) || (sansCasse && (dispo.has(a.toLowerCase()) || dispo.has(a.toUpperCase())))
+        const manques = formes.map((f) => atomes(f).filter((a) => !NEUTRES.has(a) && !tapable(a)))
+        const pire = manques.reduce((p, c) => (c.length < p.length ? c : p))
+        for (const a of pire) if (!manque.has(a)) manque.set(a, `${formes[0]} (${champ}, clavier « ${clavier ?? 'par défaut'} »${perso ? ` et touches ${perso}` : ''})`)
+      }
+      // Réponses attendues de l'élément d'index i : directes, ou rangées dans
+      // les `elements` d'un couteau suisse (index des parties décalés)
+      const valeurDe = (ac: any): Record<string, unknown> => ac?.reponse?.valeur ?? ac?.valeur ?? {}
+      const reponsesDe = (i: number): Record<string, unknown> => {
+        const direct = ex.autoCorrection?.[i]
+        if (direct != null && !Array.isArray(direct.elements)) return valeurDe(direct)
+        for (const ac of ex.autoCorrection ?? []) {
+          const el = (ac?.elements ?? []).find((x: { questionIndex?: number }) => x?.questionIndex === i)
+          if (el != null) return valeurDe(el.autoCorrection)
+        }
+        return {}
+      }
       ;(ex.listeQuestions ?? []).forEach((html: string, i: number) => {
-        // Champ de la question : son id est champTexteEx0Q<i> (sinon : liste,
-        // tableau, texte, QCM… hors contrôle)
+        // Champ simple de la question : son id est champTexteEx0Q<i>
         const id = `champTexteEx0Q${i}`
         const tag = (html.match(/<(math-field|mathalea-mathfield)[^>]*>/g) ?? []).find((t) =>
           new RegExp(`(mathfield-id|id)="${id}"`).test(t),
         )
-        if (!tag) return
-        const clavier = /data-keyboard="([^"]*)"/.exec(tag)?.[1] ?? (tag.startsWith('<mathalea') ? '' : null)
-        const perso = /data-keys="([^"]*)"/.exec(tag)?.[1]?.replaceAll('&quot;', '"') ?? null
-        const dispo = touches(clavier, perso)
-        const ac = ex.autoCorrection?.[i]?.reponse?.valeur ?? ex.autoCorrection?.[i]?.valeur ?? {}
-        for (const [k, v] of Object.entries(ac)) {
-          if (k !== 'reponse' && !/^champ\d+$/.test(k)) continue
-          // Intervalle accepté (estDansIntervalle) : on tape un nombre
-          if ((v as { options?: { estDansIntervalle?: boolean } })?.options?.estDansIntervalle) { champs++; continue }
-          if (String(JSON.stringify(v ?? {})).includes('"estDansIntervalle":true')) { champs++; continue }
-          const formes = valeurs(v)
-          if (!formes.length) continue
-          champs++
-          // Une seule forme acceptée saisissable suffit
-          if (formes.some((f) => decimalFini(f) && dispo.has(','))) continue
-          const sansCasse = JSON.stringify((v as { options?: unknown })?.options ?? {}).includes('SansCasse":true')
-          const tapable = (a: string) => dispo.has(a) || (sansCasse && (dispo.has(a.toLowerCase()) || dispo.has(a.toUpperCase())))
-          const manques = formes.map((f) => atomes(f).filter((a) => !NEUTRES.has(a) && !tapable(a)))
-          const pire = manques.reduce((p, c) => (c.length < p.length ? c : p))
-          for (const a of pire) if (!manque.has(a)) manque.set(a, `${formes[0]} (clavier « ${clavier ?? 'par défaut'} »)`)
+        if (tag) {
+          const clavier = /data-keyboard="([^"]*)"/.exec(tag)?.[1] ?? (tag.startsWith('<mathalea') ? '' : null)
+          const perso = /data-keys="([^"]*)"/.exec(tag)?.[1]?.replaceAll('&quot;', '"') ?? null
+          for (const [k, v] of Object.entries(reponsesDe(i))) {
+            if (k !== 'reponse' && !/^champ\d+$/.test(k)) continue
+            controle(v, clavier, perso, 'champ')
+          }
         }
+        // Éléments de la question (multi-champs, tableaux), lus sans être montés
+        const modele = document.createElement('template')
+        modele.innerHTML = html
+        // Multi-champs (sous-questions, couteau suisse) : un clavier par champ,
+        // listes à « Ajouter » comprises
+        modele.content.querySelectorAll('multi-mathfield').forEach((mm) => {
+          const q = Number(/Q(\d+)$/.exec(mm.id)?.[1] ?? i)
+          let options: Record<string, { keyboard?: string; dataKeys?: unknown; choices?: unknown[]; qcm?: unknown[]; liste?: { aucune?: string } }> = {}
+          try { options = JSON.parse(decodeURIComponent(mm.getAttribute('data-options') ?? '%7B%7D')) } catch { return }
+          const reps = reponsesDe(q)
+          for (const [nom, o] of Object.entries(options)) {
+            if ((o.choices?.length ?? 0) > 0 || (o.qcm?.length ?? 0) > 0) continue
+            const clavier = buildDataKeyboardFromStyle(o.keyboard ?? '').join(' ')
+            const perso = o.dataKeys != null && (o.dataKeys as unknown[]).length > 0 ? JSON.stringify(o.dataKeys) : null
+            const donnees = o.liste ? [';', ...(o.liste.aucune !== undefined ? ['\\emptyset'] : [])] : []
+            controle(reps[nom], clavier, perso, o.liste ? `liste ${nom}` : `champ ${nom}`, donnees)
+          }
+        })
+        // Tableaux de signes et de variations : cases de valeur (antécédents,
+        // valeurs, limites, extremums), avec le clavier de la case, sinon
+        // celui du tableau, sinon le clavier de base
+        modele.content.querySelectorAll('tableau-signes-variations').forEach((t) => {
+          const q = Number(/Q(\d+)$/.exec(t.id)?.[1] ?? i)
+          type Case = { clavier?: string }
+          let config: { clavier?: string; colonnesEditables?: boolean; colonnes: Case[]; lignes: { type: string; valeurs?: Case[] }[] }
+          try { config = JSON.parse(t.getAttribute('config') ?? '') } catch { return }
+          let attendu: Record<string, string> = {}
+          const brut = (reponsesDe(q).reponse as { value?: unknown } | undefined)?.value
+          try { attendu = typeof brut === 'string' ? JSON.parse(brut) : {} } catch { return }
+          const n = Number(attendu.nbColonnes ?? config.colonnes.length)
+          // Clavier de la case j sur n : même position sans colonnes ajoutées,
+          // sinon seules la première et la dernière case existaient au départ
+          const clavierDe = (cases: Case[] | undefined, j: number) => {
+            const depart = cases == null ? undefined : !config.colonnesEditables ? cases[j] : j === 0 ? cases[0] : j === n - 1 ? cases[cases.length - 1] : undefined
+            return buildDataKeyboardFromStyle(depart?.clavier ?? config.clavier ?? '').join(' ')
+          }
+          for (const [cle, v] of Object.entries(attendu)) {
+            const m = /^L(\d+)C(\d+)(R?)$/.exec(cle)
+            if (!m || v === '') continue
+            const [l, j] = [Number(m[1]), Number(m[2])]
+            if (l === 0) { controle(v, clavierDe(config.colonnes, j), null, `tableau, valeur de x ${j + 1}`); continue }
+            const ligne = config.lignes[l - 1]
+            if (ligne == null || ligne.type === 'signe') continue
+            // Ligne de variations : les cases après les n valeurs sont les flèches
+            if (ligne.type === 'variation' && j >= n) continue
+            controle(v, clavierDe(ligne.valeurs, j), null, `tableau, ligne ${l + 1}, case ${j + 1}`)
+          }
+        })
       })
     }
     if (manque.size) problemes.push({ exercice: e.uuid ?? e.source, ou: e.ous, touches: [...manque.keys()], exemple: [...manque.values()][0] })
