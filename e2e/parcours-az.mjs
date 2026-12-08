@@ -16,7 +16,7 @@
 //   clavier virtuel de MathALÉA (e2e/clavier-mathalea.mjs), jamais au clavier
 //   physique ni écrite dans le champ ; un champ qu'aucune suite de touches ne
 //   sait écrire est un défaut du clavier
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { champsCoupes } from './champs-visibles.mjs'
 import { incoherencesVert } from './couleurs-verdict.mjs'
@@ -47,7 +47,10 @@ async function eleve(nom, classe, parcours) {
   const ctx = await nav.newContext(options)
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   // Essai d'un moteur construit ailleurs (MOTEUR=<dossier>), sans toucher à static/moteur
-  if (process.env.MOTEUR) await ctx.route('**/moteur/**', (r) => r.fulfill({ path: `${process.env.MOTEUR}/${new URL(r.request().url()).pathname.replace(/^\/moteur\//, '')}` }))
+  if (process.env.MOTEUR) await ctx.route('**/moteur/**', (r) => {
+    const chemin = `${process.env.MOTEUR}/${new URL(r.request().url()).pathname.replace(/^\/moteur\//, '')}`
+    return existsSync(chemin) ? r.fulfill({ path: chemin }) : r.fulfill({ status: 404 })
+  })
   const donnees = { profil: 'eleve', pays: 'CH', classes: [{ lien: 'http://127.0.0.1:9/az/', nom: classe, disponibles: [classe], parcours }] }
   await ctx.addInitScript((d) => {
     if (sessionStorage.getItem('pret')) return
