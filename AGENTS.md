@@ -165,6 +165,9 @@ complète (détails dans le skill, « Vérification »).
   - tout travail asynchrone de l'app (rendu d'une question, démarrage,
     réseau, chargement) porte `aria-busy="true"` tant qu'il dure : c'est ce
     qu'attend `pagePrete` ;
+  - `verifier-release.sh` joue d'abord les suites longues (parcours de A à Z,
+    formats) et s'arrête au premier échec, détail à l'écran (Nathan,
+    8 décembre 2026 : être prévenu plus vite ; `TOUT=1` pour tout jouer) ;
   - un échec se rejoue d'abord seul, sur un petit sous-ensemble et plusieurs
     fois, avant de relancer toute la vérification. Vert seul mais rouge sous
     charge : la cause est dans la suite (geste fait trop tôt ou hors écran),
