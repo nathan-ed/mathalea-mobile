@@ -1092,7 +1092,12 @@ Environnement (machine de Nathan)
   premier échec, tout s'arrête et la fin du journal de la suite (lignes ✘ et
   les trois suivantes) s'affiche dans la sortie : lisible dans le journal du
   job de la CI sans télécharger l'artefact. `TOUT=1` joue tout malgré les
-  échecs. En CI : verdict des parcours vers 25 min, fin vers 55 min.
+  échecs. En CI : verdict des parcours vers 25 min, fin vers 55 min,
+  comptés depuis le début de l'étape « Vérification complète », pas du run :
+  l'étape « Dépendances » prend d'ordinaire quelques minutes mais a pris
+  50 min le 8 décembre 2026 (runner lent). Lire les heures des étapes
+  (`gh api …/actions/jobs/<id> --jq '.steps[]'`) avant d'annoncer un
+  verdict ; le journal du job n'est lisible qu'à la fin.
 - Rouge en CI, vert en local : la machine de la CI est plus lente, un geste
   de la suite arrive trop tôt ou tombe à côté. Récupérer le détail (journal du
   job, artefact `verification`), rejouer le parcours seul puis trois copies en
