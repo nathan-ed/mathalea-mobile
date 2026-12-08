@@ -474,6 +474,7 @@ export async function taperDansTrouClavier(e, champ, nom, latex, { toucher, quoi
   }
   await (e.touche ? page.touchscreen.tap(centre.x, centre.y) : page.mouse.click(centre.x, centre.y))
   await pagePrete(page)
+  if (process.env.DEBUG_CLAVIER) console.log(`trou ${nom} : data-keyboard « ${await champ.evaluate((el) => el.closest('[data-keyboard]')?.getAttribute('data-keyboard') ?? el.getAttribute('data-keyboard'))} »`)
   return taperAuClavier(e, champ, latex, {
     toucher,
     quoi,

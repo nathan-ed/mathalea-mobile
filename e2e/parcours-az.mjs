@@ -1024,7 +1024,17 @@ async function repondre(e, n, k, a) {
           try {
             const actuel = typeof el.value === 'string' ? JSON.parse(el.value) : null
             const voulu = JSON.parse(val)
-            if (actuel && typeof actuel === 'object' && !Array.isArray(actuel) && voulu && typeof voulu === 'object' && !Array.isArray(voulu)) complet = JSON.stringify({ ...actuel, ...voulu })
+            if (actuel && typeof actuel === 'object' && !Array.isArray(actuel) && voulu && typeof voulu === 'object' && !Array.isArray(voulu)) {
+              // Tableau de signes : le toucher d'essai au centre a pu ouvrir
+              // l'étiquette d'une ligne de facteur et y taper « 1 » ; l'élève
+              // garde les facteurs proposés
+              for (const k of Object.keys(actuel)) {
+                const m = /^L(\d+)label$/.exec(k)
+                const propose = m ? el.config?.lignes?.[Number(m[1]) - 1]?.label : undefined
+                if (typeof propose === 'string') actuel[k] = propose
+              }
+              complet = JSON.stringify({ ...actuel, ...voulu })
+            }
           } catch {
             /* valeur simple */
           }
