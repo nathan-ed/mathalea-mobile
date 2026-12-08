@@ -32,7 +32,7 @@ echec() {
   echo "   ÉCHEC (voir $SORTIE/$nom.log)"
   echecs+=("$nom")
   prevenir echec "Test en échec : $nom" "$SORTIE/$nom.log"
-  { grep -E '✘|ÉCHEC|Error|erreur' "$SORTIE/$nom.log" | head -20; echo '   …'; tail -15 "$SORTIE/$nom.log"; } | cut -c1-400 | sed 's/^/   | /'
+  { grep -E -A3 '✘|ÉCHEC|Error|erreur' "$SORTIE/$nom.log" | head -40; echo '   …'; tail -15 "$SORTIE/$nom.log"; } | cut -c1-400 | sed 's/^/   | /'
   if [ "${TOUT:-0}" != 1 ]; then
     echo
     echo "À CORRIGER AVANT LA RELEASE : $nom (arrêt au premier échec ; TOUT=1 pour tout jouer)"

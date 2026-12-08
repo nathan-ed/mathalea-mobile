@@ -969,36 +969,43 @@ async function repondre(e, n, k, a) {
       if (await el.count()) await centrer()
       const b = (await el.count()) ? await el.boundingBox() : null
       if (!b) throw new Error(`format sans saisie connue : ${a.format}`)
-      const x = Math.min(b.x + b.width / 2, b.x + (await page.evaluate(() => innerWidth)) / 3)
-      if (await surElement(x, b.y + Math.min(b.height / 2, 40)))
-        await (e.touche ? page.touchscreen.tap(x, b.y + Math.min(b.height / 2, 40)) : page.mouse.click(x, b.y + Math.min(b.height / 2, 40)))
-      // Une case de grille a pris le focus : l'élève y tape un chiffre
-      await pause(page, 300)
-      if (await page.evaluate(() => /^(INPUT|MATH-FIELD)$/.test(document.activeElement?.tagName ?? ''))) await page.keyboard.type('1')
-      const verifier = page.getByRole('button', { name: 'Vérifier', exact: true }).last()
-      const actif = async () => (await verifier.count()) && (await verifier.isEnabled())
-      // Sinon un champ dans l'élément (tableau de valeurs d'un traceur) : l'élève y tape un nombre
-      const dedans = el.locator('math-field:visible, input:visible').first()
-      if (!(await actif()) && (await dedans.count())) {
-        await toucher(e, dedans)
-        await pause(page)
-        // Seulement si le champ a pris le focus : sinon la frappe irait ailleurs
-        if (await dedans.evaluate((el) => el.getRootNode().activeElement === el || document.activeElement === el)) await page.keyboard.type('1')
+      // Tableau de signes : pas de toucher à l'aveugle. Depuis les facteurs
+      // libres, le premier ouvrait l'étiquette de la ligne 1 et le suivant
+      // tombait sur « effacer » de sa barre : étiquette vide, ligne jugée
+      // fausse (4mExpLog-8, az-1 en CI, 8 décembre 2026). La réponse est
+      // écrite ci-dessous, puis ses cases retapées au clavier (CLAVIER)
+      if (a.format !== 'tableau-signes-variations') {
+        const x = Math.min(b.x + b.width / 2, b.x + (await page.evaluate(() => innerWidth)) / 3)
+        if (await surElement(x, b.y + Math.min(b.height / 2, 40)))
+          await (e.touche ? page.touchscreen.tap(x, b.y + Math.min(b.height / 2, 40)) : page.mouse.click(x, b.y + Math.min(b.height / 2, 40)))
+        // Une case de grille a pris le focus : l'élève y tape un chiffre
         await pause(page, 300)
-      }
-      // Ou une case qui ouvre un pavé de chiffres propre à l'élément (pyramide de nombres)
-      for (const f of [0.1, 0.3, 0.5]) {
-        if (await actif()) break
-        await centrer()
-        const r = await el.boundingBox()
-        if (!r) break
-        const y = r.y + r.height * f
-        if (!(await surElement(r.x + r.width / 2, y))) continue
-        await (e.touche ? page.touchscreen.tap(r.x + r.width / 2, y) : page.mouse.click(r.x + r.width / 2, y))
-        await pause(page, 400)
-        const chiffre = page.locator('main button:visible:enabled', { hasText: /^\s*1\s*$/ }).last()
-        if (await chiffre.count()) await toucher(e, chiffre)
-        await pause(page, 300)
+        if (await page.evaluate(() => /^(INPUT|MATH-FIELD)$/.test(document.activeElement?.tagName ?? ''))) await page.keyboard.type('1')
+        const verifier = page.getByRole('button', { name: 'Vérifier', exact: true }).last()
+        const actif = async () => (await verifier.count()) && (await verifier.isEnabled())
+        // Sinon un champ dans l'élément (tableau de valeurs d'un traceur) : l'élève y tape un nombre
+        const dedans = el.locator('math-field:visible, input:visible').first()
+        if (!(await actif()) && (await dedans.count())) {
+          await toucher(e, dedans)
+          await pause(page)
+          // Seulement si le champ a pris le focus : sinon la frappe irait ailleurs
+          if (await dedans.evaluate((el) => el.getRootNode().activeElement === el || document.activeElement === el)) await page.keyboard.type('1')
+          await pause(page, 300)
+        }
+        // Ou une case qui ouvre un pavé de chiffres propre à l'élément (pyramide de nombres)
+        for (const f of [0.1, 0.3, 0.5]) {
+          if (await actif()) break
+          await centrer()
+          const r = await el.boundingBox()
+          if (!r) break
+          const y = r.y + r.height * f
+          if (!(await surElement(r.x + r.width / 2, y))) continue
+          await (e.touche ? page.touchscreen.tap(r.x + r.width / 2, y) : page.mouse.click(r.x + r.width / 2, y))
+          await pause(page, 400)
+          const chiffre = page.locator('main button:visible:enabled', { hasText: /^\s*1\s*$/ }).last()
+          if (await chiffre.count()) await toucher(e, chiffre)
+          await pause(page, 300)
+        }
       }
       // Puis la réponse attendue, écrite dans l'élément comme MathALÉA réécrit une réponse enregistrée
       const heure = /^(\d+) h (\d+) min$/.exec(texteDe(v.reponse))
