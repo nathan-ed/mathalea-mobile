@@ -17,6 +17,10 @@ import { chromium } from 'playwright'
 import { champsCoupes } from './champs-visibles.mjs'
 import { incoherencesVert } from './couleurs-verdict.mjs'
 import { jusqua, pagePrete, pointStable, SANS_BRIDAGE } from './attente.mjs'
+import { disponibles, manquants } from '../scripts/claviers/touches.mjs'
+
+// Défauts de clavier déjà signalés (scripts/claviers/connus.json) : non bloquants
+const CONNUS = JSON.parse(readFileSync(new URL('../scripts/claviers/connus.json', import.meta.url), 'utf8'))
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const CAPTURES = process.env.CAPTURES
@@ -231,13 +235,88 @@ async function focaliser(e, champ) {
   await jusqua(() => champ.evaluate((el) => el.getRootNode().activeElement === el || document.activeElement === el), { timeout: 10_000, quoi: 'focus du champ' })
 }
 
+/**
+ * Contrôle des touches (Nathan, 8 décembre 2026 : « si tu as pu mettre les
+ * réponses, quel clavier tu as utilisé ? […] il faut que quand tu fais les
+ * tests, tu vérifies que les touches sont toutes là ») : la réponse doit se
+ * taper avec les touches du clavier de MathALÉA affiché pour le champ qui a
+ * le focus (`etatClavier` du moteur). La suite pose parfois la réponse sans
+ * toucher le clavier (setValue, liste, tableau) : l'asymptote x=-2 de 3mA3-2
+ * passait ainsi alors que le clavier n'avait ni x ni =. `formes` : réponses
+ * acceptées (une seule à taper suffit) ; `fournis` : ce que le champ donne
+ * lui-même (séparateurs et accolades d'une liste à « Ajouter »).
+ */
+async function controlerTouches(e, formes, fournis = [], ou = '') {
+  formes = formes.map(String).filter((f) => f.trim() !== '')
+  if (!formes.length) return
+  const etat = await e.page.evaluate(async () => {
+    const man = await (await fetch('/moteur/manifest.json')).json()
+    const m = await import('/moteur/' + man.entree)
+    return m.etatClavier?.() ?? null
+  })
+  if (etat == null) throw new Error('moteur sans etatClavier : reconstruire le moteur (pnpm moteur)')
+  const manque = manquants(formes, disponibles([...etat.touches, ...fournis]))
+  if (manque.length) (e.touchesAbsentes ??= []).push({ touches: manque, latex: formes[0], ou: ou || etat.champ })
+}
+
+/** Touche le champ comme l'élève (ou le champ de saisie d'une liste à « Ajouter ») et contrôle ses touches */
+async function controlerTouchesDuChamp(e, champ, formes) {
+  // Champ à trous : chaque trou a sa propre réponse (contrôle des claviers)
+  if (await champ.evaluate((el) => (el.getPrompts?.().length ?? 0) > 0)) return
+  const id = await champ.getAttribute('id')
+  const saisie = id ? e.page.locator(`[id="${id}-saisie"]`) : null
+  if (saisie && (await saisie.count())) {
+    await focaliser(e, saisie.first())
+    return controlerTouches(e, formes, [';', '\\{', '\\}', '\\emptyset', '\\varnothing'], `liste ${id}`)
+  }
+  if (!(await champ.isVisible())) return
+  await focaliser(e, champ)
+  await controlerTouches(e, formes)
+}
+
+/**
+ * Tableau de signes et de variations : l'élève touche chaque case de valeur
+ * attendue (colonnes ajoutées au bouton + comprises) ; sa valeur doit se
+ * taper avec le clavier qui s'ouvre. Échap referme la case sans rien écrire.
+ */
+async function controlerTouchesTableau(e, tableau, cases) {
+  const { types, n } = await tableau.evaluate((el) => ({ types: (el.config?.lignes ?? []).map((l) => l.type), n: el.config?.colonnes?.length ?? 0 }))
+  for (const [cle, valeur] of Object.entries(cases)) {
+    const m = /^L(\d+)C(\d+)$/.exec(cle)
+    if (!m || typeof valeur !== 'string' || valeur.trim() === '') continue
+    const [l, j] = [Number(m[1]), Number(m[2])]
+    // Signes : boutons ; lignes de variations : les cases après les n valeurs sont les flèches
+    if (l > 0 && (types[l - 1] === 'signe' || (types[l - 1] === 'variation' && j >= n))) continue
+    const cellule = tableau.locator(`[data-cell-id="${cle}"]`).first()
+    if (!(await cellule.count())) continue
+    await cellule.scrollIntoViewIfNeeded()
+    await toucher(e, cellule)
+    const mf = e.page.locator('#tab-sv-toolbar-mathfield').first()
+    // Case déjà remplie par l'énoncé : aucun champ ne s'ouvre, rien à taper
+    const ouvert = await jusqua(() => mf.evaluate((el) => el.getRootNode().activeElement === el), { timeout: 5_000, quoi: `champ de la case ${cle}` }).then(
+      () => true,
+      () => false,
+    )
+    if (!ouvert) continue
+    await controlerTouches(e, [valeur], [], `tableau, case ${cle}`)
+    await e.page.keyboard.press('Escape')
+  }
+}
+
+/** Toutes les formes acceptées d'une réponse (liste de valeurs), écrites comme texteDe */
+function formesDe(rep) {
+  const v = rep && typeof rep === 'object' && 'value' in rep ? rep.value : rep
+  return Array.isArray(v) ? v.map(texteDe) : []
+}
+
 /** Saisit une valeur dans un math-field : au clavier si c'est un nombre, sinon comme le clavier de MathALÉA (setValue) */
-async function remplirChamp(e, champ, latex) {
+async function remplirChamp(e, champ, latex, formes = []) {
   // Champ de texte (réponse en mots) : au clavier
   if ((await champ.evaluate((el) => el.tagName)) === 'INPUT') {
     await focaliser(e, champ)
     return e.page.keyboard.type(latex)
   }
+  await controlerTouchesDuChamp(e, champ, [latex, ...formes])
   // Nombre suivi d'une unité (« 24cm », « 12cm^2 ») : chiffres au clavier, unité par sa touche du clavier de MathALÉA
   const unite = /^(-?[\d,.]+)\s*(?:\\,)?\s*(?:\\(?:text|mathrm|operatorname)\{)?([a-zA-Zµμ]+)\}?(\^\{?([23])\}?)?$/.exec(latex)
   if (unite) {
@@ -396,7 +475,7 @@ async function repondre(e, n, k, a) {
           await toucher(e, qcm.first())
           continue
         }
-        await remplirChamp(e, hote.locator(`math-field[data-name="${nom}"]`), reponseDe(rep))
+        await remplirChamp(e, hote.locator(`math-field[data-name="${nom}"]`), reponseDe(rep), formesDe(rep))
       }
       return
     }
@@ -909,7 +988,10 @@ async function repondre(e, n, k, a) {
       // mathlive, mathalea-mathfield, possible-multi-lines-answer : un champ
       // Champ visible seulement : la calculatrice (my-calculator) range sa réponse dans un champ caché
       const champ = main.locator(`#champTexte${q}:visible`)
-      if (await champ.count()) return remplirChamp(e, champ, reponseDe(v.reponse ?? Object.values(v).find((x) => x && typeof x === 'object' && 'value' in x)))
+      if (await champ.count()) {
+        const rep = v.reponse ?? Object.values(v).find((x) => x && typeof x === 'object' && 'value' in x)
+        return remplirChamp(e, champ, reponseDe(rep), formesDe(rep))
+      }
       // Autre élément de MathALÉA (horloge, grille, tableau de signes…) : un toucher au centre
       const el = main.locator(`[id*="${q}"]:not([id^="resultatCheck"]):not([id^="feedback"])`).first()
       // Élément centré à l'écran, et un toucher seulement là où il est visible :
@@ -977,6 +1059,7 @@ async function repondre(e, n, k, a) {
             await pause(page, 300)
           }
         }
+        await controlerTouchesTableau(e, main.locator(`#${a.format}${q}`), cases)
       }
       const ecrit = await main.locator(`#${a.format}${q}`).evaluate((el, val) => {
         try {
@@ -1041,12 +1124,18 @@ async function jouerSeance(e, p, nomCeinture) {
         if (a.format === 'apigeom-figure') continue
         bilanFormats[a.format] = (bilanFormats[a.format] ?? 0) + 1
         etiquette += `${s0.contenu.etapes[n].id} Q${k} ${a.format} `
+        e.touchesAbsentes = []
         try {
           await repondre(e, n, k, a)
         } catch (err) {
           if (process.env.DEBUG) console.log(err.message)
           problemes.push(`${etiquette}: saisie impossible (${raisonDe(err)})`)
         }
+        // Touches absentes du clavier : bloquant, sauf défaut déjà signalé (connus.json)
+        const { uuid, id } = s0.contenu.etapes[n]
+        for (const t of e.touchesAbsentes)
+          if (!t.touches.every((x) => (CONNUS[uuid]?.touches ?? []).includes(x)))
+            problemes.push(`${id} Q${k} : touche ${t.touches.join(', ')} absente du clavier (${t.ou}), réponse ${t.latex}`)
       }
       // Figure apigeom seule (rang porté par l'exercice) : format apigeom-figure
       // (une esquisse dans un couteau suisse est déjà posée avec ses autres éléments)
