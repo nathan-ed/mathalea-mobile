@@ -21,7 +21,7 @@ import { chromium } from 'playwright'
 import { champsCoupes } from './champs-visibles.mjs'
 import { incoherencesVert } from './couleurs-verdict.mjs'
 import { jusqua, pagePrete, pointStable, SANS_BRIDAGE } from './attente.mjs'
-import { decouperListe, defautsClavier, taperAuClavier, taperDansTrouClavier } from './clavier-mathalea.mjs'
+import { decouperListe, defautsClavier, taperAuClavier, taperDansTrouClavier, taperTableau } from './clavier-mathalea.mjs'
 
 const CLAVIER = process.env.CLAVIER === 'mathalea'
 
@@ -415,7 +415,7 @@ async function repondre(e, n, k, a) {
         }
         // Liste à « Ajouter » : chaque élément tapé dans le champ de saisie, puis « Ajouter »
         const pastilles = hote.locator(`.liste-pastilles[data-liste="${nom}"]`)
-        if (CLAVIER && (await pastilles.count())) {
+        if (CLAVIER && !process.env.SANS_LISTE && (await pastilles.count())) {
           const elements = decouperListe(reponseDe(rep))
           if (!elements.length || elements.every((x) => /^\\(emptyset|varnothing)$|^\\\{\s*\\\}$|^\{\s*\}$/.test(x.replace(/\\left|\\right/g, '')))) {
             await toucher(e, pastilles.locator('button', { hasText: /aucun|∅/ }).first())
@@ -1035,6 +1035,8 @@ async function repondre(e, n, k, a) {
       }, attendu).catch(() => false)
       e.restaurees = (e.restaurees ?? 0) + 1
       if (!ecrit) throw new Error(`touché seulement : ${a.format}`)
+      // Cases de valeur retapées au clavier de MathALÉA
+      if (CLAVIER && !process.env.SANS_TABLEAU && a.format === 'tableau-signes-variations') await taperTableau(e, main.locator(`#${a.format}${q}`), { toucher, quoi: e.quoi, attendu: JSON.parse(attendu) })
     }
   }
 }
@@ -1309,6 +1311,14 @@ for (const f of fichiers) {
         const pourcent = /(\d+)\s*%/.exec(texteBilan)?.[1]
         ok(problemes.length === 0, `${p.id} ${nom} : toutes les bonnes réponses acceptées (${pourcent ?? '?'} %)`, '\n    ' + problemes.join('\n    '))
         if (k === 0) await capture(page, `az-${p.id}-bilan`)
+        // Détail du bilan d'une ceinture manquée : chaque exercice déplié
+        if (problemes.length && CAPTURES && process.env.DETAIL_BILAN) {
+          const exos = page.getByRole('button', { name: /^Exercice \d+/ })
+          for (let j = 0; j < (await exos.count()); j++) await toucher(e, exos.nth(j)).catch(() => {})
+          await pause(page, 500)
+          await page.screenshot({ path: `${CAPTURES}/az-${p.id}-${k + 1}-detail.png`, fullPage: true })
+          await import('node:fs').then((fs) => page.locator('main').innerText().then((t) => fs.writeFileSync(`${CAPTURES}/az-${p.id}-${k + 1}-detail.txt`, t)))
+        }
         if (k + 1 < paliers.length) {
           const continuer = page.getByRole('button', { name: /^Continuer : / })
           if (!ok(await continuer.count(), `${p.id} ${nom} : la ceinture suivante s'ouvre`, texteBilan.slice(0, 300))) break

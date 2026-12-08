@@ -46,6 +46,7 @@ const EQUIVALENTS = {
   '\\vert': '|',
   '\\mid': '|',
   '\\varnothing': '\\emptyset',
+  '\\backslash': '\\setminus',
 }
 const PLACE = '#P'
 const PLACE_AVANT = '#@'
@@ -75,7 +76,8 @@ export function decouper(latex) {
 
 /** Forme commune à la réponse attendue, aux touches et au champ relu */
 export function normaliser(tokens) {
-  let t = tokens.filter((x) => !ESPACES.has(x) && !RETIRES.has(x)).map((x) => EQUIVALENTS[x] ?? x)
+  // « $…$ » de certaines touches (« $$\\{#0\\}$$ ») : sans effet sur l'insertion
+  let t = tokens.filter((x) => x !== '$' && !ESPACES.has(x) && !RETIRES.has(x)).map((x) => EQUIVALENTS[x] ?? x)
   const sortie = []
   for (let i = 0; i < t.length; i++) {
     const x = t[i]
@@ -97,18 +99,30 @@ export function normaliser(tokens) {
     }
     sortie.push(x)
   }
-  // Exposant ou indice d'une seule unité : toujours entre accolades
-  const avecAccolades = []
-  for (let i = 0; i < sortie.length; i++) {
-    const x = sortie[i]
-    avecAccolades.push(x)
-    if ((x === '^' || x === '_') && sortie[i + 1] !== undefined && sortie[i + 1] !== '{') {
-      avecAccolades.push('{', sortie[i + 1], '}')
-      i++
+  // Arguments d'une seule unité (« x^2 », « \\frac43 » relu de MathLive) :
+  // toujours entre accolades
+  const arite = { '^': 1, '_': 1, '\\frac': 2, '\\sqrt': 1, '\\overline': 1, '\\vec': 1, '\\overrightarrow': 1 }
+  const r = [...sortie]
+  const apresGroupe = (j) => {
+    if (r[j] !== '{') {
+      if (r[j] === undefined) return j
+      r.splice(j, 1, '{', r[j], '}')
     }
+    for (let p = 0; j < r.length; j++) {
+      if (r[j] === '{') p++
+      else if (r[j] === '}' && --p === 0) return j + 1
+    }
+    return j
   }
-  // Groupes {…} inutiles autour d'une unité qui n'est pas un argument
-  return avecAccolades
+  for (let i = 0; i < r.length; i++) {
+    const n = arite[r[i]]
+    if (!n) continue
+    let j = i + 1
+    // Indice d'une racine : [n]
+    if (r[i] === '\\sqrt' && r[j] === '[') j = r.indexOf(']', j) + 1 || j
+    for (let k = 0; k < n; k++) j = apresGroupe(j)
+  }
+  return r
 }
 
 export const formeDe = (latex) => normaliser(decouper(latex)).join(' ')
@@ -230,6 +244,26 @@ function remplirGabarit(t, i, fin, g, outils, ordre, profondeur) {
   return [...actions, ...suite]
 }
 
+/**
+ * Couple (a;b) d'un extremum : le champ propose déjà (□;□), le curseur dans
+ * la première case. L'élève tape a, avance jusqu'à la seconde case, tape b.
+ */
+export function plansCouple([a, b], touches) {
+  const outils = preparer(touches)
+  if (!outils.avancer) return []
+  const resultat = []
+  for (const ordre of ['avant', 'apres']) {
+    const pa = plans(a, touches)[ordre === 'avant' ? 0 : 1] ?? plans(a, touches)[0]
+    const pb = plans(b, touches)[ordre === 'avant' ? 0 : 1] ?? plans(b, touches)[0]
+    if (!pa || !pb) return []
+    for (let k = 1; k <= 3; k++) {
+      const p = [...pa, ...Array(k).fill({ touche: outils.avancer }), ...pb]
+      if (!resultat.some((q) => JSON.stringify(q) === JSON.stringify(p))) resultat.push(p)
+    }
+  }
+  return resultat
+}
+
 /** Plans possibles pour une réponse, du plus naturel au moins naturel */
 export function plans(latex, touches) {
   const t = normaliser(decouper(latex))
@@ -281,7 +315,8 @@ async function sonderClavier(page) {
     const sonderVue = (vue) => {
       for (const b of clavier().querySelectorAll('button')) {
         const nom = nomDe(b)
-        if (!nom || b.disabled) continue
+        // Fermer le clavier n'est pas une commande MathLive : la touche le fermerait
+        if (!nom || b.disabled || nom === 'CLOSE') continue
         const cle = `${vue.alpha}|${nom}`
         if (vu.has(cle)) continue
         vu.add(cle)
@@ -355,7 +390,7 @@ const valeurDe = (champ) => champ.evaluate((el) => (el.getValue ? el.getValue('l
  * la forme de la réponse, false sinon (défaut ajouté à `defautsClavier`).
  * `lire` : lecture du champ (par défaut sa valeur, sinon un trou).
  */
-export async function taperAuClavier(e, champ, latex, { toucher, quoi = '', lire = () => valeurDe(champ), vider = () => champ.evaluate((el) => el.setValue?.('')) } = {}) {
+export async function taperAuClavier(e, champ, latex, { toucher, quoi = '', lire = () => valeurDe(champ), vider = () => champ.evaluate((el) => el.setValue?.('')), couple = null } = {}) {
   const page = e.page
   await installerSonde(page)
   await jusqua(() => page.locator(CLAVIER).isVisible(), { timeout: 10_000, quoi: 'clavier de MathALÉA ouvert' }).catch(() => {})
@@ -365,7 +400,7 @@ export async function taperAuClavier(e, champ, latex, { toucher, quoi = '', lire
   }
   await pagePrete(page)
   const touches = completer(await sonderClavier(page))
-  const candidats = plans(latex, touches)
+  const candidats = couple ? plansCouple(couple, touches) : plans(latex, touches)
   if (!candidats.length) {
     const proposees = [...new Set(touches.filter((x) => x.commande).map((x) => (Array.isArray(x.commande) && x.commande[0] === 'insert' ? x.commande[1] : x.nom)))]
     defautsClavier.push({ quoi, attendu: latex, raison: 'aucune suite de touches', touches: proposees })
@@ -380,6 +415,12 @@ export async function taperAuClavier(e, champ, latex, { toucher, quoi = '', lire
       await allerA(e, toucher, touche.vue, etat)
       const bouton = page.locator(`${CLAVIER} button[class~=${JSON.stringify(`key--${touche.nom}`)}]`).first()
       await bouton.scrollIntoViewIfNeeded().catch(() => {})
+      if (process.env.DEBUG_CLAVIER)
+        console.log('[clavier]', touche.nom, JSON.stringify(touche.vue), JSON.stringify(etat), await bouton.evaluate((b) => {
+          const r = b.getBoundingClientRect()
+          const cs = getComputedStyle(b)
+          return { r: [r.x, r.y, r.width, r.height], vis: cs.visibility, disp: cs.display, op: cs.opacity, n: document.querySelectorAll('#mathalea-virtual-keyboard button').length, haut: document.querySelector('#mathalea-virtual-keyboard').getBoundingClientRect().y, h: innerHeight }
+        }).catch((err) => err.message))
       await toucher(e, bouton)
     }
     // Retour à la première page du clavier, pour le champ suivant
@@ -439,4 +480,77 @@ export async function taperDansTrouClavier(e, champ, nom, latex, { toucher, quoi
     lire: () => champ.evaluate((el, nom) => el.getPromptValue(nom), nom),
     vider: () => champ.evaluate((el, nom) => el.setPromptValue(nom, '', { mode: 'math' }), nom),
   })
+}
+
+/**
+ * Tableau de signes et de variations : chaque case de valeur (abscisses,
+ * limites, extremums, valeurs de part et d'autre d'une valeur interdite) est
+ * retapée au clavier de MathALÉA, comme l'élève : toucher la case, taper dans
+ * le champ qui s'ouvre au-dessus, toucher ✓. Le tableau porte déjà la bonne
+ * réponse (signes et flèches choisis dans leur palette, sans clavier) : la
+ * valeur de chaque case est effacée puis retapée touche par touche.
+ */
+export async function taperTableau(e, tableau, { toucher, quoi = '', attendu = {} } = {}) {
+  const page = e.page
+  const cases = tableau.locator('[role="button"][tabindex="0"]:not(th)')
+  const champ = tableau.locator('#tab-sv-toolbar-mathfield')
+  const n = await cases.count()
+  const avant = process.env.DEBUG_CLAVIER ? await tableau.evaluate((el) => el.value) : null
+  let tapees = 0
+  for (let i = 0; i < n; i++) {
+    const c = cases.nth(i)
+    const id = (await c.getAttribute('data-cell-id')) ?? `case ${i}`
+    await c.scrollIntoViewIfNeeded().catch(() => {})
+    await toucher(e, c)
+    await pagePrete(page)
+    if (!(await champ.isVisible().catch(() => false))) {
+      // Palette de signes ou de flèches : on la referme sans rien changer
+      await page.keyboard.press('Escape')
+      continue
+    }
+    const valeur = await champ.evaluate((el) => el.value ?? '')
+    if (valeur === '' || /^\(\s*;\s*\)$/.test(valeur)) {
+      await page.keyboard.press('Escape')
+      continue
+    }
+    await jusqua(() => champ.evaluate((el) => el.getRootNode().activeElement === el || document.activeElement === el), { timeout: 5_000, quoi: 'focus de la case' }).catch(() => {})
+    // Extremum : l'élève touche « min » ou « max », le champ propose (□;□),
+    // il remplit les deux cases
+    const nature = attendu[`${id}E`]
+    const pt = /^\\?(?:left)?\(\s*(.+?)\s*;\s*(.+?)\s*\\?(?:right)?\)$/.exec(valeur)
+    if ((nature === 'min' || nature === 'max') && pt) {
+      const bouton = tableau.locator(`.tab-sv__toolbar button[aria-label="${nature === 'min' ? 'minimum local' : 'maximum local'}"]`)
+      await champ.evaluate((el) => el.setValue(''))
+      // Déjà choisi : le décocher puis le recocher, pour que le champ propose le couple
+      if ((await bouton.getAttribute('aria-pressed')) === 'true') {
+        await toucher(e, bouton)
+        await pagePrete(page)
+      }
+      await toucher(e, bouton)
+      await pagePrete(page)
+      await taperAuClavier(e, champ, valeur, {
+        toucher,
+        quoi: `${quoi} ${id} (${nature})`,
+        couple: [pt[1], pt[2]],
+        vider: async () => {
+          // Nouvel essai : décocher et recocher la nature, le couple vide revient
+          await toucher(e, bouton)
+          await pagePrete(page)
+          await champ.evaluate((el) => el.setValue(''))
+          await toucher(e, bouton)
+          await pagePrete(page)
+        },
+      })
+    } else await taperAuClavier(e, champ, valeur, { toucher, quoi: `${quoi} ${id}` })
+    await toucher(e, tableau.locator('.tab-sv__tool-btn--validate'))
+    await pagePrete(page)
+    tapees++
+  }
+  if (avant !== null) {
+    const apres = await tableau.evaluate((el) => el.value)
+    const [x, y] = [JSON.parse(avant), JSON.parse(apres)]
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) console.log('[tableau]', quoi, k, JSON.stringify(x[k]), '→', JSON.stringify(y[k]))
+    console.log('[tableau]', quoi, n, 'cases', tapees, 'tapées')
+  }
+  return tapees
 }
