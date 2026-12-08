@@ -303,7 +303,10 @@ soumise avec le mécanisme expliqué dans les notes de vérification
 versions suivantes, une note courte suffit (`notes-verification-0.7.3.txt`, 0.7.4 sur le même modèle) :
 nouveautés et étapes de test sans compte, sans reparler du
 téléchargement du moteur (déjà accepté, inutile d'attirer l'attention
-dessus), sans rappeler la 0.7.2 ni joindre de vidéo. En cas de refus futur pour la règle
+dessus), sans rappeler la 0.7.2 ni joindre de vidéo. Ces notes, « Quoi de neuf » et la note Google Play
+(`vX.Y.Z.play.txt`) ne parlent que de l'app : jamais des correctifs
+d'exercices venus de MathALÉA (claviers, corrections, esquisses), ni du
+moteur (Nathan, 8 décembre 2026). En cas de refus futur pour la règle
 4.7, isoler le moteur dans une iframe sans accès au pont Tauri.
 `MISES_A_JOUR` (`src-tauri/src/moteur.rs`) n'est faux que si l'app est
 construite avec `MATHALEA_MOTEUR_FIGE=1` ; l'app garde alors le moteur livré
