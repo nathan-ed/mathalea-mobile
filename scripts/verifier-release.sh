@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Vérification complète avant une release, sur l'ordinateur de qui publie :
-# pnpm check, pnpm test, cargo test, puis toutes les suites e2e jouées comme
-# un élève (dont tous les formats de réponse et les parcours de l'Explorer de
-# A à Z) et le contrôle des claviers (scripts/verifier-claviers.sh), sur la
+# pnpm check, pnpm test, cargo test, compatibilité iOS 15 du JavaScript
+# construit, puis toutes les suites e2e jouées comme
+# un élève (dont tous les formats de réponse, les parcours de l'Explorer de
+# A à Z et les champs remplis au doigt, e2e/saisie-champs.mjs) et le contrôle des claviers (scripts/verifier-claviers.sh), sur la
 # version construite de l'app (vite build, comme chez les
 # élèves) servie par vite preview, jamais sur le serveur de développement.
 #   bash scripts/verifier-release.sh   (tout ; tous les parcours de explorer/
 #   et la démonstration sont joués de A à Z, sans exception)
 # Lancé par scripts/publier.sh, qui ne pose le tag que si tout est vert.
-# Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3
-# et ffmpeg (fausse caméra des suites QR). Captures et journaux dans $SORTIE.
+# Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3,
+# ffmpeg (fausse caméra des suites QR), Xvfb, xdotool et ImageMagick (app de
+# bureau de e2e/mise-a-jour-moteur.mjs). Captures et journaux dans $SORTIE.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 SORTIE="${SORTIE:-${TMPDIR:-/tmp}/verification-mathalea}"
@@ -33,7 +35,7 @@ etape check pnpm check
 etape test pnpm test
 etape cargo bash -c 'cd src-tauri && cargo test'
 # Réponses impossibles à taper au clavier de MathALÉA (parcours du kDrive de
-# l'Explorer, explorer/, démonstration, Teste ton niveau)
+# l'Explorer, explorer/, démonstration, Tester son niveau)
 etape claviers env SORTIE="$SORTIE" bash scripts/verifier-claviers.sh
 
 # Dossier partagé local (complet, retour) et catalogue Explorer de test
@@ -63,6 +65,16 @@ trap 'kill -- -"${serveur:-0}" 2>/dev/null; kill "$partage" 2>/dev/null' EXIT
 # Adresse de l'Explorer de l'app (bloquée par les suites : elles gardent leur
 # catalogue en cache), imposée même si .env.development.local en donne une autre
 demarrer "https://coopmaths.fr/alea/parcours/"
+# Compatibilité iOS 15 (Safari 15.4) du moteur et de l'app tout juste
+# construite : aucun constat nouveau (scripts/compat-ios15.mjs)
+etape compat-ios15 node scripts/compat-ios15.mjs --verifier static/moteur build/_app
+# Champs remplis au doigt avec le clavier de MathALÉA (téléphone tactile) :
+# exercices à listes « Ajouter » et parcours des classes 4M1, 1re du Collège et
+# 3M2 de Nathan (fichier publié des élèves). Décembre 2026 : ces champs
+# restaient vides sur iOS et Android, alors qu'ils marchaient à l'ordinateur
+curl -sf -o "$SORTIE/classes-gemaths.json" https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json \
+  || echo "   (parcours des classes non téléchargés : seuls les exercices à listes sont contrôlés)"
+etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e/saisie-champs.mjs
 # Longues suites en parallèle : formats de réponse et parcours de l'Explorer
 paralleles=(formats formats-fin az-1 az-2 az-3)
 pids=()
@@ -77,7 +89,7 @@ done
 for s in reponses-elements defilement un-toucher terminer-passees barre-clavier regressions changer-appareil classe-qr \
   fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers papier correction-parcours \
   revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour \
-  auteurs signalement catalogue-moteur impression impression-parcours interface; do
+  auteurs signalement references catalogue-moteur impression impression-parcours recherche-impression-chapitre interface; do
   etape "$s" node "e2e/$s.mjs"
 done
 arreter
@@ -98,6 +110,12 @@ arreter
 demarrer ""
 etape explorer-pays node e2e/explorer-pays.mjs
 arreter
+
+# Mise à jour du moteur dans la vraie app de bureau, sans la relancer (bogue
+# de la 0.8.5) : app de développement, écran virtuel, moteur signé par une
+# clé jetable et publié sur 8811
+etape app-bureau env VITE_URL_EXPLORER=http://127.0.0.1:8811/explorer.json pnpm tauri build --debug --no-bundle
+etape mise-a-jour-moteur node e2e/mise-a-jour-moteur.mjs
 
 echo
 if [ ${#echecs[@]} -gt 0 ]; then

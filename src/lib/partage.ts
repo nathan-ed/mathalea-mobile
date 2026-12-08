@@ -104,10 +104,20 @@ export function serviceDuLien(lien: string): Service {
   return 'autre'
 }
 
+/**
+ * Serveur joint, mais qui ne sert pas le fichier. Souvent passager : une
+ * publication en cours ou retirée puis refaite, un serveur qui redémarre (lien
+ * de classe lu comme « expiré » le 4 décembre 2026 alors que le fichier était
+ * en ligne quelques minutes plus tard). Rien n'expire dans l'app : le message
+ * ne le dit pas.
+ */
+export class LienMuet extends Error {}
+
 async function octets(r: Response, quoi: string) {
   if (r.status === 404 || r.status === 410 || r.status === 403 || r.status === 401) {
-    throw new Error('Lien introuvable ou expiré. Demandez un nouveau lien à votre enseignant.')
+    throw new LienMuet('Ce lien ne répond pas pour l’instant : réessayer dans un moment. S’il ne répond toujours pas, demander le lien à l’enseignant.')
   }
+  if (r.status >= 500) throw new LienMuet(`${quoi} : le serveur ne répond pas pour l’instant (erreur ${r.status}), réessayer dans un moment.`)
   if (!r.ok) throw new Error(`${quoi} : erreur ${r.status}.`)
   return new Uint8Array(await r.arrayBuffer())
 }
@@ -152,7 +162,7 @@ function garderDossierKdrive(api: string, id: number | null) {
 
 async function lireKdrive(lien: string, req: Requete, sousDossier?: string): Promise<Uint8Array[]> {
   const m = lien.match(/kdrive\.infomaniak\.com\/app\/share\/(\d+)\/([0-9a-f-]{36})/i)
-  if (!m) throw new Error('Lien kDrive non reconnu : copiez le lien de partage du dossier.')
+  if (!m) throw new Error('Lien kDrive non reconnu : copier le lien de partage du dossier.')
   const api = `https://kdrive.infomaniak.com/2/app/${m[1]}/share/${m[2]}`
   const demanderDossier = async () => {
     const init = JSON.parse(strFromU8(await octets(await req(`${api}/init`), 'kDrive')))
@@ -214,7 +224,7 @@ async function lireGoogle(lien: string, req: Requete): Promise<Uint8Array[]> {
   if (fichier) return [await octets(await req(`https://drive.google.com/uc?export=download&id=${fichier[1]}`), 'Google Drive')]
   const dossier = lien.match(/\/folders\/([\w-]+)/)
   if (!dossier) throw new Error('Lien Google Drive non reconnu.')
-  if (!CLE_GOOGLE) throw new Error('Avec Google Drive, partagez directement le fichier de parcours (lien du fichier).')
+  if (!CLE_GOOGLE) throw new Error('Avec Google Drive, partager directement le fichier de parcours (lien du fichier).')
   const q = encodeURIComponent(`'${dossier[1]}' in parents and name contains '.json' and trashed = false`)
   const liste = JSON.parse(
     strFromU8(await octets(await req(`https://www.googleapis.com/drive/v3/files?q=${q}&key=${CLE_GOOGLE}`), 'Google Drive')),
@@ -357,8 +367,8 @@ export async function lireFichierDistant(lien: string, req: Requete = requete, s
     if (e instanceof TypeError) {
       throw new Error(
         dansTauri
-          ? 'Dossier injoignable : vérifiez la connexion.'
-          : 'Ce drive ne se lit pas depuis un navigateur : utilisez l’application MathALÉA.',
+          ? 'Dossier injoignable : vérifier la connexion.'
+          : 'Ce drive ne se lit pas depuis un navigateur : utiliser l’application MathALÉA.',
       )
     }
     throw e
@@ -432,10 +442,24 @@ export const LIEN_DEMONSTRATION = 'demonstration'
 /** Même nom de classe, aux majuscules et espaces près (« 3a » tapé dans un lien pour « 3A ») */
 export const memeClasse = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr') === b.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
 
-export async function synchroniserClasse(classe: Classe, req: Requete = requete): Promise<Classe> {
+/**
+ * Pause avant le second essai d'un lien de classe muet : une publication en
+ * cours ou un serveur qui redémarre répond de nouveau quelques secondes plus
+ * tard, et l'élève ne voit pas d'erreur pour si peu.
+ */
+export const PAUSE_NOUVEL_ESSAI = 3000
+
+export async function synchroniserClasse(classe: Classe, req: Requete = requete, pause = PAUSE_NOUVEL_ESSAI): Promise<Classe> {
   if (classe.lien === LIEN_DEMONSTRATION) return classe
   try {
-    const f = await lireFichierDistant(classe.lien, req)
+    let f: FichierClasses
+    try {
+      f = await lireFichierDistant(classe.lien, req)
+    } catch (e) {
+      if (!(e instanceof LienMuet)) throw e
+      await new Promise((ok) => setTimeout(ok, pause))
+      f = await lireFichierDistant(classe.lien, req)
+    }
     const disponibles = f.classes.map((c) => c.nom)
     // Une seule classe dans le fichier : c'est celle de l'élève
     const nom = disponibles.length === 1 ? disponibles[0] : (disponibles.find((d) => d === classe.nom) ?? (classe.nom ? disponibles.find((d) => memeClasse(d, classe.nom)) : undefined) ?? '')

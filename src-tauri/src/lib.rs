@@ -33,6 +33,8 @@ pub fn run() {
             moteur::mises_a_jour_moteur,
             moteur::moteur_telecharge,
             moteur::mettre_a_jour_moteur,
+            moteur::moteur_disponible,
+            moteur::moteur_inutilisable,
             partage::partager_fichier,
             partage::enregistrer_fichier,
             partage::barre_etat,

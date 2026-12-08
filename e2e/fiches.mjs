@@ -31,6 +31,8 @@ const appareils = [
 async function ouvrirOnglet(liste, a) {
   const { nom, ...options } = a
   const ctx = await nav.newContext({ ...options, deviceScaleFactor: 1 })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   await ctx.addInitScript((l) => {
     if (sessionStorage.getItem('pret')) return
@@ -88,7 +90,7 @@ for (const a of appareils) {
     const troisieme = titresFiches(puissances)[2]
     await toucher(t, t.locator('main li button').filter({ hasText: troisieme }).first())
     const versParcours = t.getByRole('button', { name: 'Ouvrir le parcours' })
-    ok((await versParcours.isVisible()) && !(await t.getByRole('button', { name: 'Commencer l’entraînement' }).count()), `${a.nom} : fiche depuis l'onglet, « Ouvrir le parcours » et pas « Commencer l'entraînement »`)
+    ok((await versParcours.isVisible()) && !(await t.getByRole('button', { name: 'Commencer les exercices' }).count()), `${a.nom} : fiche depuis l'onglet, « Ouvrir le parcours » et pas « Commencer l'entraînement »`)
     await t.screenshot({ path: `${captures}/fiches-ouvrir-parcours${s}.png` })
     await toucher(t, versParcours)
     await t.locator('main li.palier').first().waitFor()

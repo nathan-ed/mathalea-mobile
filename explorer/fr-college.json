@@ -14,7 +14,7 @@
             "Claude Opus 5.5",
             "Nathan Scheinmann"
           ],
-          "descriptionEleves": "Trois ceintures : additionner, soustraire, puis enchaîner les deux. Chaque ceinture s’ouvre sur une fiche de cours ; tu passes à la suivante à partir de 80 % de réponses correctes.",
+          "descriptionEleves": "Trois ceintures : additionner, soustraire, puis enchaîner les deux. Chaque ceinture s’ouvre sur une fiche de cours ; la suivante s’ouvre à partir de 80 % de réponses correctes.",
           "descriptionEnseignant": "Trois ceintures de quatre questions (blanche, jaune, orange) : 5N2G, 5N2I, 5N2L. Fiche courte avant chaque ceinture : règle, exemple résolu, question non notée.",
           "niveau": "5e",
           "theme": "Nombres et calculs",
@@ -167,7 +167,7 @@
             "Claude Opus 5.5",
             "Nathan Scheinmann"
           ],
-          "descriptionEleves": "Trois ceintures : simplifier, additionner et soustraire, puis multiplier et diviser. Chaque ceinture s’ouvre sur une fiche de cours ; tu passes à la suivante à partir de 80 % de réponses correctes.",
+          "descriptionEleves": "Trois ceintures : simplifier, additionner et soustraire, puis multiplier et diviser. Chaque ceinture s’ouvre sur une fiche de cours ; la suivante s’ouvre à partir de 80 % de réponses correctes.",
           "descriptionEnseignant": "Trois ceintures de quatre questions (blanche, jaune, orange) : 5N3autoE-1, 4C21, 4C22. Fiche courte avant chaque ceinture : règle, exemple résolu, question non notée.",
           "niveau": "4e",
           "theme": "Nombres et calculs",

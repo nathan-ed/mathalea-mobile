@@ -40,6 +40,9 @@ Design (« les dev MathALÉA en charge du design vont me tomber dessus »)
 - Rien d'« AI-like » : pas de dégradés, pastilles décoratives, slogans, texte
   de remplissage ni placeholder. Chaque texte porte une information ou une
   action (« aucun placeholder ou dead text avec moi »).
+- Ni « tu » ni « vous » dans l'app (Nathan, 2 décembre 2026 : « jamais de
+  connecte-toi, jamais de tu ») : infinitif ou tournure impersonnelle
+  (« Se connecter à internet… », « Choisir sa classe », « Tester son niveau »).
 - Aucune tournure IA dans les textes de l'app (Nathan, 26 novembre 2026) :
   écrire ce qu'un enseignant dirait en classe, avec les mots de l'action.
   Refusé : « Conseillé après… », « Il faut 4/4 », « en priorité »,
@@ -190,7 +193,31 @@ fait très IA », fiches « très IA » ; recherche dans `docs/recherche-ui-mobi
   après une refonte : `e2e/vitrine.mjs`.
 - Compatibilité : iOS / iPadOS 16.4 et macOS 11 minimum (`tauri.conf.json`,
   lookbehind et color-mix du moteur et de Tailwind 4) ; écran « Appareil trop
-  ancien » / « Mise à jour nécessaire » dans `app.html`.
+  ancien » / « Mise à jour nécessaire » dans `app.html`. Chantier iOS 15.4
+  (Nathan, 4 décembre 2026) : le CSS de Tailwind 4 a ses replis pour Safari
+  15.4, le vrai obstacle est les lookbehind. 5N1E-5 et les applications
+  externes sont sortis du moteur (`horsMoteur.ts`) ; les autres viennent de
+  MathALÉA, d'apigeom et de compute-engine (MR à la source : !10714,
+  apigeom!89). Contrôle de tout ce que Safari 15.4 ne connaît pas
+  (`scripts/compat-ios15.mjs` : expressions régulières, syntaxe, fonctions
+  récentes ; constats connus dans `scripts/compat-ios15-connus.json`), par
+  `tests/compat-ios15.test.ts` (moteur) et l'étape `compat-ios15` de
+  `verifier-release.sh` (moteur et app construite) : aucun nouveau. Fonctions
+  récentes comblées dans le moteur : `moteur/fichiers/src/moteur/compat.ts`.
+  Les deux lookbehind de compute-engine ne se déclenchent pas dans MathALÉA
+  (analyseur de types internes, `\qty`/`\SI`) : 0 sur les 7797 tests
+  unitaires, compute-engine instrumenté (4 décembre 2026). Plus tard, avec
+  le MacBook Pro de Nathan (décembre 2026) : simulateur iOS 15 dans Xcode
+  (son Safari est celui d'iOS 15 ; runtime à télécharger, ou Xcode plus
+  ancien par `xcodes`), app web servie par `vite preview` et inspecteur web,
+  puis script piloté par `safaridriver` (pas Playwright) qui prépare les 571
+  exercices du catalogue comme `e2e/catalogue-moteur.mjs`, enfin l'app Tauri
+  (baisser `minimumSystemVersion`, écran « Appareil trop ancien » et CSS
+  `color-mix`). Jamais de lookbehind
+  dans le code de l'app ni dans `moteur/fichiers`. `pnpm check` ne contrôle
+  pas `moteur/fichiers` : une erreur de type n'y apparaît qu'au build ou aux
+  suites e2e (variable `chemin` masquée dans `listerExercices`, vue par
+  `e2e/exercice-inconnu.mjs`).
 
 ## 2. Architecture
 
@@ -565,17 +592,50 @@ commit de MathALÉA), signé par la clé
 (forge et Google Play) et ordinateurs, jamais sur iOS tant qu'Apple n'a pas
 répondu ni avec `MATHALEA_MOTEUR_FIGE=1`. Jamais le moteur de mathalea.fr.
 Au lancement (Nathan, 2026-11-18 : les élèves ne doivent pas avoir à
-rouvrir l'app ; 2026-11-26, testeurs : « une roue qui tourne et qui est très
-embêtante »), `chargerMoteur` lance la recherche et le téléchargement de la
-nouvelle version mais ne l'attend que 1,5 s (`ATTENTE_LANCEMENT`) ; au-delà
-l'app s'ouvre avec le moteur qu'elle a, le téléchargement continue en tâche
-de fond, et le nouveau moteur sert au prochain lancement ou au retour dans
-l'app après 5 min d'absence (`appliquerMiseAJourAuRetour` recharge la page,
-l'écran quitté et son brouillon reviennent). Pas de plafond de
+rouvrir l'app ; 2026-12-07 : « même le téléchargement, on a de toute manière
+le bandeau sur l'accueil »), `choisirMoteur` lance la recherche et le
+téléchargement de la nouvelle version sans jamais l'attendre : l'app s'ouvre
+avec le moteur qu'elle a, et le nouveau sert quand l'élève touche « Mettre à
+jour » sur l'accueil ou au prochain lancement. Jamais de rechargement au
+retour dans l'app (2026-12-07 : « si ouverte, elle n'a pas besoin de tout
+recharger »).
+
+Lancement rapide (2026-12-07 : « s'il s'affiche l'accueil mais on ne peut pas
+toucher c'est pire », « moins de 3 s pour le premier exo ») : l'accueil
+n'attend que la feuille de style du moteur et les données de l'élève (copie
+du référentiel en stockage) ; ensuite le moteur est préchargé
+(`modulepreload`) puis exécuté morceau par morceau en arrière-plan
+(`executerMoteurEnFond`, manifeste `etapes`, `respirer` entre deux : une image
+et 0,5 s de calme après chaque geste), puis `prechauffer`. Le moteur est
+construit pour s'y prêter : un morceau par paquet et par fichier JSON
+(`morceau()`), `new ComputeEngine()` des modules communs de MathALÉA créés au
+premier usage (`aLaDemande.ts`). Ne jamais réintroduire une exécution du
+moteur d'un seul tenant pendant que l'accueil est affiché, ni un
+préchargement avant que l'accueil soit dessiné (+0,2 s). Mesurer avant et
+après tout changement du lancement : processeur ralenti 4 fois (CDP
+`Emulation.setCPUThrottlingRate`), profil de navigateur neuf (le cache de
+code de V8 fausse tout), élève qui a déjà ses parcours, tâches longues
+(`PerformanceObserver` `longtask`) et `largest-contentful-paint`. Pas de plafond de
 durée au téléchargement : 20 s de connexion puis 20 s sans octet reçu (`client()`
 de `moteur.rs`), un téléchargement qui avance va jusqu'au bout ; en cas
-d'échec, l'app s'ouvre avec le moteur qu'elle a. `mettre_a_jour_moteur` ne fige jamais `SESSION`
-(`SESSION.get()`), seul `moteur_telecharge` le fait.
+d'échec, l'app s'ouvre avec le moteur qu'elle a. `SESSION` (moteur de la page) est choisi par
+`moteur_telecharge` **à chaque chargement de la page**, jamais par `mettre_a_jour_moteur`.
+Jusqu'au 3 décembre 2026 il l'était une fois par processus (`OnceLock`) : un téléphone
+garde l'app en mémoire des jours, le moteur téléchargé ne servait donc jamais, même
+après le rechargement au retour (Nathan : « le moteur ne se met pas à jour sur
+l'app »). Depuis, l'accueil propose « Mettre à jour » dès qu'un moteur plus récent
+est publié (`moteur_disponible` ne lit que l'annonce signée) : téléchargement en
+tâche de fond, rechargement au toucher (seulement depuis l'accueil, jamais en
+séance), « Réessayer » en cas d'échec. Un moteur téléchargé qui ne se charge pas
+(`moteur_inutilisable`, clé `moteur-inutilisable`) n'est plus proposé. Une
+recherche ou installation à la fois (`VERROU`). Suite `e2e/mise-a-jour-moteur.mjs`
+(dans `verifier-release.sh`, après `pnpm tauri build --debug --no-bundle`) : la vraie
+app de bureau sous Xvfb, moteur publié par un serveur local (8811 : lent, normal ou
+en panne) et signé par une clé jetable, acceptée par `MATHALEA_MOTEUR_CLE` dans une
+app de développement seulement (`cle_de_verification`, `debug_assertions`) ; toucher
+réel par xdotool, page lue par l'inspecteur WebKit (`WEBKIT_INSPECTOR_HTTP_SERVER`,
+9223) ; la ligne d'annonce porte `data-moteur` (son état). Elle échoue si le moteur
+téléchargé n'est pas utilisé sans relancer l'app (vérifié en remettant l'`OnceLock`).
 Détails : `docs/developpement.md`, « Moteur publié sur la forge ».
 - Catalogue de l'Explorer (Nathan, 2026-11-04 : « ne pas les avoir hardcoded
   dans l'app », « un dossier FR et un dossier CH ») : **pas dans l'app**. Un
@@ -826,7 +886,12 @@ Environnement (machine de Nathan)
   session, `{"publier": "moteur", "commit": "main"}` (dernier commit de main
   de MathALÉA, lu par la CI : la session n'a pas besoin de la forge ; ou un
   commit complet ; sans `commit`, `moteur/COMMIT` de la branche) ou
-  `{"publier": "vX.Y.Z"}` (`"testflight": true` en option) ; mode d'emploi
+  `{"publier": "vX.Y.Z"}` (`"testflight": true` en option) ou, pour passer
+  une version déjà publiée d'une piste Google Play à une autre (Nathan,
+  30 novembre 2026 : « on release 0.8.3 dans Google »),
+  `{"promouvoir": "vX.Y.Z", "de": "internal", "vers": "production"}` (même
+  bundle, ni vérification ni construction, `scripts/promouvoir-google-play.mjs`
+  après l'approbation, release cherchée par son nom « X.Y.Z ») ; mode d'emploi
   `publication/LISEZMOI.md`. `demande.yml` (sans secret) relaie à
   `publication.yml` par `workflow_run` : ce dernier tourne toujours dans sa
   version de main. Vérification complète en CI, puis approbation de Nathan
@@ -881,8 +946,25 @@ Environnement (machine de Nathan)
   `internal` (test interne), `alpha` (test fermé « Test 1 », adresses Gmail
   des bêta-testeurs inscrits auprès de Nathan) ; **sans `piste`, envoi en
   production**. Un code déjà importé : « Ajouter à partir de la bibliothèque ».
-  Avertissements `setStatusBarColor` : androidx, rien à faire (ticket forge
-  #5, bord à bord Android 15). Symboles natifs absents : ticket #6. Taille
+  Bord à bord Android 15 (ticket forge #5, décembre 2026) : même la
+  dernière version d'androidx (`activity` 1.13.0) appelle
+  `setStatusBarColor` et `setNavigationBarColor` dans `enableEdgeToEdge()`,
+  que la Play Console signale. `MainActivity.bordABord()` le remplace :
+  rien à partir d'Android 15 (imposé), avant `setDecorFitsSystemWindows`,
+  encoche `ALWAYS` (Android 11+), couleurs des barres par le thème
+  (`values*/themes.xml`, `barre_navigation` dans `values*/colors.xml`).
+  Contrôle : `dexdump -d classes.dex` de l'APK, aucun `Window;.setStatusBarColor`.
+  Symboles natifs (ticket #6) : `ndk { debugSymbolLevel = "SYMBOL_TABLE" }`
+  (release), `ndkPath` et `ndkVersion` lus dans `NDK_HOME` (sinon CXX1100,
+  NDK ignoré), `CARGO_PROFILE_RELEASE_STRIP=none` posé par `BuildTask.kt`
+  (Cargo garde les symboles, Gradle dépouille), et `keepDebugSymbols`
+  limité aux variantes debug (`androidComponents`) : le gabarit de Tauri le
+  mettait dans le bloc `debug`, où il s'appliquait en fait à toute
+  l'app ; Gradle ne dépouillait rien en release et disait « native debug
+  metadata has already been stripped » (taille identique avant et après
+  son dépouillement). Contrôle : l'AAB contient
+  `BUNDLE-METADATA/com.android.tools.build.debugsymbols/`, le `.so` de l'APK
+  n'a plus de `.symtab` (`readelf -S`). Taille
   de l'APK (+15 Mo en 0.4.12, Typst embarqué) : acceptée par Nathan, pas de
   ticket. Le `.aab`
   (70 Mo) ne va pas sur la forge. Historique des envois : `docs/historique.md`.
@@ -983,6 +1065,13 @@ Environnement (machine de Nathan)
   `FORMATS=1 FORMAT=dnd node e2e/parcours-az.mjs e2e/formats-reponse.json`,
   `CORRECTION=parcours` pour la correction à la fin), plusieurs fois, puis
   les groupes `az` ensemble.
+- `relier-etiquettes` (3 décembre 2026) : `parcours-az.mjs` relie au doigt (étiquette de
+  gauche puis de droite, chaque trait vérifié par `liensEleve`, refait au plus deux fois),
+  jamais en écrivant la réponse. Deux exercices dans les formats : bd726 (texte) et 3mA2-22
+  (courbes). Étiquettes à figures (`relier-etiquettes__etiquette--figure`, MathALÉA !10666) :
+  colonnes côte à côte et figure entière dans son étiquette, sinon échec (« colonnes
+  empilées »). Avant le moteur qui contient !10666, 3mA2-22 n'a pas de figures dans ses
+  étiquettes et ce contrôle ne s'applique pas.
 - Contrôle des claviers (`scripts/verifier-claviers.sh`, étape `claviers` de
   `verifier-release.sh`, 3 min) : `scripts/claviers/telecharger-explorer.mjs`
   lit le vrai kDrive de l'Explorer ; `scripts/claviers/claviers.test.ts` est

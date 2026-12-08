@@ -25,6 +25,32 @@ un **paquet moteur** construit depuis le dépôt MathALÉA (branche
   version demande la forge de MathALÉA. Pour une version publiée sans
   archive, `scripts/moteur-depuis-app.py` extrait le moteur du binaire Linux
   de la release (`.deb`) et le contrôle avec `manifest.json`.
+- Exercices hors du moteur (`moteur/fichiers/src/moteur/horsMoteur.ts`) :
+  les applications externes (`apps/`, iframes vers d'autres sites) et
+  5N1E-5 (corrigé par `@millesimaths/engine`, qui embarque sa propre
+  compute-engine : 7 Mo et 28 lookbehind). Le plugin `exercicesHorsMoteur`
+  de `vite.moteur.config.ts` les retire du catalogue construit ;
+  `listerExercices` ne les propose pas et `preparerExercice` rend un
+  exercice vide marqué `horsMoteur` (la séance dit qu'il n'est pas dans
+  l'app).
+- Compatibilité iOS 15 (Safari 15.4) du JavaScript : `scripts/compat-ios15.mjs`
+  lit l'arbre syntaxique (acorn) du moteur et de l'app construits et relève
+  ce que Safari 15.4 ne connaît pas et qu'esbuild ne traduit pas :
+  lookbehind (`(?<=…`, `(?<!…`, Safari 16.4 ; esbuild les laisse en
+  `new RegExp("…")`, qui lève « Invalid group specifier name » à
+  l'exécution), drapeau `v`, groupes nommés en double, modificateurs, bloc
+  `static` de classe, attributs d'import, fonctions récentes (`toSorted`,
+  `Object.groupBy`, `Promise.withResolvers`…). Un appel protégé (`?.()`,
+  `typeof`) n'est pas un défaut. `toSorted`, `toReversed` et `toSpliced` sont
+  comblées dans le moteur par `moteur/fichiers/src/moteur/compat.ts` (4C20-2).
+  Ne voit pas le CSS (`color-mix`, `@property` : écran « Appareil trop ancien »
+  de `app.html`). `tests/compat-ios15.test.ts` refuse toute lookbehind dans
+  le code de l'app et dans `moteur/fichiers`, et, dans le moteur construit,
+  tout constat autre que ceux de `scripts/compat-ios15-connus.json` (MathALÉA
+  !10714, apigeom!89, compute-engine : à corriger à la source ; un disparu est
+  signalé, à retirer de la liste). `verifier-release.sh` contrôle aussi l'app
+  construite (étape `compat-ios15`). Relevé :
+  `node scripts/compat-ios15.mjs static/moteur build/_app`.
 - `src/lib/moteur.ts` le charge (`import()` dynamique) et vérifie la version
   d'API (`API_MOTEUR`).
 - API : `preparerExercice` (uuid, paramètres, graine), `afficher` (KaTeX,
@@ -583,6 +609,56 @@ ancienne app.
   panneau ne rouvre plus le clavier sur la correction.
 - Guide en ligne (Pages de la forge), `.ipa` non signée pour iPhone et iPad.
 
+## Tickets #2 à #6 de la forge (décembre 2026)
+
+- #4 : référence d'un exercice relue dans le référentiel du moteur
+  (`src/lib/references.svelte.ts`) : par uuid, celle du niveau du parcours,
+  sinon celle du fichier si elle existe encore dans le pays, sinon la
+  première du pays, sinon la française, sinon celle du fichier. Index posé
+  par `lireReperes` (`+page.svelte`), au changement de pays aussi. Sert à
+  l'impression, aux signalements (le mail donne aussi l'ancienne référence
+  du fichier) et à la recherche de l'accueil. Le 1er décembre 2026, 416
+  étapes sur 571 d'`explorer/` et de la démonstration avaient une référence
+  périmée (surtout le référentiel suisse du 5 novembre). Suite
+  `e2e/references.mjs` : France et Suisse (Nathan : « si on est en CH on a
+  les notations CH »).
+- #3 : la recherche de l'accueil trouve aussi les parcours de l'Explorer
+  absents de l'accueil et les fiches de cours, résultats groupés (Mes
+  parcours, Explorer, Fiches) ; `chercherFiches` lit aussi le contenu des
+  fiches, celles trouvées par leur titre d'abord.
+- #2 : onglet Fiches, « Imprimer les exercices du chapitre » sous un
+  chapitre ouvert (`exercicesDuChapitre`) : exercices de tous les parcours
+  de l'élève de ce chapitre, chacun une fois (même uuid et mêmes réglages),
+  sans fiche de cours ; même panneau d'impression (corrections, 1 à 4
+  versions). Suite `e2e/recherche-impression-chapitre.mjs` (#2 et #3).
+- #5 (avertissements Google Play sur Android 15) : `enableEdgeToEdge()`
+  d'androidx appelait `setStatusBarColor` et `setNavigationBarColor`,
+  obsolètes sous Android 15, même dans la dernière version d'androidx.
+  Remplacé par `bordABord()` (`MainActivity.kt`) : rien sous Android 15
+  (bord à bord d'office), sinon `setDecorFitsSystemWindows(false)` et
+  l'encoche ; les couleurs des barres viennent du thème (`themes.xml`,
+  `barre_navigation` dans `values*-v26` et `values*-v29`). Contrôle :
+  `dexdump` du `classes.dex` de l'APK, plus aucun appel à ces deux
+  fonctions. Confirmation au prochain envoi à la Play Console.
+- #6 (symboles de débogage du code natif) : la Play Console demandait la
+  table des symboles du `.so` Rust, pour lire les plantages natifs avec des
+  noms de fonctions. `ndk.debugSymbolLevel = "SYMBOL_TABLE"` (release),
+  `ndkPath` et `ndkVersion` lus dans `NDK_HOME` (`app/build.gradle.kts`),
+  `CARGO_PROFILE_RELEASE_STRIP=none` (`BuildTask.kt`), et `keepDebugSymbols`
+  limité aux variantes debug : le gabarit de Tauri le mettait dans le bloc
+  `debug`, d'où il s'appliquait à toute l'app, et Gradle ne dépouillait ni
+  n'extrayait rien en release. Contrôle : l'AAB contient
+  `BUNDLE-METADATA/com.android.tools.build.debugsymbols/` et le `.so` de
+  l'APK n'a plus de `.symtab`. L'AAB grossit (50 à 94 Mo sur l'essai sans
+  LTO), pas ce que télécharge l'élève.
+- Impression, hors tickets : avec MathALÉA fc1adc7c3, une aide
+  (`ajouterAide`, note de bas de page en Typst) suivie de « ( » faisait
+  échouer le PDF (« expected comma », 3G22 dans `ch-11ls-transformations`) :
+  Typst lisait `#footnote[…](…)` comme un appel. htmlToTypst coupe l'appel
+  après `#strong[…]` mais pas après une note ; `couperApresNotes`
+  (`moteur/fichiers/src/moteur/index.ts`) ajoute une espace sans chasse.
+  À reverser dans MathALÉA (garde de `htmlToTypst` sur les segments `]`).
+
 ## Prochaine version (après la 0.4.12, numéro à choisir)
 
 Sur `main` depuis la 0.4.12 : retours des testeurs du 4 novembre (5685170),
@@ -786,16 +862,45 @@ Ancien fonctionnement (moteur publié par mathalea.fr, désactivé le
 - Pourquoi signer : le moteur téléchargé s'exécute avec les droits de l'app.
   HTTPS protège le trajet, pas le serveur : la signature empêche qu'un accès
   au serveur web suffise pour envoyer du code à toutes les apps.
-- App : au lancement, `chargerMoteur()` prend le plus récent entre le moteur
+- App : au lancement, `choisirMoteur()` prend le plus récent entre le moteur
   livré et le moteur téléchargé (`moteur://`, repli sur le livré en cas
   d'échec), puis `mettre_a_jour_moteur` cherche une publication plus récente :
   signature, même `API_MOTEUR`, taille et SHA-256, extraction dans
-  `<données>/moteurs/`. Au lancement, l'app attend cette mise à jour 1,5 s au
-  plus (`ATTENTE_LANCEMENT`, 26 novembre 2026 : la roue du lancement gênait) :
-  arrivée à temps, elle sert tout de suite ; sinon elle finit en tâche de fond
-  et sert au lancement suivant, ou au retour dans l'app après 5 min d'absence
-  (`appliquerMiseAJourAuRetour` : rechargement, l'écran quitté revient).
+  `<données>/moteurs/`. Cette mise à jour n'est jamais attendue (Nathan,
+  7 décembre 2026 : « même le téléchargement, on a de toute manière le
+  bandeau sur l'accueil ») : elle sert quand l'élève touche « Mettre à jour »
+  sur l'accueil, ou au lancement suivant, jamais par un rechargement au retour
+  dans l'app (« si ouverte, elle n'a pas besoin de tout recharger »).
   Réglages : version du moteur et recherche manuelle.
+- Lancement (7 décembre 2026 : « 3,5 s c'est plus long que le lancement du
+  site », « s'il s'affiche l'accueil mais on ne peut pas toucher c'est
+  pire », « moins de 3 s pour le premier exo ») :
+  - l'accueil n'attend que la feuille de style du moteur
+    (`chargerStyleMoteur`) et les données de l'élève, lues en parallèle ; les
+    repères et l'index du référentiel viennent d'une copie (`referentiel`,
+    recalculée à l'accueil quand le moteur ou l'app change) ;
+  - une fois l'accueil dessiné, `moteurEnFond()` précharge le code du moteur
+    (`modulepreload` : téléchargé et compilé hors du fil principal ; lancé
+    plus tôt, il retardait l'accueil de 0,2 s), puis
+    `executerMoteurEnFond()` exécute ses morceaux un par un dans l'ordre du
+    manifeste (`etapes`), une image dessinée entre deux et une demi-seconde de
+    calme après chaque geste de l'élève (`respirer`) ; puis `initialiser` et
+    `prechauffer(respirer)` (moteurs de calcul créés d'avance, un par tâche) ;
+  - une action qui demande le moteur avant la fin (séance, fiche, test,
+    relecture, impression) exécute le reste d'un coup sous l'écran de
+    chargement (`avecMoteur`) ;
+  - un moteur sans `etapes` (publié avant le 7 décembre 2026) s'exécuterait
+    d'un seul tenant (1 à 2 s d'accueil gelé) : il attend la première action ;
+  - côté moteur (`moteur/fichiers`) : un morceau par paquet de node_modules et
+    par fichier de données JSON (`morceau()` de `vite.moteur.config.ts`,
+    aucun cycle possible avec le code de MathALÉA), et les `new
+    ComputeEngine()` des modules communs de MathALÉA créés au premier usage
+    (`aLaDemande.ts`, transformation `calculALaDemande`) : 0,6 s de moins à
+    l'exécution du moteur ;
+  - mesure (Chromium, processeur ralenti 4 fois, élève qui a déjà ses
+    parcours, profil de navigateur neuf) : accueil dessiné vers 1,15 s, plus
+    gros morceau du moteur 0,19 s, première question 0,3 s après
+    « Commencer » quand l'élève a lu l'accueil avant de toucher.
 - Actualisation (`actualiser()`, `+page.svelte`) : dossiers suivis, Explorer
   et moteur sont relus au lancement, à chaque retour dans l'app
   (`visibilitychange`), au retour de la connexion et toutes les 10 minutes
@@ -939,6 +1044,11 @@ Reste à faire :
   `releases/<v>` avec l'archive du moteur, enfin envoi du `.aab` de
   `release.yml` à la Play Console (`scripts/envoyer-google-play.mjs`, piste
   `google_play` de la demande, production par défaut, `false` : aucun envoi).
+  Demande `{"promouvoir": "vX.Y.Z", "de": …, "vers": …}` : promotion Google
+  Play d'une version déjà publiée, sans vérification ni construction ; après
+  l'approbation, `scripts/promouvoir-google-play.mjs` pose le bundle de la
+  piste `de` (cherché par son nom, « X.Y.Z ») sur la piste `vers`. Accès à
+  l'API commun aux deux scripts : `scripts/google-play-api.mjs`.
 - Préqualifiant v11 : voir `explorer/prequalifiant-manques.md`.
 - Tests : `node e2e/reponses-elements.mjs` (téléphone et bureau, réponses
   attendues régénérées avec la graine de la séance), aussi en CI ;
@@ -1239,7 +1349,7 @@ Suite de la revue du 13 novembre 2026 (Nathan : « tout cela est super »).
 - Barrettes (`barrettes`, `texteBarrettes` dans `revisions.ts`,
   `Ceinture.svelte`) : une ceinture obtenue gagne une barrette quand tous ses
   exercices atteignent la boîte 4 (réussis de nouveau après une semaine), une
-  deuxième à la boîte 5 (trois semaines de plus, « ceinture durable »).
+  deuxième à la boîte 5 (trois semaines de plus, « ceinture confirmée », « durable » avant le 2 décembre 2026).
   D'après `sommet`, la boîte la plus haute atteinte : une barrette n'est
   jamais retirée, comme la ceinture. Affichées dans le Suivi (onglet
   Ceintures, par chapitre : le parcours le plus consolidé fait foi), sur la

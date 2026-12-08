@@ -63,7 +63,7 @@ for (const original of choisis) {
     await pause(page, 1200)
     const ceinture = `${nomCeinture(p, k)} · ${palier.titre}`
     // Fiche de cours : toutes les étapes dévoilées
-    const fiche = page.getByRole('button', { name: 'Commencer l’entraînement' })
+    const fiche = page.getByRole('button', { name: 'Commencer les exercices' })
     if (await fiche.count()) {
       for (let i = 0; i < 40; i++) {
         const suite = page.getByRole('button', { name: /^(Voir la première étape|Étape suivante)$/ })
@@ -71,9 +71,9 @@ for (const original of choisis) {
         await suite.first().click()
         await pause(page, 150)
       }
-      // Questions « À toi » : la bonne réponse, pour voir l'explication donnée à l'élève
+      // Questions « À essayer » : la bonne réponse, pour voir l'explication donnée à l'élève
       const questions = (palier.fiche?.blocs ?? []).filter((b) => b.type === 'question')
-      const sections = page.getByRole('region', { name: 'À toi' })
+      const sections = page.getByRole('region', { name: 'À essayer' })
       for (let i = 0; i < Math.min(questions.length, await sections.count()); i++) {
         const b = questions[i]
         const sct = sections.nth(i)

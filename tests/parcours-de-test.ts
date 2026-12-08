@@ -148,7 +148,7 @@ export const catalogue: Parcours[] = [
         },
       },
       { titre: 'Soustraire', nb: 1, acces: 'seuil', seuil: 80 },
-      { titre: 'Pour aller plus loin', nb: 1, acces: 'libre', pause: { texte: 'Parcours terminé : tu sais additionner et soustraire des relatifs.' } },
+      { titre: 'Pour aller plus loin', nb: 1, acces: 'libre', pause: { texte: 'Parcours terminé : additionner et soustraire des relatifs est acquis.' } },
     ],
   },
   // Démonstration des ceintures : la première est orange, chaque ceinture

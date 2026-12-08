@@ -53,7 +53,7 @@
     onajouter,
     ajoute = false,
     ajoutFige = false,
-    cible = 'ton accueil',
+    cible = 'l’accueil',
     oncacher,
     cache = false,
     explorer = false,

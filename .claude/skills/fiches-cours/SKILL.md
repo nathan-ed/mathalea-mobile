@@ -83,9 +83,9 @@ convient aussi… »). Pas plus d'une idée par bloc.
 
 ## Ton et rédaction
 
-- Français, phrases courtes, impersonnel (« on », infinitif). Le tutoiement
-  est réservé aux questions (titre « À toi » mis par l'app) et à leurs
-  explications si besoin.
+- Français, phrases courtes, impersonnel (« on », infinitif). Jamais de
+  tutoiement ni de vouvoiement, même dans les questions (titre « À essayer »
+  mis par l'app) et leurs explications (Nathan, 2 décembre 2026).
 - Chaque phrase apporte une information. Aucun texte de remplissage, aucune
   formule d'encouragement, aucun émoji, aucun style « IA ». Pas de tiret
   cadratin.

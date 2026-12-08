@@ -118,7 +118,7 @@ for (const a of appareils) {
   // Quitter en supprimant la tentative (une tentative en cours se reprendrait
   // d'un toucher sur la tuile), puis rouvrir la page du parcours
   await toucher(page, page.getByRole('button', { name: 'Quitter' }))
-  await toucher(page, page.getByRole('button', { name: 'Supprimer la tentative' }))
+  await toucher(page, page.getByRole('button', { name: 'Supprimer cet essai' }))
   await toucher(page, page.getByRole('button', { name: 'Supprimer', exact: true }))
   // On arrive à la page du parcours ou à l'accueil selon l'origine de l'activité
   const actions = page.getByRole('button', { name: 'Autres actions' })

@@ -4,7 +4,7 @@
 // questions passées, bilan « Correction vue » (pnpm dev seulement).
 //   CAPTURES=<dossier> THEME=clair|sombre node e2e/papier.mjs
 import { chromium } from 'playwright'
-import { pagePrete, SANS_BRIDAGE } from './attente.mjs'
+import { pagePrete, SANS_BRIDAGE, scoreEnTete } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const captures = process.env.CAPTURES ?? '.'
@@ -58,7 +58,7 @@ for (const correction of ['question', 'parcours']) {
     for (const q of [1, 2]) {
       const traits = await page.locator('main svg.mathalea2d').first().locator('path, line, polyline, polygon').count()
       ok(traits > 0, `${nom} : question ${q}, segments de la figure tracés (${traits})`)
-      if (q === 1 && correction === 'question') ok((await page.locator('header').first().innerText()).includes('0/1'), `${nom} : le score ne compte que la question à réponse`)
+      if (q === 1 && correction === 'question') ok(!(await scoreEnTete(page)), `${nom} : aucun score dans la barre du haut (score au bilan)`)
       ok(!(await texte(page)).includes('Correction'), `${nom} : question ${q}, correction cachée avant le toucher`)
       await voir.first().click()
       await pagePrete(page)
@@ -86,9 +86,9 @@ for (const correction of ['question', 'parcours']) {
       await verifier.click()
       await page.getByRole('button', { name: 'Voir le bilan' }).filter({ visible: true }).click({ timeout: 30_000 })
     } else {
-      await page.getByRole('button', { name: 'Soumettre la tentative' }).filter({ visible: true }).click()
+      await page.getByRole('button', { name: 'Terminer l’essai' }).filter({ visible: true }).click()
       ok(!(await page.getByRole('dialog').count()), `${nom} : soumission sans avertissement (questions papier non comptées)`)
-      await page.getByRole('button', { name: 'Soumettre quand même' }).click({ timeout: 3000 }).catch(() => {})
+      await page.getByRole('button', { name: 'Terminer quand même' }).click({ timeout: 3000 }).catch(() => {})
       await page.getByRole('button', { name: 'Voir le bilan' }).filter({ visible: true }).click({ timeout: 120_000 })
     }
     await pagePrete(page)

@@ -420,6 +420,55 @@ async function repondre(e, n, k, a) {
       }
       return
     }
+    case 'relier-etiquettes': {
+      // Comme un élève : toucher l'étiquette de gauche, puis celle de droite.
+      // La réponse n'est jamais écrite dans l'élément : chaque trait vient d'un toucher
+      const hote = main.locator(`#relier-etiquettes${q}`)
+      await hote.waitFor()
+      const colonne = (cote) => hote.locator(`.relier-etiquettes__colonne--${cote} .relier-etiquettes__etiquette`)
+      // Étiquettes à figures (courbes à relier, 3mA2-22) : sur un téléphone,
+      // les deux colonnes côte à côte et chaque figure entière dans son
+      // étiquette ; empilées, on reliait sans voir les courbes (décembre 2026)
+      if (await hote.locator('.relier-etiquettes__etiquette--figure').count()) {
+        const defaut = await hote.evaluate((h) => {
+          const rect = (x) => x.getBoundingClientRect()
+          const g = [...h.querySelectorAll('.relier-etiquettes__colonne--gauche .relier-etiquettes__etiquette')]
+          const d = [...h.querySelectorAll('.relier-etiquettes__colonne--droite .relier-etiquettes__etiquette')]
+          if (!g.length || !d.length) return 'une colonne vide'
+          if (Math.abs(rect(g[0]).top - rect(d[0]).top) > 4 || rect(g[0]).right >= rect(d[0]).left) return 'colonnes empilées'
+          for (const b of [...g, ...d]) {
+            const r = rect(b)
+            const f = b.querySelector('.relier-etiquettes__figure svg')
+            if (!f) return `étiquette ${b.dataset.etiquette} sans figure`
+            const s = rect(f)
+            if (s.width < 80) return `figure ${b.dataset.etiquette} illisible (${Math.round(s.width)} px)`
+            if (s.left < r.left - 1 || s.right > r.right + 1 || s.top < r.top - 1 || s.bottom > r.bottom + 1) return `figure ${b.dataset.etiquette} coupée`
+          }
+          return ''
+        })
+        if (defaut) throw new Error(`relier-etiquettes : ${defaut}`)
+      }
+      const liens = () => hote.evaluate((h) => (h.liensEleve ?? []).map((l) => JSON.stringify([l.gauche, l.droite])))
+      for (const { gauche, droite } of JSON.parse(texteDe(v.reponse) || '[]')) {
+        const cle = JSON.stringify([gauche, droite])
+        for (let essai = 0; ; essai++) {
+          // Une étiquette restée choisie après un toucher perdu : l'élève la touche pour la relâcher
+          const choisie = hote.locator('.relier-etiquettes__etiquette.is-selected')
+          if (await choisie.count()) await toucher(e, choisie.first())
+          await pause(page)
+          await toucher(e, colonne('gauche').and(hote.locator(`[data-etiquette="${gauche}"]`)))
+          await pause(page)
+          await toucher(e, colonne('droite').and(hote.locator(`[data-etiquette="${droite}"]`)))
+          if (await jusqua(async () => (await liens()).includes(cle), { timeout: 3_000, quoi: 'trait tracé' }).then(() => true, () => false)) break
+          if (essai >= 2) throw new Error(`lien ${gauche} → ${droite} jamais tracé`)
+        }
+      }
+      // Autant de traits que de liens attendus : un toucher de trop n'en a pas déplacé un autre
+      const traits = await hote.locator('line.relier-etiquettes__trait').count()
+      const voulus = JSON.parse(texteDe(v.reponse) || '[]').length
+      if (traits !== voulus) throw new Error(`relier-etiquettes : ${traits} traits pour ${voulus} liens`)
+      return
+    }
     case 'traceur-de-courbe': {
       // Tableau de valeurs rempli avec des abscisses régulières de l'intervalle
       // et leurs images, posé comme MathALÉA recharge une réponse ; un toucher d'abord
@@ -757,19 +806,51 @@ async function repondre(e, n, k, a) {
           .map(({ d, a }) => { const r = d.getBoundingClientRect(); return { v: nombre(a), cx: r.x + r.width / 2 } })
         const axe = [...fig.querySelectorAll('svg line')].map((l) => l.getBoundingClientRect()).sort((p, q) => q.width - p.width)[0]
         if (graduations.length < 2 || !axe || !Number.isFinite(x)) return null
-        const [g1, g2] = [graduations[0], graduations[graduations.length - 1]]
-        return { x: g1.cx + ((x - g1.v) * (g2.cx - g1.cx)) / (g2.v - g1.v), y: axe.y + axe.height / 2, abscisse: x }
-      })
-      // Figure montée puis réduite à la largeur de l'écran : attendre une position stable
-      let cible = null
-      for (let i = 0, avant = null; i < 20; i++) {
-        await pause(page, 300)
-        const c = await lire()
-        if (c && avant && Math.abs(c.x - avant.x) < 1) {
-          cible = c
-          break
+        // Traits de graduation (verticaux, sur l'axe). Le centre d'une étiquette
+        // n'est pas exactement sur son trait (« −0,05 ») : au millième près sur un
+        // téléphone (5 px par millième), l'écart faisait poser le point voisin
+        // (9QCM-22, 2 décembre 2026). Chaque étiquette est rattachée à son trait,
+        // et la cible au trait le plus proche (la figure aimante sur ces traits).
+        const traits = [...fig.querySelectorAll('svg line, svg path')]
+          .map((l) => l.getBoundingClientRect())
+          .filter((r) => r.width < 2 && r.height > 2 && r.top <= axe.y + 1 && r.bottom >= axe.y + axe.height - 1)
+          .map((r) => r.x + r.width / 2)
+        const auTrait = (cx, max) => {
+          const t = traits.reduce((m, v) => (Math.abs(v - cx) < Math.abs(m - cx) ? v : m), Infinity)
+          return Math.abs(t - cx) <= max ? t : cx
         }
-        avant = c
+        const [g1, g2] = [graduations[0], graduations[graduations.length - 1]].map((g) => ({ ...g, cx: auTrait(g.cx, 12) }))
+        const brute = g1.cx + ((x - g1.v) * (g2.cx - g1.cx)) / (g2.v - g1.v)
+        return { x: auTrait(brute, 4), y: axe.y + axe.height / 2, abscisse: x }
+      })
+      // Figure montée puis réduite à la largeur de l'écran : attendre qu'elle ne
+      // bouge plus (même cadre pendant 20 images de suite), puis lire la position.
+      // `pause` n'attend que la fin du travail de la page : les deux lectures
+      // « stables » d'avant se faisaient au même instant, et sous charge la figure
+      // se réduisait encore ensuite, le point tombait à côté (9QCM-22, 2 décembre 2026)
+      const immobile = () =>
+        main.locator(`[id^="apigeomEx${n}F"]`).first().evaluate(
+          (fig) =>
+            new Promise((fini) => {
+              let avant = ''
+              let stables = 0
+              let images = 0
+              const tour = () => {
+                const r = fig.getBoundingClientRect()
+                const cadre = [r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join()
+                stables = cadre === avant ? stables + 1 : 0
+                avant = cadre
+                if (stables >= 20 || ++images > 600) fini(stables >= 20)
+                else requestAnimationFrame(tour)
+              }
+              requestAnimationFrame(tour)
+            }),
+        )
+      let cible = null
+      for (let i = 0; i < 5 && !cible; i++) {
+        await pause(page)
+        await immobile()
+        cible = await lire()
       }
       if (!cible) {
         // « Trace un segment de longueur a/b u.l » : l'unité est le segment de
@@ -820,6 +901,7 @@ async function repondre(e, n, k, a) {
         }
         throw new Error('touché seulement : apigeom-figure (construction)')
       }
+      if (process.env.TRACE_APIGEOM) console.log(`apigeom : abscisse ${cible.abscisse}, toucher (${cible.x.toFixed(1)}; ${cible.y.toFixed(1)})`)
       await (e.touche ? page.touchscreen.tap(cible.x, cible.y) : page.mouse.click(cible.x, cible.y))
       return
     }
@@ -875,6 +957,9 @@ async function repondre(e, n, k, a) {
       // signe ou le zéro reste dans la case, comme le fait l'élève
       if (a.format === 'tableau-signes-variations') {
         const cases = JSON.parse(attendu)
+        // Plusieurs réponses acceptées dans une case ([attendue, ...autres],
+        // saisie guidée de MathALÉA depuis décembre 2026) : l'élève en écrit une
+        for (const [k, x] of Object.entries(cases)) if (Array.isArray(x)) cases[k] = x[0]
         for (const [k, x] of Object.entries(cases))
           if (!k.startsWith('L0C') && typeof x === 'string' && /^\|+0?$/.test(x)) {
             cases[k] = x.replace(/\|+/, '')
@@ -986,7 +1071,7 @@ async function jouerSeance(e, p, nomCeinture) {
       }
       if (process.env.DEBUG) console.log('retours', await page.locator('main').evaluate((m) => [...m.querySelectorAll('[id^="feedbackEx"]')].map((x) => x.id + ' : ' + x.textContent.trim()).join(' | ')))
       // Bouton du bas : vérifier la question ou soumettre la page
-      const bas = page.locator('footer').getByRole('button', { name: /^(Vérifier|Soumettre l’exercice|Soumettre)$/ })
+      const bas = page.locator('footer').getByRole('button', { name: /^(Vérifier|Vérifier l’exercice|Vérifier les réponses)$/ })
       if (await bas.count()) {
         if (await bas.first().isDisabled()) {
           problemes.push(`${etiquette}: Vérifier reste inactif après la réponse`)
@@ -1007,7 +1092,7 @@ async function jouerSeance(e, p, nomCeinture) {
     for (const c of await incoherencesVert(page)) problemes.push(`couleur de la correction (${c})`)
     await pause(page, 300)
     // Suite : question ou exercice suivant, soumission de la tentative (correction à la fin), bilan
-    const suivant = page.locator('footer').getByRole('button', { name: /^(Question suivante|Exercice suivant|Soumettre la tentative|Voir le bilan)$/ })
+    const suivant = page.locator('footer').getByRole('button', { name: /^(Question suivante|Exercice suivant|Terminer l’essai|Voir le bilan)$/ })
     if (!(await suivant.count())) {
       // Question passée : on est déjà sur la suivante, ou au garde-fou, ou au bilan
       const garde = page.getByRole('button', { name: /quand même$/ })
@@ -1038,7 +1123,7 @@ async function jouerSeance(e, p, nomCeinture) {
         { timeout: 30_000, quoi: 'arrivée au bilan' },
       ).catch(() => problemes.push('« Voir le bilan » ne mène pas au bilan'))
     }
-    if (libelle === 'Soumettre la tentative') {
+    if (libelle === 'Terminer l’essai') {
       const garde = page.getByRole('button', { name: /quand même$/ })
       if (await garde.count()) {
         if (!e.videsAttendus?.size) problemes.push(`garde-fou « ${(await garde.innerText()).trim()} » alors que tout est répondu`)
@@ -1063,7 +1148,15 @@ async function jouerSeance(e, p, nomCeinture) {
     const etape = s0.contenu.etapes[essai.etape]
     cache[essai.etape] ??= await attendues(e, { ...etape }, s0.graines[essai.etape], essai.etape)
     const att = cache[essai.etape][essai.question]
-    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${JSON.stringify(essai.reponses).slice(0, 300)}`)
+    // Figure apigeom : l'état est long, seuls les points posés (nom, coordonnées) disent ce qui s'est passé
+    const points = Object.values(essai.reponses ?? {}).flatMap((v) => {
+      try {
+        return Object.values(JSON.parse(v)).filter((x) => x?.type === 'Point').map((x) => `${x.label ?? '?'}(${x.x}; ${x.y})`)
+      } catch {
+        return []
+      }
+    })
+    problemes.push(`${etape.id} Q${essai.question} ${att?.format ?? ''} : bonne réponse comptée incorrecte. Attendu ${JSON.stringify(att?.valeur ?? att?.statuts).slice(0, 300)} ; enregistré ${points.length ? `points ${points.join(', ')}` : JSON.stringify(essai.reponses).slice(0, 300)}`)
   }
   await pause(page, 1200)
   return problemes
@@ -1170,7 +1263,7 @@ for (const f of fichiers) {
         const nom = `ceinture ${k + 1} « ${paliers[k].titre} »`
         await pause(page, 800)
         // Fiche de cours d'abord (première fois)
-        const fiche = page.getByRole('button', { name: 'Commencer l’entraînement' })
+        const fiche = page.getByRole('button', { name: 'Commencer les exercices' })
         if (await fiche.count()) {
           if (k === 0) await capture(page, `az-${p.id}-fiche`)
           await toucher(e, fiche)

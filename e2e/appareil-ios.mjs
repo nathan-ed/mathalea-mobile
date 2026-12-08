@@ -239,7 +239,7 @@ const DEMO = "https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/ma
 const champ = await attendre(await nav.$("#lien-accueil"));
 await toucher(champ);
 await champ.setValue(DEMO);
-await toucher(await attendre(await exact("Ajouter le dossier")));
+await toucher(await attendre(await exact("Ajouter le lien")));
 await attendre(await bouton("Nombres relatifs"));
 ok(true, "démonstration : la classe et ses parcours sur l’accueil");
 await capture("accueil-demonstration");
@@ -251,7 +251,7 @@ await toucher(
     '//button[starts-with(normalize-space(.), "Commencer") or starts-with(normalize-space(.), "Continuer")]',
   ),
 );
-const entrainement = await exact("Commencer l’entraînement");
+const entrainement = await exact("Commencer les exercices");
 if (await entrainement.waitForDisplayed({ timeout: 5000 }).catch(() => false))
   await toucher(entrainement);
 await attendre(await nav.$("main math-field"), 120_000);

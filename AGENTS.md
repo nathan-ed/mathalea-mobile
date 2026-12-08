@@ -22,6 +22,11 @@ toute modification.
 - Étiqueter chaque exercice avec le savoir-faire qu'il interroge réellement. Une question de révision ne doit pas gonfler la maîtrise affichée de l'objectif nouveau. Vérifier l'ordre des ceintures avec les questions générées, pas seulement leurs titres.
 
 - Français partout (interface, commentaires, documentation). Pas de tiret cadratin.
+- Ni tutoiement ni vouvoiement dans l'app (Nathan, 2 décembre 2026 : « jamais
+  de connecte-toi, jamais de tu ») : infinitif (« Se connecter à internet pour
+  télécharger les parcours. », « Choisir sa classe », « Tester son niveau »)
+  ou tournure impersonnelle. Vaut aussi pour les messages d'erreur, les
+  descriptions de parcours et les fiches.
 - Design : couleurs, polices et icônes de MathALÉA (classes Tailwind compilées
   dans `static/moteur/moteur.css`, voir `src/lib/ui/classes.ts`), formes d'une
   app de téléphone et non d'un site : barre de titre avec retour, onglets en
@@ -108,6 +113,8 @@ complète (détails dans le skill, « Vérification »).
   | … « en test interne » / « en test fermé » | `"google_play": "internal"` / `"alpha"` | Google Play sur cette piste seulement |
   | … « sans Google Play » | `"google_play": false` | rien à Google Play |
   | … « et TestFlight » / « iOS aussi » | `"testflight": true` | aussi la version iOS à TestFlight |
+  | « version de test en interne et TestFlight, sans release » | `{"publier": "vX.Y.Z", "forge": false, "google_play": "internal", "testflight": true}` | `.aab` sur la piste de test et iOS à TestFlight, après la même vérification et les mêmes approbations ; ni tag, ni release, ni installateurs, rien sur `main` (le numéro reste libre pour la vraie release) |
+  | « on release 0.8.3 dans Google », « passe la 0.8.3 en production sur Google Play » | `{"promouvoir": "v0.8.3", "de": "internal", "vers": "production"}` | le même `.aab`, déjà testé, passe de la piste interne à la production ; rien d'autre (ni construction, ni tag, ni App Store). Version déjà publiée exigée (tag sur la forge) ; `de` et `vers` : `internal`, `alpha`, `beta`, `production` |
 
   - Une demande ambiguë (« publie », « mets à jour » sans dire quoi), ou qui
     ne figure pas ici : demander avant, ne rien pousser.

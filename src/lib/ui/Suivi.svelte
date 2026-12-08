@@ -173,7 +173,7 @@
     ['activite', 'Activité'],
     ['objectifs', 'Objectifs'],
     ...(ceintures.length || ceinturesTest.length ? [['ceintures', 'Ceintures']] : []),
-    ...(seancesFaites.length && onrelire ? [['seances', 'Séances']] : []),
+    ...(seancesFaites.length && onrelire ? [['seances', 'Essais']] : []),
   ])
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -198,7 +198,7 @@
 <div class="flex flex-col gap-3 p-4">
   {#if essais.length === 0}
     <p class="py-8 text-center font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest">
-      Ton suivi apparaîtra après tes premières questions.
+      Le suivi apparaîtra après les premières questions.
     </p>
   {:else}
     <div
@@ -234,7 +234,7 @@
       <!-- Toutes les séances terminées, la plus récente d'abord : un toucher les rejoue en lecture -->
       {#each parJour as j (j.jour)}
         <h2 class={titreSection}>{fmtDate(j.liste[0].fin!)}</h2>
-        <ul class={listeGroupee} aria-label="Séances du {fmtDate(j.liste[0].fin!)}">
+        <ul class={listeGroupee} aria-label="Essais du {fmtDate(j.liste[0].fin!)}">
           {#each j.liste as s (`${s.parcours}@${s.debut}`)}
             {@const etat = etatSeance(s)}
             <li>
@@ -260,7 +260,7 @@
       {/each}
     {:else if vue === 'objectifs'}
       {#if !objectifs.length}
-        <p class="py-6 text-center {discret}">Les objectifs de tes parcours apparaîtront ici dès que tu auras terminé un passage.</p>
+        <p class="py-6 text-center {discret}">Les objectifs des parcours apparaîtront ici après un premier essai terminé.</p>
       {:else}
         <div class="flex flex-row flex-wrap items-center gap-x-3 gap-y-1 px-1 {discret}" aria-hidden="true">
           {#each MAITRISES as m, k (m)}
@@ -310,14 +310,14 @@
         {@const plusHaute = ceinturesTest.filter((x) => x.obtenue).at(-1)}
         <section class="flex flex-col gap-3 pt-2">
           <button type="button" class="text-left" onclick={ontest}>
-            <span class="block font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Teste ton niveau</span>
+            <span class="block font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Tester son niveau</span>
             <span class={discret}>{plusHaute ? `Ceinture la plus haute : ${plusHaute.nom.replace('Ceinture ', '')} (${plusHaute.niveau})` : 'Aucune ceinture pour le moment'}</span>
           </button>
           {@render rangee(ceinturesTest)}
         </section>
       {/if}
       {#if ceintures.some((c) => c.ceintures.some((x) => x.obtenue))}
-        <p class="px-2 {discret}">Une ceinture gagne une barrette quand tu réussis encore ses exercices une semaine plus tard, en révision. Avec {BARRETTES} barrettes, elle est durable.</p>
+        <p class="px-2 {discret}">Une ceinture gagne une barrette quand ses exercices sont encore réussis une semaine plus tard, en révision. Avec {BARRETTES} barrettes, elle est confirmée.</p>
       {/if}
       {#each ceintures as c (`${c.niveau}|${c.theme}`)}
         {@const plusHaute = c.ceintures.filter((x) => x.obtenue).at(-1)}
@@ -452,9 +452,9 @@
                 <div class="font-semibold text-coopmaths-struct dark:text-coopmathsdark-struct" style="font-size: 1.0625rem">{l.p.titre}</div>
                 <div class={discret}>
                   {#if l.paliers}
-                    {l.n} passage{l.n > 1 ? 's' : ''} · {l.paliers.reussis} {l.p.style === 'ceintures' ? 'ceinture' : 'palier'}{l.paliers.reussis > 1 ? 's' : ''} sur {l.paliers.total}
+                    {l.n} essai{l.n > 1 ? 's' : ''} · {l.paliers.reussis} {l.p.style === 'ceintures' ? 'ceinture' : 'palier'}{l.paliers.reussis > 1 ? 's' : ''} sur {l.paliers.total}
                   {:else}
-                    {l.n} passage{l.n > 1 ? 's' : ''} · meilleur {l.meilleur} %{#if evolution !== null && evolution !== 0}
+                    {l.n} essai{l.n > 1 ? 's' : ''} · meilleur {l.meilleur} %{#if evolution !== null && evolution !== 0}
                       · {evolution > 0 ? '+' : ''}{evolution} points{/if}
                   {/if}
                 </div>

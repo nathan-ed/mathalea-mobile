@@ -47,6 +47,8 @@ const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: S
 
 async function ouvrir(appareil, stockage) {
   const ctx = await nav.newContext(appareils[appareil])
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   await ctx.addInitScript((stockage) => {
     if (sessionStorage.getItem('pret')) return
@@ -236,6 +238,49 @@ for (const appareil of Object.keys(appareils)) {
     await page.getByRole('button', { name: /Commencer/ }).first().click()
     await page.locator('main math-field, main input[type=checkbox], main input[type=radio]').first().waitFor({ timeout: 60_000 })
     await verifier(o, a('élève, séance'))
+    // Glissé parti du champ de réponse : la page défile aussi (le conteneur de
+    // MathLive avait touch-action: none, l'élève restait bloqué ; échec au
+    // hasard selon la place du champ sous le doigt, 3 décembre 2026)
+    if (o.cdp) {
+      const { page, cdp } = o
+      // Champ au tiers haut de l'écran, page déjà défilée (bloc de hauteur ajouté
+      // au-dessus, comme pour les écrans courts) : le doigt descend depuis le champ
+      await page.evaluate(() => {
+        const d = document.createElement('div')
+        d.style.height = '1000px'
+        const main = document.querySelector('main')
+        main.insertBefore(d, main.firstChild)
+      })
+      await pagePrete(page)
+      const haut = await page.locator('main math-field').first().evaluate((m) => m.getBoundingClientRect().top + scrollY)
+      await page.evaluate((y) => scrollTo(0, y), haut - page.viewportSize().height * 0.3)
+      await arret(page)
+      let champ = await page.locator('main math-field').first().boundingBox()
+      // Le champ touché (focus, comme l'élève qui vient d'y écrire) : c'est là que
+      // MathLive bloquait le défilement ; sans focus, le glissé passait déjà
+      await page.touchscreen.tap(champ.x + champ.width / 2, champ.y + champ.height / 2)
+      await pagePrete(page)
+      await page.locator('main math-field').first().evaluate((m) => m.matches(':focus-within') || m.focus())
+      await arret(page)
+      // Le clavier ouvert a fait défiler la page : champ remis au tiers haut, au-dessus du clavier
+      const hautFocus = await page.locator('main math-field').first().evaluate((m) => m.getBoundingClientRect().top + scrollY)
+      await page.evaluate((y) => scrollTo(0, y), hautFocus - page.viewportSize().height * 0.3)
+      await arret(page)
+      champ = await page.locator('main math-field').first().boundingBox()
+      const avant = (await mesure(page)).y
+      const y1 = champ.y + champ.height / 2
+      const sous = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + '.' + e.className : null }, [champ.x + champ.width / 2, y1])
+      const y2 = Math.min(y1 + 300, page.viewportSize().height * 0.9)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: champ.x + champ.width / 2, y: y1 }] })
+      for (let i = 1; i <= 10; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: champ.x + champ.width / 2, y: y1 + ((y2 - y1) * i) / 10 }] })
+        await page.waitForTimeout(16)
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await arret(page)
+      const apres = (await mesure(page)).y
+      ok(avant > 0 && apres < avant - 50, `${a('élève, séance')} : un glissé parti du champ de réponse fait défiler la page`, JSON.stringify({ avant, apres, sous, champ }))
+    }
     await o.ctx.close()
   }
   {

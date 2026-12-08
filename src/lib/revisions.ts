@@ -461,8 +461,8 @@ export function revisionsObjectif(r: Revisions, libelle: string) {
     .map((e) => e.sommet ?? e.boite)
   return sommets.length ? Math.min(BARRETTES, Math.max(0, Math.min(...sommets) - (5 - BARRETTES))) : null
 }
-/** « 1 barrette sur 2 », « 2 barrettes sur 2 : ceinture durable » */
-export const texteBarrettes = (n: number) => `${n} barrette${n > 1 ? 's' : ''} sur ${BARRETTES}${n >= BARRETTES ? ' : ceinture durable' : ''}`
+/** « 1 barrette sur 2 », « 2 barrettes sur 2 : ceinture confirmée » (Nathan, 2 décembre 2026 ; avant : « durable ») */
+export const texteBarrettes = (n: number) => `${n} barrette${n > 1 ? 's' : ''} sur ${BARRETTES}${n >= BARRETTES ? ' : ceinture confirmée' : ''}`
 
 /** Quand l'exercice reviendra, en mots simples */
 export function quand(prochaine: string, aujourdhui = jour()) {

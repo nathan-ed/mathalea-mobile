@@ -4,6 +4,7 @@
 import { flushSync, mount, unmount } from 'svelte'
 import type { Etape, Fiche, Parcours } from './catalogue'
 import type { BlocCoursImprime, CoursImprime, Moteur } from './moteur'
+import { referenceDe } from './references.svelte'
 import { dansTauri } from './stockage'
 import { texteRiche, type RenduFormule } from './texteRiche'
 import GraphiqueCours from './ui/GraphiqueCours.svelte'
@@ -116,7 +117,7 @@ export function coursImprime(fiche: Fiche, fichiers: Record<string, Uint8Array>)
     else if (b.type === 'question') {
       // Réponses proposées « a) … b) … », sur une ligne chacune
       const choix = b.choix ? `<p>${b.choix.map((c, k) => `${'abcdefgh'[k]}) ${html(c).replace(/^<p>|<\/p>$/g, '')}`).join('<br>')}</p>` : ''
-      blocs.push({ type: 'encadre', titre: 'À toi', html: html(b.enonce) + choix })
+      blocs.push({ type: 'encadre', titre: 'À essayer', html: html(b.enonce) + choix })
     } else if (b.type === 'graphique') {
       const svg = graphiqueSvg(b)
       if (svg) blocs.push({ type: 'image', fichier: fichier(new TextEncoder().encode(svg), 'svg'), legende: b.legende ? html(b.legende) : undefined })
@@ -137,7 +138,7 @@ const enBase64 = (o: Uint8Array) => {
 }
 
 /** Paramètres d'un exercice pour le moteur (sans graine : nouvelles valeurs) */
-const params = (e: Etape) => ({ uuid: e.uuid, id: e.id, nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4 })
+const params = (e: Etape, niveau: string) => ({ uuid: e.uuid, id: referenceDe(e, niveau), nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4 })
 
 /** PDF du parcours, en base64 */
 export async function pdfDuParcours(moteur: Moteur, p: Parcours, choix: ChoixImpression): Promise<string> {
@@ -145,7 +146,7 @@ export async function pdfDuParcours(moteur: Moteur, p: Parcours, choix: ChoixImp
   const fichiers: Record<string, Uint8Array> = {}
   const cours = choix.cours ? fichesDe(p, choix.etapes).map((f) => coursImprime(f, fichiers)) : []
   const source = await moteur.sourceTypst(
-    choix.etapes.map((i) => params(p.etapes[i])),
+    choix.etapes.map((i) => params(p.etapes[i], p.niveau)),
     { titre: p.titre, sousTitre: p.niveau, versions: choix.versions, corrections: choix.corrections, cours },
   )
   if (typeof window.__compilerPdf === 'function') {

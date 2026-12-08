@@ -14,8 +14,9 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { defineConfig } from 'vite'
+import { EXERCICES_HORS_MOTEUR } from './src/moteur/horsMoteur'
 
 const commit = (() => {
   try {
@@ -44,9 +45,29 @@ function* fichiers(dossier: string): Generator<string> {
  * listant chaque fichier avec son empreinte. L'hôte compare deux manifestes
  * pour ne télécharger que ce qui a changé.
  */
+/**
+ * Ordre d'exécution des morceaux que l'entrée importe (dépendances d'abord),
+ * relevé à la génération : l'hôte peut les exécuter un à un, une tâche
+ * courte chacun, avant d'importer l'entrée (manifeste, `etapes`).
+ */
+let etapes: string[] = []
 const finaliserMoteur = {
   name: 'finaliser-moteur',
   apply: 'build' as const,
+  generateBundle(_: unknown, bundle: Record<string, { type: string; isEntry?: boolean; imports?: string[] }>) {
+    const vus = new Set<string>()
+    const ordre: string[] = []
+    const visiter = (nom: string) => {
+      if (vus.has(nom)) return
+      vus.add(nom)
+      for (const i of bundle[nom]?.imports ?? []) visiter(i)
+      ordre.push(nom)
+    }
+    const entree = Object.keys(bundle).find((n) => bundle[n].type === 'chunk' && bundle[n].isEntry)
+    if (!entree) throw new Error('Entrée du moteur introuvable')
+    visiter(entree)
+    etapes = ordre.filter((n) => n !== entree)
+  },
   closeBundle() {
     cpSync('public/fonts', join(sortie, 'fonts'), { recursive: true })
     const css = join(sortie, 'moteur.css')
@@ -71,11 +92,106 @@ const finaliserMoteur = {
         version,
         api: API_MOTEUR,
         entree: 'moteur.js',
+        etapes,
         css: 'moteur.css',
         fichiers: liste,
       }),
     )
   },
+}
+
+/**
+ * Paquets Typst : l'app les embarque (src-tauri/typst/paquets) et ne peut pas
+ * les télécharger. Un moteur téléchargé qui demande une version absente des
+ * apps installées casse l'impression chez tous les élèves. Le moteur garde
+ * donc les versions embarquées par la dernière app publiée (v0.8.3), même
+ * quand MathALÉA monte un paquet (!10639, décembre 2026). À ajuster après
+ * chaque version de l'app qui embarque des paquets plus récents.
+ */
+const PAQUETS_TYPST_DE_L_APP: Record<string, string> = {
+  'exercise-bank': '0.8.0',
+  taskize: '0.2.12',
+  vartable: '0.2.4',
+  'simple-plot': '1.1.1',
+  tiaoma: '0.3.0',
+}
+const paquetsTypstDeLApp = {
+  name: 'paquets-typst-de-l-app',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.endsWith('src/components/setup/typst/typstPackages.ts')) return
+    let sortieCode = code
+    for (const [nom, versionApp] of Object.entries(PAQUETS_TYPST_DE_L_APP)) {
+      const cle = new RegExp(`(['"]?${nom}['"]?\\s*:\\s*)'\\d+\\.\\d+\\.\\d+'`)
+      if (!cle.test(sortieCode))
+        throw new Error(`typstPackages.ts : version de ${nom} introuvable`)
+      sortieCode = sortieCode.replace(cle, `$1'${versionApp}'`)
+    }
+    return { code: sortieCode, map: null }
+  },
+}
+
+/**
+ * Exercices hors du moteur (src/moteur/horsMoteur.ts) : retirés des listes
+ * import.meta.glob du catalogue (exerciseModules.ts, exerciseLoader.ts), si
+ * bien qu'aucun de leurs morceaux n'est construit.
+ */
+const exclusionsGlob = EXERCICES_HORS_MOTEUR.map(
+  (e) => `'!../exercices/${e.endsWith('/') ? `${e}**` : e}',`,
+).join(' ')
+const exercicesHorsMoteur = {
+  name: 'exercices-hors-moteur',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/src\/lib\/exercise(Modules|Loader)\.ts$/.test(id)) return
+    const ancre = "'!../exercices/**/*.test.{ts,js}',"
+    if (!code.includes(ancre))
+      throw new Error(`${id} : liste d'exercices introuvable (${ancre})`)
+    return {
+      code: code.replaceAll(ancre, `${ancre} ${exclusionsGlob}`),
+      map: null,
+    }
+  },
+}
+
+/**
+ * Moteurs de calcul créés au premier usage (src/moteur/aLaDemande.ts) : les
+ * `const x = new ComputeEngine()` des modules communs de MathALÉA (pas des
+ * exercices, chargés à part) en deviennent un intermédiaire.
+ */
+const calculALaDemande = {
+  name: 'calcul-a-la-demande',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/\/src\/lib\/.*\.ts$/.test(id)) return
+    const creation = /^(export )?const (\w+) = new ComputeEngine\(\)$/gm
+    if (!creation.test(code)) return
+    const aide = relative(dirname(id), resolve('src/moteur/aLaDemande')).replace(/^(?!\.)/, './')
+    return {
+      code: `import { aLaDemande as __aLaDemande } from '${aide}';\n${code.replace(creation, '$1const $2 = __aLaDemande(() => new ComputeEngine())')}`,
+      map: null,
+    }
+  },
+}
+
+/**
+ * Un morceau par paquet de node_modules et par fichier de données : chacun
+ * s'exécute dans sa propre tâche quand l'hôte suit les `etapes` du
+ * manifeste. Un paquet n'importe que d'autres paquets, un fichier de données
+ * rien, jamais le code de MathALÉA : aucun cycle entre morceaux.
+ * Les aides de Rollup et de Vite (modules virtuels) et compat.ts (à exécuter
+ * en premier) ont aussi le leur.
+ */
+const PAQUET = /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?((?:@[^/]+\/)?[^/]+)\//
+function morceau(id: string): string | undefined {
+  if (id.endsWith('.css')) return
+  if (id.includes('/src/moteur/compat')) return 'compat'
+  // Données de MathALÉA (2 Mo lus par JSON.parse au chargement) : sans import, un morceau chacune
+  const donnees = /\/src\/json\/(.+)\.json$/.exec(id)
+  if (donnees) return `donnees-${donnees[1].replaceAll('/', '-')}`
+  const paquet = PAQUET.exec(id)
+  if (paquet) return `paquet-${paquet[1].replace(/^@/, '').replace('/', '-')}`
+  if (id.startsWith('\0')) return 'aides'
 }
 
 export default defineConfig({
@@ -110,6 +226,7 @@ export default defineConfig({
       },
       output: {
         chunkFileNames: 'morceaux/[name]-[hash].js',
+        manualChunks: morceau,
         assetFileNames: (info) =>
           info.names?.some((n) => n.endsWith('.css'))
             ? 'moteur.css'
@@ -129,6 +246,9 @@ export default defineConfig({
         if (id === '\0empty-test-module') return ''
       },
     },
+    paquetsTypstDeLApp,
+    exercicesHorsMoteur,
+    calculALaDemande,
     tailwindcss(),
     svelte(),
     finaliserMoteur,

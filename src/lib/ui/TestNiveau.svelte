@@ -53,7 +53,7 @@
 </script>
 
 <div class="flex flex-col min-h-screen bg-coopmaths-canvas dark:bg-coopmathsdark-canvas">
-  <EnTete titre="Teste ton niveau" {onretour} />
+  <EnTete titre="Tester son niveau" {onretour} />
 
   <main class="flex-1 flex flex-col gap-3 p-4 zone-sure-bas">
     <p class="pl-2 text-sm font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest">
@@ -107,13 +107,13 @@
     <Feuille onfermer={() => (choisi = null)}>
       <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">{n.nom} · {ceintureDu(choisi).toLowerCase()}</p>
       {#if enCours[n.cle]}
-        <p class="text-sm">Un test est en cours : tu reprends là où tu en étais.</p>
+        <p class="text-sm">Un test est en cours : il reprend là où il s’est arrêté.</p>
         <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => agir(onreprendre)}>Reprendre</button>
         <button type="button" class="{boutonInverse} w-full" style="min-height: 44px" onclick={() => agir(oncommencer)}>Recommencer avec de nouvelles questions</button>
       {:else}
-        <p class="text-sm">{NB_QUESTIONS} questions, corrigées à la fin. Avec {SEUIL_TEST} % ou plus, tu obtiens la {ceintureDu(choisi).toLowerCase()}.</p>
+        <p class="text-sm">{NB_QUESTIONS} questions, corrigées à la fin. Avec {SEUIL_TEST} % ou plus, la {ceintureDu(choisi).toLowerCase()} est obtenue.</p>
         <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => agir(oncommencer)}>
-          {etat[n.cle]?.valideLe ? 'Repasser le test' : 'Commencer'}
+          {etat[n.cle]?.valideLe ? 'Refaire le test' : 'Commencer'}
         </button>
       {/if}
     </Feuille>

@@ -72,6 +72,17 @@ math-field,
   -webkit-user-select: text;
   user-select: text;
 }
+/* Champ de réponse MathLive : son conteneur interne a touch-action: none, si
+   bien qu'un glissé parti du champ ne faisait pas défiler la page (l'élève
+   restait bloqué, vu par defilement-ecrans le 3 décembre 2026). pan-y rend le
+   défilement vertical au navigateur ; toucher et saisie ne changent pas. */
+math-field::part(container) {
+  touch-action: pan-y;
+}
+/* Texte à copier à la main (lien d'un dossier) : menu Copier de l'appui long sur iOS */
+.texte-selectionnable {
+  -webkit-touch-callout: default;
+}
 
 /* Barres de défilement masquées sur écran tactile (comme les apps) */
 @media (pointer: coarse) {

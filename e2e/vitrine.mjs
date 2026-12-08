@@ -81,7 +81,7 @@ for (const [nom, theme, ecran] of [
   })
   await etape('séance', async () => {
     await toucher(page.getByRole('button', { name: /^(Commencer|Continuer)/ }).first())
-    const entrainement = page.getByRole('button', { name: 'Commencer l’entraînement' })
+    const entrainement = page.getByRole('button', { name: 'Commencer les exercices' })
     if (await entrainement.isVisible({ timeout: 5000 }).catch(() => false)) {
       await capture('fiche')
       await capture('fiche-entiere', true)

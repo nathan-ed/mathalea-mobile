@@ -33,6 +33,8 @@ export interface ExercicePrepare {
   numero: number
   questions: QuestionPreparee[]
   interne: unknown
+  /** Exercice laissé hors du moteur de l'app (absent des moteurs antérieurs au 2026-12-04) */
+  horsMoteur?: true
 }
 
 export interface ResultatVerification {
@@ -63,6 +65,8 @@ export interface Moteur {
   definirLangue(langue: 'fr-FR' | 'fr-CH'): void
   /** Source Typst d'une fiche à imprimer (absent des moteurs antérieurs au 2026-11-02) */
   sourceTypst?(exercices: ParamsExercice[], options: OptionsImpression): Promise<string>
+  /** Prépare d'avance, par tâches courtes, ce que le premier exercice ferait attendre (absent des moteurs antérieurs au 2026-12-07) */
+  prechauffer?(attendre?: () => Promise<unknown>): Promise<void>
 }
 
 /** Bloc d'une fiche de cours, en HTML (formules LaTeX entre $) */
@@ -155,6 +159,8 @@ interface Manifeste {
   api: number
   entree: string
   css: string
+  /** Morceaux importés par l'entrée, dans leur ordre d'exécution (absent des moteurs antérieurs au 2026-12-07) */
+  etapes?: string[]
 }
 
 // Moteur téléchargé par une mise à jour (src-tauri/src/moteur.rs)
@@ -175,24 +181,105 @@ export const infoMoteur = () => info
 
 const baseLivree = () => new URL('/moteur/', location.href).href
 
-async function lireManifeste(base: string): Promise<Manifeste> {
-  return (await (await fetch(base + 'manifest.json')).json()) as Manifeste
+// Manifeste lu une fois par moteur : il pèse plusieurs centaines de ko (empreinte de chaque fichier)
+const manifestes = new Map<string, Promise<Manifeste>>()
+function lireManifeste(base: string): Promise<Manifeste> {
+  let m = manifestes.get(base)
+  if (!m) {
+    m = fetch(base + 'manifest.json').then((r) => r.json() as Promise<Manifeste>)
+    manifestes.set(base, m)
+    m.catch(() => manifestes.delete(base))
+  }
+  return m
 }
 
-async function chargerDepuis(base: string): Promise<Moteur> {
-  const manifeste = await lireManifeste(base)
-  if (manifeste.api !== API_ATTENDUE) {
-    throw new Error(`Moteur ${manifeste.version} incompatible (API ${manifeste.api})`)
+/**
+ * Précharge l'entrée du moteur et les morceaux qu'elle importe (une quinzaine
+ * de Mo) : téléchargés et compilés hors du fil principal, sans exécution,
+ * rien ne bloque l'affichage.
+ */
+async function precharger(base: string, manifeste: Manifeste) {
+  const lier = (href: string) => {
+    const l = document.createElement('link')
+    l.rel = 'modulepreload'
+    l.href = href
+    document.head.append(l)
   }
-  await new Promise<void>((ok, ko) => {
-    const lien = document.createElement('link')
-    lien.rel = 'stylesheet'
-    lien.href = base + manifeste.css
-    lien.onload = () => ok()
-    lien.onerror = () => ko(new Error('Feuille de style du moteur introuvable'))
-    // Avant nos propres styles : l'app garde la main sur sa mise en page
-    document.head.prepend(lien)
+  if (manifeste.etapes) {
+    for (const e of manifeste.etapes) lier(base + e)
+    lier(base + manifeste.entree)
+    return
+  }
+  // Moteur sans étapes : les morceaux lus dans l'entrée
+  lier(base + manifeste.entree)
+  try {
+    const texte = await (await fetch(base + manifeste.entree)).text()
+    for (const [, chemin] of texte.matchAll(/from\s*["'](\.\/[^"']+)["']/g)) lier(new URL(chemin, new URL(base + manifeste.entree, location.href)).href)
+  } catch {
+    // préchargement seulement : l'import du moteur fera le travail
+  }
+}
+
+/** Une image dessinée (au plus 100 ms quand la page est cachée), puis une tâche libre */
+function uneImage(): Promise<void> {
+  return new Promise((r) => {
+    let fait = false
+    const suite = () => {
+      if (fait) return
+      fait = true
+      setTimeout(r, 0)
+    }
+    requestAnimationFrame(suite)
+    setTimeout(suite, 100)
   })
+}
+
+// Dernier geste de l'élève (toucher, touche, défilement)
+let dernierGeste = -Infinity
+function suivreGestes() {
+  for (const type of ['pointerdown', 'keydown', 'scroll', 'wheel'])
+    window.addEventListener(type, () => (dernierGeste = performance.now()), { capture: true, passive: true })
+}
+
+/**
+ * Entre deux morceaux du moteur exécutés en arrière-plan : une image dessinée,
+ * et une demi-seconde de calme après le dernier geste de l'élève, pour que
+ * l'écran qu'il vient d'ouvrir se dessine sans attendre le moteur
+ */
+export async function respirer(): Promise<void> {
+  do await uneImage()
+  while (performance.now() - dernierGeste < 500)
+}
+
+// Feuille de style d'un moteur, chargée une fois, après vérification de son API
+const styles = new Map<string, Promise<void>>()
+function chargerStyle(base: string): Promise<void> {
+  let s = styles.get(base)
+  if (!s) {
+    s = (async () => {
+      const manifeste = await lireManifeste(base)
+      if (manifeste.api !== API_ATTENDUE) {
+        throw new Error(`Moteur ${manifeste.version} incompatible (API ${manifeste.api})`)
+      }
+      await new Promise<void>((ok, ko) => {
+        const lien = document.createElement('link')
+        lien.rel = 'stylesheet'
+        lien.href = base + manifeste.css
+        lien.onload = () => ok()
+        lien.onerror = () => ko(new Error('Feuille de style du moteur introuvable'))
+        // Avant nos propres styles : l'app garde la main sur sa mise en page
+        document.head.prepend(lien)
+      })
+    })()
+    styles.set(base, s)
+    s.catch(() => styles.delete(base))
+  }
+  return s
+}
+
+async function executer(base: string): Promise<Moteur> {
+  await chargerStyle(base)
+  const manifeste = await lireManifeste(base)
   const moteur = (await import(/* @vite-ignore */ base + manifeste.entree)) as Moteur
   // Les tracés à main levée de MathALÉA (MainLevee) s'appuient sur le conteneur
   // du site : sans lui, leurs segments disparaissent. Le moteur le crée depuis
@@ -216,8 +303,8 @@ const CLE_RECHARGEMENT = 'moteur-rechargement'
 
 /**
  * À appeler juste avant de recharger la page pour une raison qui n'est pas un
- * vrai lancement (restauration d'une sauvegarde) : le rechargement garde le
- * moteur qu'on avait, sans chercher de mise à jour.
+ * vrai lancement (restauration d'une sauvegarde) : le rechargement ne cherche
+ * pas de mise à jour (un moteur déjà installé sert, comme à tout chargement).
  */
 export function neChercherPasLeMoteur(): void {
   try {
@@ -238,84 +325,159 @@ function rechargementSansMiseAJour(): boolean {
 }
 
 /**
- * Au lancement, avant de choisir le moteur : s'il y en a un plus récent que
- * celui livré ou déjà téléchargé, le télécharger. L'app ne l'attend que
- * `ATTENTE_LANCEMENT` ms (vérification de l'annonce, petit moteur, bon
- * réseau) ; au-delà elle s'ouvre avec le moteur qu'elle a et le
- * téléchargement continue en tâche de fond : le nouveau moteur sert au
- * prochain lancement, ou au retour dans l'app après une absence
- * (`appliquerMiseAJourAuRetour`). Testeurs, 26 novembre 2026 : « une roue qui
- * tourne et qui est très embêtante ». N'échoue jamais : sans réseau, l'app
- * s'ouvre avec le moteur qu'elle a.
+ * Au lancement, après avoir choisi le moteur de la page : s'il y en a un plus
+ * récent que celui chargé (`reference`), le télécharger en tâche de fond,
+ * sans jamais l'attendre (Nathan, 7 décembre 2026 : « même le téléchargement,
+ * on a de toute manière le bandeau sur l'accueil »). Il sert dès que l'élève
+ * touche « Mettre à jour » sur l'accueil, ou au prochain lancement ; jamais
+ * par un rechargement au retour dans l'app (même jour : « si ouverte, elle
+ * n'a pas besoin de tout recharger »). N'échoue jamais : sans réseau, rien.
  */
-const ATTENTE_LANCEMENT = 1500
-let miseAJourPrete = false
-async function mettreAJourAuLancement(
+function mettreAJourAuLancement(
   invoke: <T>(commande: string, args?: Record<string, unknown>) => Promise<T>,
   reference: string,
-): Promise<void> {
+) {
   if (rechargementSansMiseAJour()) return
+  void invoke<boolean>('mises_a_jour_moteur')
+    .then((actifs) => (actifs ? invoke('mettre_a_jour_moteur', { api: API_ATTENDUE, publieActuel: reference }) : null))
+    .catch((e) => console.warn('Mise à jour du moteur au lancement', e))
+}
+
+/**
+ * Moteur de la page : le plus récent entre celui livré avec l'app et celui
+ * téléchargé par une mise à jour. Choisi une fois ; `info` le décrit dès ce
+ * choix, avant que son code ne soit chargé.
+ */
+type Choix = { base: string; telecharge: MoteurTelecharge | null }
+let choix: Promise<Choix> | null = null
+function choisirMoteur(): Promise<Choix> {
+  choix ??= (async () => {
+    const livre = await lireManifeste(baseLivree())
+    const publieLivre = dateDeVersion(livre.version)
+    info = { version: livre.version, source: 'livré', publieLe: publieLivre }
+    if (!dansTauri) return { base: baseLivree(), telecharge: null }
+    const { invoke, convertFileSrc } = await import('@tauri-apps/api/core')
+    // moteur_telecharge choisit le moteur de la page : le dernier installé
+    // s'il est plus récent que le livré
+    const telecharge = await invoke<MoteurTelecharge | null>('moteur_telecharge', { publieLivre }).catch(() => null)
+    const plusRecent = !!telecharge && telecharge.publieLe > publieLivre
+    if (plusRecent) info = { version: telecharge.version, source: 'téléchargé', publieLe: telecharge.publieLe }
+    // Puis un plus récent que celui-là, téléchargé en tâche de fond
+    mettreAJourAuLancement(invoke, info.publieLe)
+    return plusRecent ? { base: convertFileSrc('', 'moteur').replace(/\/?$/, '/'), telecharge } : { base: baseLivree(), telecharge: null }
+  })()
+  choix.catch(() => (choix = null))
+  return choix
+}
+
+/** Moteur téléchargé qui ne se charge pas : le livré le remplace, et il n'est plus proposé */
+async function abandonnerTelecharge(c: Choix, e: unknown) {
+  console.warn('Moteur téléchargé inutilisable, moteur livré utilisé', e)
   try {
-    const actifs = await invoke<boolean>('mises_a_jour_moteur')
-    if (!actifs) return
-    // Le téléchargement n'est jamais interrompu : il continue s'il dépasse l'attente
-    const miseAJour = invoke<string | null>('mettre_a_jour_moteur', { api: API_ATTENDUE, publieActuel: reference })
-      .then((version) => {
-        if (version) miseAJourPrete = true
-      })
-      .catch((e) => console.warn('Mise à jour du moteur', e))
-    await Promise.race([miseAJour, new Promise((r) => setTimeout(r, ATTENTE_LANCEMENT))])
+    // Plus proposé sur l'accueil (il se rechargerait sans fin)
+    if (c.telecharge) localStorage.setItem(CLE_INUTILISABLE, c.telecharge.version)
+  } catch {
+    // stockage indisponible : l'accueil le proposera encore, sans gravité
+  }
+  const livre = await lireManifeste(baseLivree())
+  c.base = baseLivree()
+  c.telecharge = null
+  info = { version: livre.version, source: 'livré', publieLe: dateDeVersion(livre.version) }
+  // Rust sert le livré
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('moteur_inutilisable').catch(() => {})
+}
+
+/**
+ * Lancement (Nathan, 7 décembre 2026 : « 3,5 s, c'est plus long que le
+ * lancement du site ») : l'interface n'a besoin que de la feuille de style du
+ * moteur. Son code (une quinzaine de Mo, 2 s d'un seul tenant sur un
+ * téléphone lent) ne se charge qu'à la première action qui le demande
+ * (`chargerMoteur`) : l'accueil reste touchable.
+ */
+export async function chargerStyleMoteur(): Promise<InfoMoteur> {
+  const c = await choisirMoteur()
+  try {
+    await chargerStyle(c.base)
   } catch (e) {
-    console.warn('Mise à jour du moteur au lancement', e)
+    if (!c.telecharge) throw e
+    await abandonnerTelecharge(c, e)
+    await chargerStyle(c.base)
   }
+  return info!
 }
 
 /**
- * Un moteur téléchargé en tâche de fond attend : au retour dans l'app après
- * au moins `ABSENCE` ms, la page est rechargée et l'app rouvre l'écran quitté
- * (brouillon compris) avec le nouveau moteur. Jamais pendant que l'élève est
- * dans l'app.
+ * Dès le lancement : code du moteur téléchargé et compilé à l'avance, sans
+ * l'exécuter (rien n'occupe le fil principal)
  */
-const ABSENCE = 5 * 60 * 1000
-export function appliquerMiseAJourAuRetour(): () => void {
-  let cacheeLe = 0
-  const surVisibilite = () => {
-    if (document.visibilityState === 'hidden') cacheeLe = Date.now()
-    else if (miseAJourPrete && cacheeLe && Date.now() - cacheeLe >= ABSENCE) location.reload()
-  }
-  document.addEventListener('visibilitychange', surVisibilite)
-  return () => document.removeEventListener('visibilitychange', surVisibilite)
+let prechargement = false
+export function prechargerMoteur() {
+  if (prechargement) return
+  prechargement = true
+  void choisirMoteur()
+    .then(async (c) => precharger(c.base, await lireManifeste(c.base)))
+    .catch(() => {})
 }
 
 /**
- * Charge le moteur le plus récent entre celui livré avec l'app et celui
- * téléchargé par une mise à jour ; en cas d'échec du second, le premier.
+ * Une fois l'accueil touchable (Nathan, 7 décembre 2026 : « charger le moteur
+ * dès que l'accueil est chargé, en arrière-plan » ; « moins de 3 s pour le
+ * premier exo ») : les morceaux du moteur s'exécutent un par un, dans l'ordre
+ * du manifeste (`etapes`), une image dessinée entre deux : un toucher sur
+ * l'accueil passe entre deux morceaux au lieu d'attendre tout le moteur. Vrai
+ * si le moteur s'y prête ; il reste alors à `chargerMoteur` d'importer
+ * l'entrée, presque sans travail. Un moteur sans étapes (antérieur au
+ * 2026-12-07) s'exécuterait d'un seul tenant, 1 à 2 s d'accueil gelé : il
+ * attend la première action qui le demande. Dès qu'une action demande le
+ * moteur (`chargerMoteur`), le reste s'exécute d'un coup, pour elle.
  */
+let enFond: Promise<boolean> | null = null
+export function executerMoteurEnFond(): Promise<boolean> {
+  enFond ??= (async () => {
+    const c = await choisirMoteur()
+    const manifeste = await lireManifeste(c.base)
+    if (!manifeste.etapes?.length) return false
+    suivreGestes()
+    for (const etape of manifeste.etapes) {
+      if (chargement) return true
+      await respirer()
+      await import(/* @vite-ignore */ c.base + etape)
+    }
+    return true
+  })().catch((e) => {
+    // L'action qui demandera le moteur le chargera (ou le livré, s'il le faut)
+    console.warn('Moteur en arrière-plan', e)
+    return false
+  })
+  return enFond
+}
+
+/**
+ * Langue du référentiel, fixée par l'app dès qu'elle connaît le pays et
+ * appliquée au moteur quel que soit l'écran qui le charge (impression…)
+ */
+let langue: 'fr-FR' | 'fr-CH' = 'fr-FR'
+export function fixerLangueMoteur(l: 'fr-FR' | 'fr-CH') {
+  langue = l
+  void chargement?.then((m) => m.definirLangue(l)).catch(() => {})
+}
+
+/** Code du moteur choisi (feuille de style comprise) ; en cas d'échec du téléchargé, le livré */
 export function chargerMoteur(): Promise<Moteur> {
   chargement ??= (async () => {
-    const livre = await lireManifeste(baseLivree())
-    let telecharge: MoteurTelecharge | null = null
-    let baseTelechargee = ''
-    if (dansTauri) {
-      const { invoke, convertFileSrc } = await import('@tauri-apps/api/core')
-      // Avant moteur_telecharge, qui fige le moteur de la session
-      // (Rust compare aussi avec le moteur déjà téléchargé)
-      await mettreAJourAuLancement(invoke, dateDeVersion(livre.version))
-      telecharge = await invoke<MoteurTelecharge | null>('moteur_telecharge').catch(() => null)
-      baseTelechargee = convertFileSrc('', 'moteur').replace(/\/?$/, '/')
-    }
-    if (telecharge && telecharge.publieLe > dateDeVersion(livre.version)) {
+    const c = await choisirMoteur()
+    let m: Moteur | null = null
+    if (c.telecharge) {
       try {
-        const moteur = await chargerDepuis(baseTelechargee)
-        info = { version: telecharge.version, source: 'téléchargé', publieLe: telecharge.publieLe }
-        return moteur
+        m = await executer(c.base)
       } catch (e) {
-        console.warn('Moteur téléchargé inutilisable, moteur livré utilisé', e)
+        await abandonnerTelecharge(c, e)
       }
     }
-    const moteur = await chargerDepuis(baseLivree())
-    info = { version: livre.version, source: 'livré', publieLe: dateDeVersion(livre.version) }
-    return moteur
+    m ??= await executer(c.base)
+    m.definirLangue(langue)
+    return m
   })()
   chargement.catch(() => (chargement = null))
   return chargement
@@ -332,14 +494,43 @@ export async function misesAJourMoteur(): Promise<boolean> {
   return invoke<boolean>('mises_a_jour_moteur').catch(() => false)
 }
 
+/** Moteur téléchargé qui n'a pas pu se charger : jamais reproposé */
+const CLE_INUTILISABLE = 'moteur-inutilisable'
+function inutilisable(version: string | null | undefined): boolean {
+  try {
+    return !!version && localStorage.getItem(CLE_INUTILISABLE) === version
+  } catch {
+    return false
+  }
+}
+
+/** Moteur plus récent que celui de la page : déjà installé, ou publié (non téléchargé) */
+export type MoteurDisponible = { version: string; installe: boolean }
+
+/** Mise à jour proposée sur l'accueil : annoncée, en téléchargement, prête, ou en échec */
+export type MiseAJourMoteur = { version: string; etat: 'disponible' | 'telechargement' | 'prete' | 'echec' }
+
+/**
+ * Y a-t-il un moteur plus récent que celui de la page ? Ne lit que l'annonce
+ * signée de la forge (quelques centaines d'octets) : l'accueil propose alors
+ * « Mettre à jour » (Nathan, 3 décembre 2026). Rejette sans réseau, sauf si un
+ * moteur est déjà installé.
+ */
+export async function moteurDisponible(): Promise<MoteurDisponible | null> {
+  if (!dansTauri || !info) return null
+  const { invoke } = await import('@tauri-apps/api/core')
+  const disponible = await invoke<MoteurDisponible | null>('moteur_disponible', { api: API_ATTENDUE, publieActuel: info.publieLe })
+  return disponible && !inutilisable(disponible.version) ? disponible : null
+}
+
 /**
  * Cherche et installe une version plus récente du moteur (signée, même API).
- * Elle sera utilisée au prochain lancement. Renvoie sa version, ou null.
+ * Elle sert au prochain chargement de la page. Renvoie sa version, ou null.
  */
 export async function chercherMiseAJourMoteur(): Promise<string | null> {
   if (!dansTauri || !info) return null
   const { invoke } = await import('@tauri-apps/api/core')
   const version = await invoke<string | null>('mettre_a_jour_moteur', { api: API_ATTENDUE, publieActuel: info.publieLe })
-  if (version) miseAJourPrete = true
+  if (!version || inutilisable(version)) return null
   return version
 }

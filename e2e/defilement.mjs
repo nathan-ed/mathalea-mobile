@@ -20,6 +20,8 @@ const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: S
 
 async function ouvrir(options) {
   const ctx = await nav.newContext(options)
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.addInitScript((classe) => {
     localStorage.setItem('copie:profil', '"eleve"')
     localStorage.setItem('copie:pays', '"FR"')
@@ -79,7 +81,7 @@ ok(large.largeur === 390 && large.decalage === 0 && large.x === 0, `contenu de 1
 await page.goto(process.env.BASE ?? 'http://localhost:1420/')
 await page.getByRole('button', { name: /^Nombres relatifs/ }).first().click()
 await page.getByRole('button', { name: /^(Commencer|Continuer)/ }).first().click()
-const entrainement = page.getByRole('button', { name: 'Commencer l’entraînement' })
+const entrainement = page.getByRole('button', { name: 'Commencer les exercices' })
 if (await entrainement.isVisible({ timeout: 3000 }).catch(() => false)) await entrainement.click()
 await page.locator('.question-eleve').first().waitFor({ timeout: 30000 })
 await pagePrete(page)

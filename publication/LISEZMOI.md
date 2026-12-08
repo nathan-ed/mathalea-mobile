@@ -42,6 +42,55 @@ Sans nouvelle version de l'app : les apps téléchargent le moteur au lancement.
    version iOS à TestFlight.
 3. Commiter et pousser la branche.
 
+## Version de test (sans release)
+
+Pour faire essayer une version (Nathan, 1er décembre 2026) : le `.aab` sur
+une piste de test de Google Play et la version iOS à TestFlight, sans tag ni
+release sur la forge.
+
+1. Version montée et notes écrites comme pour une version (ci-dessus).
+2. Écrire `publication/demande.json` :
+
+   ```json
+   { "publier": "v0.8.4", "forge": false, "google_play": "internal", "testflight": true }
+   ```
+
+   `google_play` : `internal`, `alpha`, `beta` ou `false` (jamais
+   `production`).
+3. Commiter et pousser la branche.
+
+Même vérification complète et mêmes approbations. Ensuite : ni tag, ni
+release, ni installateurs, ni commit sur `main`. La vraie release du même
+numéro reste possible plus tard (demande `{"publier": "v0.8.4"}` depuis une
+branche qui prolonge `main`) : les numéros internes des boutiques sont datés.
+Une promotion Google Play, elle, exige une version publiée (tag) : pour la
+production, faire la vraie release.
+
+## Promotion sur Google Play
+
+Une version déjà publiée (tag sur la forge), envoyée par exemple en test
+interne, passe sur une autre piste de la Play Console : le même `.aab`, sans
+rien reconstruire ni renvoyer.
+
+1. Écrire `publication/demande.json` :
+
+   ```json
+   { "promouvoir": "v0.8.3", "de": "internal", "vers": "production" }
+   ```
+
+   Sans `de` : `internal` ; sans `vers` : `production`. Pistes : `internal`,
+   `alpha`, `beta`, `production`. La note de version est
+   `docs/notes-de-version/vX.Y.Z.play.txt` de la branche (on peut donc la
+   corriger avant la promotion).
+2. Commiter et pousser la branche.
+
+Pas de vérification complète ni de construction : la version a été vérifiée
+à sa release. Après l'approbation de Nathan,
+`scripts/promouvoir-google-play.mjs` cherche la version par son nom
+(« 0.8.3 ») sur la piste de départ et la pose sur la piste d'arrivée ; s'il
+ne la trouve pas, rien n'est publié et le journal liste ce qu'il a vu. Ni
+tag, ni installateurs, ni TestFlight, ni App Store.
+
 ## Ensuite
 
 - La branche doit prolonger `main` de la forge, sinon la demande est refusée.

@@ -147,7 +147,7 @@
       {#if enCours}
         <div class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Révision commencée</div>
       {:else if evaluation && !pourEvaluation.length}
-        <div class="text-center text-coopmaths-corpus dark:text-coopmathsdark-corpus">Les parcours de cette évaluation ne sont plus dans tes parcours.</div>
+        <div class="text-center text-coopmaths-corpus dark:text-coopmathsdark-corpus">Les parcours de cette évaluation ne sont plus dans Mes parcours.</div>
       {:else if evaluation && !dus}
         <div class="text-center text-coopmaths-corpus dark:text-coopmathsdark-corpus">Tout est revu pour aujourd’hui.</div>
         {@render tailles()}
@@ -170,7 +170,7 @@
 
     <!-- Aucun exercice encore (évaluation annoncée avant le premier parcours) : pas de cases à zéro -->
     {#if evaluation ? pourEvaluation.length : liste.length}
-      <div class="flex flex-row gap-2" aria-label="Tes exercices dans le temps">
+      <div class="flex flex-row gap-2" aria-label="Exercices dans le temps">
         {#each parSolidite as s, k (s.libelle)}
           <div class="flex-1 flex flex-col items-center gap-1 rounded-xl px-2 py-3 bg-coopmaths-canvas-dark dark:bg-coopmathsdark-canvas-dark">
             <span class="text-2xl font-light text-coopmaths-struct dark:text-coopmathsdark-struct">{s.nb}</span>
@@ -208,8 +208,8 @@
       </div>
     {:else}
       {#if annonce && onannonce}
-        <h2 class={titreSection}>Annoncée par ton enseignant</h2>
-        <ul class={listeGroupee} aria-label="Évaluation annoncée par ton enseignant">
+        <h2 class={titreSection}>Annoncée par l’enseignant</h2>
+        <ul class={listeGroupee} aria-label="Évaluation annoncée par l’enseignant">
           <li>
             <button type="button" class={elementListe} onclick={() => onannonce(annonce)}>
               <span class="flex flex-col min-w-0">
@@ -261,7 +261,7 @@
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
         <h2 class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Arrêter la préparation ?</h2>
-        <p class="text-sm text-coopmaths-corpus dark:text-coopmathsdark-corpus">Les révisions reprennent sur tous tes chapitres. Rien n’est effacé.</p>
+        <p class="text-sm text-coopmaths-corpus dark:text-coopmathsdark-corpus">Les révisions reprennent sur tous les chapitres. Rien n’est effacé.</p>
       </div>
       <button
         type="button"

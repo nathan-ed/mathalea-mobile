@@ -4,15 +4,17 @@
   import { couleurCeinture, nomPalier, paliersDe, reessaiPropose, titreVisible, type Parcours } from '$lib/catalogue'
   import { NIVEAUX_TEST, ceintureDu, couleurDu, niveauDuTest } from '$lib/testNiveau'
   import type { ExercicePrepare, Moteur, ResultatVerification } from '$lib/moteur'
-  import { cleQuestion, ecrirePoints, fixerOrdre, premiersEssais, questionsDe, questionsOrdonnees, surPapier, valeur, type Seance } from '$lib/progression'
+  import { cleQuestion, ecrirePoints, fixerOrdre, premiersEssais, questionsDe, questionsOrdonnees, valeur, type Seance } from '$lib/progression'
   import BlocQuestion from './BlocQuestion.svelte'
-  import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee, pastilleNeutre } from './classes'
+  import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee } from './classes'
   import EnTete from './EnTete.svelte'
+  import Chargement from './Chargement.svelte'
   import Feuille from './Feuille.svelte'
   import { retourSi } from '$lib/navigation.svelte'
   import { ouvrirLien } from '$lib/fichiers'
   import { dansTauri } from '$lib/stockage'
   import { TYPES_SIGNALEMENT, mailSignalementExercice, plateforme, type QuestionSignalee, type TypeSignalement } from '$lib/signalement'
+  import { referentielPret } from '$lib/references.svelte'
   import { version } from '../../../package.json'
 
   let {
@@ -74,7 +76,6 @@
   })
   const page = $derived(Math.max(0, pages.findIndex((p) => p.some((q) => q.rang === seance.position))))
   const premiers = $derived(premiersEssais(seance))
-  const points = $derived([...premiers.values()].reduce((a, e) => a + valeur(e), 0))
   const unique = $derived(presentation === 'une_question_par_page' && !relecture)
   // Validation question par question sur une page qui en contient plusieurs
   const parQuestion = $derived(parcours.correction === 'question' && !unique && !relecture)
@@ -86,7 +87,7 @@
       ),
   )
   const libelleVerifier = $derived(
-    unique ? 'Vérifier' : presentation === 'un_exo_par_page' ? 'Soumettre l’exercice' : 'Soumettre',
+    unique ? 'Vérifier' : presentation === 'un_exo_par_page' ? 'Vérifier l’exercice' : 'Vérifier les réponses',
   )
   const libelleSuivant = $derived(
     derniere ? 'Voir le bilan' : presentation === 'une_question_par_page' ? 'Question suivante' : 'Exercice suivant',
@@ -297,24 +298,33 @@
     })
   }
 
-  function ecrireSignalement(type: TypeSignalement) {
+  let mailEnPreparation = $state(false)
+  async function ecrireSignalement(type: TypeSignalement) {
     if (!signale) return
     const { etape, question } = signale
     signale = null
     garderBrouillons()
-    void ouvrirLien(
-      mailSignalementExercice({
-        parcours,
-        etape: parcours.etapes[etape],
-        rang: etape,
-        question,
-        questions: questionsSignalees(etape, question),
-        versionApp: version,
-        moteur: moteur.VERSION_MOTEUR,
-        plateforme: plateforme(navigator.userAgent, navigator.maxTouchPoints, dansTauri),
-        navigateur: navigator.userAgent,
-      }, type),
-    )
+    // Référence actuelle de l'exercice : séance ouverte avant la lecture du
+    // référentiel. Occupé jusqu'à l'ouverture du mail
+    mailEnPreparation = true
+    try {
+      await referentielPret()
+      await ouvrirLien(
+        mailSignalementExercice({
+          parcours,
+          etape: parcours.etapes[etape],
+          rang: etape,
+          question,
+          questions: questionsSignalees(etape, question),
+          versionApp: version,
+          moteur: moteur.VERSION_MOTEUR,
+          plateforme: plateforme(navigator.userAgent, navigator.maxTouchPoints, dansTauri),
+          navigateur: navigator.userAgent,
+        }, type),
+      )
+    } finally {
+      mailEnPreparation = false
+    }
   }
   // Bouton retour du téléphone : referme ce qui est ouvert, sinon demande quoi faire
   retourSi(
@@ -402,7 +412,7 @@
   /** Bouton Vérifier (une question) ou Soumettre (page entière) */
   function verifierPageAvecGarde() {
     if (unique) void verifierPage()
-    else garder(pages[page], false, 'Soumettre quand même', () => void verifierPage())
+    else garder(pages[page], false, 'Vérifier quand même', () => void verifierPage())
   }
 
   /** Vérifie toutes les questions de la page (bouton Vérifier ou Soumettre) */
@@ -418,7 +428,7 @@
   }
 
   function soumettreAvecGarde() {
-    garder(liste, false, 'Soumettre quand même', () => void soumettreTentative())
+    garder(liste, false, 'Terminer quand même', () => void soumettreTentative())
   }
 
   /** Correction à la fin : toutes les questions sont vérifiées en relecture */
@@ -458,6 +468,8 @@
       hauteurClavier = Math.max(hautPave, visible > 8 ? visible : 0)
     }, 120)
     try {
+      // L'écran de chargement d'abord dessiné : la préparation occupe ensuite le fil principal
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
       for (const etape of seance.etapes) {
         const ex = await moteur.preparerExercice({ ...parcours.etapes[etape], alea: seance.graines[etape] }, etape)
         exercices[etape] = ex
@@ -473,7 +485,11 @@
       // plus récent que l'app) : MathALÉA le rend vide, sans question. Aucune
       // question du tout : l'élève le sait, au lieu d'un écran vide
       if (seance.etapes.every((etape) => exercices[etape].questions.length === 0)) {
-        erreur = 'Ces exercices demandent une version plus récente de MathALÉA : mets l’application à jour, puis reviens.'
+        // Exercices laissés hors du moteur de l'app (applications externes,
+        // 5N1E-5) : une mise à jour n'y changerait rien
+        erreur = seance.etapes.every((etape) => exercices[etape].horsMoteur)
+          ? 'Ces exercices ne sont pas disponibles dans l’application, seulement sur le site MathALÉA.'
+          : 'Ces exercices demandent une version plus récente de MathALÉA : mettre l’application à jour, puis revenir.'
         inconnus = true
         return
       }
@@ -503,14 +519,8 @@
         <i aria-hidden="true" class="bx bx-x text-3xl"></i>
       </button>
     {/snippet}
-    {#snippet droite()}
-      <!-- Correction à la fin : aucun score avant la soumission (il afficherait 0) -->
-      {#if pret && !(finale && !seance.soumise)}
-        <!-- Verte à partir de 80 % du total, comme au bilan : « 0/3 » en vert se lisait comme une réussite -->
-        {@const total = liste.filter((q) => !surPapier(seance, q.etape, q.question)).length}
-        <span class="px-3"><span class={pastilleNeutre}>{ecrirePoints(points)}/{total}</span></span>
-      {/if}
-    {/snippet}
+    <!-- Pas de score pendant la séance (Nathan, 2 décembre 2026 : « score au bilan ») :
+         « 0/4 » à côté de « Question 1 sur 4 » se lisait comme un numéro de question -->
   </EnTete>
 
 
@@ -582,6 +592,9 @@
       <p class="py-4 font-bold text-coopmaths-action dark:text-coopmathsdark-action" role="alert">{erreur}</p>
     {/if}
 
+    {#if !pret && !erreur}
+      <Chargement texte="Préparation des questions…" />
+    {/if}
     {#if correctionCachee}
       <p class="py-8 text-center font-light text-coopmaths-corpus-lightest dark:text-coopmathsdark-corpus-lightest" role="status" aria-busy="true">Correction…</p>
     {/if}
@@ -702,7 +715,7 @@
       {#if finale && !seance.soumise}
         {#if derniere}
           <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={soumettreAvecGarde}>
-            Soumettre la tentative
+            Terminer l’essai
           </button>
         {:else}
           <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={() => allerPage(page + 1)}>
@@ -732,14 +745,15 @@
   {/if}
 
   <div bind:this={hoteClavier}></div>
+  {#if mailEnPreparation}<p class="sr-only" role="status" aria-busy="true">Préparation du mail…</p>{/if}
   {#if signale}
     <Feuille onfermer={() => (signale = null)}>
       <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Signaler un problème</p>
-      <p class="text-sm">Un mail s’ouvre pour l’équipe MathALÉA, avec l’exercice, ta réponse et la version de l’application.</p>
+      <p class="text-sm">Un mail s’ouvre pour l’équipe MathALÉA, avec l’exercice, la réponse donnée et la version de l’application.</p>
       <ul class={listeGroupee}>
         {#each TYPES_SIGNALEMENT as t (t.type)}
           <li>
-            <button type="button" class={elementListe} onclick={() => ecrireSignalement(t.type)}>
+            <button type="button" class={elementListe} onclick={() => void ecrireSignalement(t.type)}>
               <span class="flex flex-row items-center gap-3 text-coopmaths-corpus dark:text-coopmathsdark-corpus">
                 <i aria-hidden="true" class="bx {t.icone} text-2xl text-coopmaths-action dark:text-coopmathsdark-action"></i>
                 {t.libelle}
@@ -781,16 +795,16 @@
       <div class="flex flex-row justify-center">
         {#if peutTerminer}
           <button type="button" class="{boutonLien} flex-1" onclick={terminerMaintenant}>
-            {finale && !seance.soumise ? 'Soumettre maintenant' : 'Terminer maintenant'}
+            Terminer maintenant
           </button>
         {/if}
-        <button type="button" class="{boutonLien} flex-1" onclick={() => (sortie = 'suppression')}>Supprimer la tentative</button>
+        <button type="button" class="{boutonLien} flex-1" onclick={() => (sortie = 'suppression')}>Supprimer cet essai</button>
       </div>
     </Feuille>
   {:else if sortie === 'suppression'}
     <Feuille onfermer={() => (sortie = 'choix')}>
-      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer cette tentative ?</p>
-      <p class="text-sm">Ses réponses seront effacées. Tes passages terminés sont gardés.</p>
+      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Supprimer cet essai ?</p>
+      <p class="text-sm">Les réponses de cet essai seront effacées. Les essais terminés sont gardés.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (sortie = 'choix')}>Annuler</button>
         <button type="button" class="{boutonAction} flex-1" style="min-height: 44px" onclick={supprimerTentative}>Supprimer</button>

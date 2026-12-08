@@ -1,7 +1,7 @@
 // Accueil : une seule action proposée (Nathan, 13 novembre 2026 : « en haut
 // une seule action proposée : reprendre la séance, sinon la révision du jour,
 // sinon la prochaine ceinture »). Rien tant que rien n'est commencé ; séance
-// quittée : « Reprendre » ; ceinture obtenue : « Passer la ceinture verte » ;
+// quittée : « Reprendre » ; ceinture obtenue : « Commencer la ceinture verte » ;
 // une semaine après : « Réviser maintenant », qui passe avant la ceinture.
 // Chaque bouton mène où il le dit. Téléphone (clair) et bureau (sombre).
 //   CAPTURES=<dossier> node e2e/accueil-action.mjs   (app construite servie sur 1420, ou BASE)
@@ -138,19 +138,19 @@ for (const [appareil, theme, ecran] of [
   await repondreUne('action', 1)
   await toucher(page.locator('footer').getByRole('button', { name: 'Voir le bilan' }))
   await page.getByText('Ceinture orange obtenue').waitFor({ timeout: 30_000 })
-  await toucher(page.getByRole('button', { name: 'Voir la carte du parcours' }))
+  await toucher(page.getByRole('button', { name: 'Revenir au parcours' }))
   await versAccueil()
 
   // ---------- Ceinture obtenue : la suivante est proposée ----------
   await action.waitFor({ timeout: 30_000 })
   t = (await action.innerText()).replace(/\s+/g, ' ')
-  ok(t.includes('Ceinture verte · Enchaîner') && t.includes('Relatifs en deux ceintures') && (await action.getByRole('button').innerText()) === 'Passer la ceinture verte', `${appareil} : ceinture orange obtenue, « Passer la ceinture verte » (${t})`)
+  ok(t.includes('Ceinture verte · Enchaîner') && t.includes('Relatifs en deux ceintures') && (await action.getByRole('button').innerText()) === 'Commencer la ceinture verte', `${appareil} : ceinture orange obtenue, « Commencer la ceinture verte » (${t})`)
   await page.screenshot({ path: `${captures}/accueil-action-2-ceinture-${theme}.png` })
   await toucher(action.getByRole('button'))
   await page.locator('main math-field').first().waitFor({ timeout: 120_000 })
   ok((await seance('action')).etapes.join() === '1', `${appareil} : le bouton lance la ceinture verte`)
   await toucher(page.getByRole('button', { name: 'Quitter', exact: true }))
-  await toucher(page.getByRole('button', { name: 'Supprimer la tentative' }))
+  await toucher(page.getByRole('button', { name: 'Supprimer cet essai' }))
   await toucher(page.getByRole('button', { name: 'Supprimer', exact: true }))
   await versAccueil()
 
@@ -169,7 +169,7 @@ for (const [appareil, theme, ecran] of [
   ok((await seance('revisions')).parcours === 'revisions', `${appareil} : le bouton lance la révision`)
   await versAccueil()
   await action.waitFor({ timeout: 30_000 })
-  ok((await action.getByRole('button').innerText()) === 'Passer la ceinture verte', `${appareil} : révision faite, la ceinture verte est de nouveau proposée`)
+  ok((await action.getByRole('button').innerText()) === 'Commencer la ceinture verte', `${appareil} : révision faite, la ceinture verte est de nouveau proposée`)
   await ctx.close()
 }
 

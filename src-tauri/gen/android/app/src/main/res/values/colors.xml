@@ -9,4 +9,6 @@
     <color name="white">#FFFFFFFF</color>
     <!-- Fond de MathALÉA (coopmaths-canvas / coopmathsdark-canvas) -->
     <color name="fond">#FFFFFFFF</color>
+    <!-- Voile de la barre de navigation (Android 7) : icônes toujours blanches, voile sombre -->
+    <color name="barre_navigation">#801B1B1B</color>
 </resources>

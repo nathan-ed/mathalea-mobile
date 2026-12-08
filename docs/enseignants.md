@@ -32,13 +32,13 @@ dans le dossier, un parcours retiré ne revient pas. Un parcours présent dans
 plusieurs fichiers n'apparaît qu'une fois, dans sa version la plus récente.
 
 - Un élève peut suivre plusieurs dossiers (changement d'enseignant en cours
-  d'année, ressources d'un autre collègue) : Réglages, « Dossiers partagés ».
+  d'année, ressources d'un autre collègue) : Réglages, « Classes ».
   Le premier s'ajoute aussi depuis l'accueil.
 - Retirer un dossier ne supprime ni les résultats ni le suivi de l'élève.
 
 ## Essayer avec le dossier de démonstration
 
-Dans l'application, collez ce lien sur l'accueil, puis « Ajouter le dossier » :
+Dans l'application, collez ce lien sur l'accueil, puis « Ajouter le lien » :
 https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/main/static/demo/parcours-demonstration.json
 
 ### Drives pris en charge

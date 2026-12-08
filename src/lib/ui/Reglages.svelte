@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { InfoMoteur, Pays } from '$lib/moteur'
-  import type { Classe } from '$lib/partage'
+  import { lienDeClasse, type Classe } from '$lib/partage'
   import ChampTexte from './ChampTexte.svelte'
   import ChoixRadio from './ChoixRadio.svelte'
-  import { boutonAction, boutonInverse, listeGroupee } from './classes'
+  import { boutonAction, boutonInverse, boutonLien, listeGroupee } from './classes'
   import EnTete from './EnTete.svelte'
   import ConfirmationRestauration from './ConfirmationRestauration.svelte'
   import Feuille from './Feuille.svelte'
@@ -49,7 +49,7 @@
     onapercuFusion: (texte: string) => Promise<BilanFusion>
     onannulerRestauration: (() => Promise<string>) | null // la dernière restauration peut être annulée
     moteur: InfoMoteur | null
-    miseAJourMoteur: string | null // version installée, active au prochain lancement
+    miseAJourMoteur: string | null // version installée, utilisée par « Mettre à jour » de l'accueil
     onchercherMoteur: (() => Promise<string>) | null // null hors de l'application
   } = $props()
 
@@ -133,6 +133,31 @@
     }
   }
 
+  // Lien d'un dossier suivi, à retrouver et à copier (Nathan, 2 décembre 2026 :
+  // « pour l'instant il disparaît » une fois ajouté). Avec la classe choisie :
+  // le même lien, donné à un camarade, ouvre directement cette classe.
+  let copie = $state('')
+  async function copierLien(c: Classe) {
+    const texte = lienDeClasse(c.lien, c.nom)
+    try {
+      await navigator.clipboard.writeText(texte)
+    } catch {
+      // Presse-papiers refusé (vieux WebView) : copie par une zone de texte cachée
+      const zone = document.createElement('textarea')
+      zone.value = texte
+      zone.setAttribute('readonly', '')
+      zone.style.position = 'fixed'
+      zone.style.opacity = '0'
+      document.body.append(zone)
+      zone.select()
+      document.execCommand('copy')
+      zone.remove()
+    }
+    copie = c.lien
+    setTimeout(() => {
+      if (copie === c.lien) copie = ''
+    }, 2000)
+  }
   const date = (iso?: string) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '')
 </script>
 
@@ -166,20 +191,20 @@
         nom="theme"
         bind:valeur={() => theme.preference, (p: PreferenceTheme) => choisirTheme(p)}
         options={[
-          { libelle: 'Comme le téléphone', valeur: 'telephone' },
           { libelle: 'Clair', valeur: 'clair' },
           { libelle: 'Sombre', valeur: 'sombre' },
+          { libelle: 'Comme le téléphone', valeur: 'telephone' },
         ]}
       />
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class={titreSection}>Dossiers partagés</h2>
+      <h2 class={titreSection}>Classes</h2>
       {#if classes.length}
         <ul class={listeGroupee}>
           {#each classes as c (c.lien)}
             <li class="flex flex-row items-center justify-between gap-3 px-4 py-3 bg-coopmaths-canvas-dark dark:bg-coopmathsdark-canvas-dark">
-              <div class="min-w-0">
+              <div class="min-w-0 flex-1">
                 <div class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">{c.nom || 'Classe à choisir'}</div>
                 {#if c.disponibles.length > 1}
                   <ChoixRadio
@@ -189,18 +214,23 @@
                     onchange={(v) => onchoisirClasse(c.lien, v)}
                   />
                 {/if}
+                <div class="{texteDiscret} break-all texte-selectionnable" data-lien>{lienDeClasse(c.lien, c.nom)}</div>
                 <div class={texteDiscret}>
                   {c.parcours.length} parcours{c.maj
                     ? ` · mis à jour le ${date(c.maj)}`
                     : ''}
                 </div>
+                <button type="button" class="{boutonLien} -ml-3" onclick={() => copierLien(c)}>
+                  <i aria-hidden="true" class="bx {copie === c.lien ? 'bx-check' : 'bx-copy'} text-xl"></i>
+                  {copie === c.lien ? 'Lien copié' : 'Copier le lien'}
+                </button>
                 {#if c.erreur}
                   <div class="text-sm font-bold text-coopmaths-action dark:text-coopmathsdark-action">{c.erreur}</div>
                 {/if}
               </div>
               <button
                 type="button"
-                aria-label="Retirer le dossier {c.nom}"
+                aria-label="Retirer la classe {c.nom}"
                 class="bouton-icone"
                 onclick={() => (aRetirer = c)}
               >
@@ -216,7 +246,7 @@
       {/if}
       <ChampTexte
         id="lien-classe"
-        titre="Lien de partage du dossier"
+        titre="Lien donné par l’enseignant"
         bind:valeur={lien}
         type="url"
       />
@@ -231,14 +261,14 @@
         aria-busy={enCours}
         onclick={ajouter}
       >
-        Ajouter le dossier
+        Ajouter le lien
       </button>
     </section>
 
 
     <section class="flex flex-col gap-3">
       <h2 class={titreSection}>Sauvegarde</h2>
-      <p class="pl-2 {texteDiscret}">Pour changer d’appareil : exportez une sauvegarde, envoyez le fichier sur le nouvel appareil, puis touchez « Récupérer mes données » à son premier lancement. Pour travailler sur deux appareils : « Ajouter ou restaurer une sauvegarde », puis « Fusionner », réunit ce qui a été fait sur l’autre.</p>
+      <p class="pl-2 {texteDiscret}">Pour changer d’appareil : exporter une sauvegarde, envoyer le fichier sur le nouvel appareil, puis toucher « Récupérer mes données » à son premier lancement. Pour travailler sur deux appareils : « Ajouter ou restaurer une sauvegarde », puis « Fusionner », réunit ce qui a été fait sur l’autre.</p>
       <button type="button" class="{boutonInverse} w-full" style="min-height: 44px" onclick={async () => (messageSauvegarde = await onexporterSauvegarde())}>
         Exporter une sauvegarde
       </button>
@@ -258,7 +288,7 @@
       <!-- Enseignant d'avant la 0.6 : ses parcours vont sur la page Parcours du site -->
       <section class="flex flex-col gap-3">
         <h2 class={titreSection}>Bibliothèque d’enseignant</h2>
-        <p class="pl-2 {texteDiscret}">Les parcours se préparent maintenant sur le site MathALÉA, page « Parcours pour l’application ». Exportez votre bibliothèque, puis ouvrez le fichier sur cette page.</p>
+        <p class="pl-2 {texteDiscret}">Les parcours se préparent maintenant sur le site MathALÉA, page « Parcours pour l’application ». Exporter la bibliothèque, puis ouvrir le fichier sur cette page.</p>
         <button type="button" class="{boutonInverse} w-full" style="min-height: 44px" onclick={async () => (messageBibliotheque = await onexporterBibliotheque!())}>
           Exporter ma bibliothèque
         </button>
@@ -283,7 +313,7 @@
         </p>
         {#if miseAJourMoteur}
           <p class="pl-2 text-sm font-bold text-coopmaths-struct dark:text-coopmathsdark-struct" role="status">
-            Moteur {miseAJourMoteur} installé : il sera utilisé au prochain lancement.
+            Moteur {miseAJourMoteur} installé : « Mettre à jour » sur l’accueil l’utilise aussitôt.
           </p>
         {/if}
         {#if onchercherMoteur}
@@ -313,8 +343,8 @@
   {#if aRetirer}
     {@const c = aRetirer}
     <Feuille onfermer={() => (aRetirer = null)}>
-      <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Retirer le dossier {c.nom || ''} ?</p>
-      <p class="text-sm">Ses parcours disparaissent de l’accueil. Les résultats et le suivi restent sur cet appareil ; le dossier se rajoute avec son lien.</p>
+      <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Retirer la classe {c.nom || ''} ?</p>
+      <p class="text-sm">Ses parcours disparaissent de l’accueil. Les résultats et le suivi restent sur cet appareil ; la classe se rajoute avec son lien.</p>
       <div class="flex flex-row gap-3">
         <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (aRetirer = null)}>Annuler</button>
         <button

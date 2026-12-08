@@ -70,6 +70,8 @@ const appareils = [
 for (const a of appareils) {
   const s = a.theme === 'sombre' ? '-sombre' : ''
   const ctx = await nav.newContext({ ...a.options, colorScheme: a.theme === 'sombre' ? 'dark' : 'light' })
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   let enLigne = true
   const demandes = []
   await ctx.route('**/*', async (r) => {
@@ -129,7 +131,7 @@ for (const a of appareils) {
   await toucher(page, page.getByRole('radio', { name: /Suisse/ }))
   await toucher(page, page.getByRole('button', { name: 'Enregistrer et quitter' }))
   await toucher(page, onglet(page, 'Explorer'))
-  await jusqua(async () => (await texte(page)).includes('Connecte-toi à internet pour télécharger les parcours'), { quoi: 'invitation à se connecter' })
+  await jusqua(async () => (await texte(page)).includes('Se connecter à internet pour télécharger les parcours'), { quoi: 'invitation à se connecter' })
   ok(!(await texte(page)).includes('5e'), `${a.nom} : Suisse hors connexion, aucun parcours de la copie française`)
   await page.screenshot({ path: `${captures}/explorer-pays-hors-ligne${s}.png` })
 

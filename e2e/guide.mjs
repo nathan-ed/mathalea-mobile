@@ -78,11 +78,11 @@ if (!SEULEMENT || SEULEMENT === 'decouvrir') {
   await france.waitFor()
   await cap(p, 'decouvrir-1-programme', france)
   await france.click()
-  const champ = p.getByLabel('Lien de partage donné par ton enseignant')
+  const champ = p.getByLabel('Lien donné par l’enseignant')
   await champ.waitFor()
   await cap(p, 'decouvrir-2-accueil', champ)
   await champ.fill(DEMO)
-  const ajouter = parNom(p, 'Ajouter le dossier')
+  const ajouter = parNom(p, 'Ajouter le lien')
   await cap(p, 'decouvrir-3-lien-demonstration', ajouter)
   await ajouter.click()
   const ceintures = p.getByRole('button', { name: /^Relatifs en ceintures/ })
@@ -132,8 +132,8 @@ if (!SEULEMENT || SEULEMENT === 'eleve') {
   etape('élève')
   const p0 = await appareil({ pays: 'FR' })
   await p0.getByRole('button', { name: /^France/ }).click()
-  await p0.getByLabel('Lien de partage donné par ton enseignant').fill(LIEN)
-  await cap(p0, 'eleve-1-lien', parNom(p0, 'Ajouter le dossier'))
+  await p0.getByLabel('Lien donné par l’enseignant').fill(LIEN)
+  await cap(p0, 'eleve-1-lien', parNom(p0, 'Ajouter le lien'))
   await p0.context().close()
 
   const classe = { lien: LIEN, nom: '5e A', disponibles: ['5e A'], parcours: demo.classes.flatMap((c) => c.parcours) }
@@ -165,7 +165,7 @@ if (!SEULEMENT || SEULEMENT === 'eleve') {
       el.dispatchEvent(new Event('input', { bubbles: true }))
     }, r)
   }
-  const soumettre = p.getByRole('button', { name: /^Soumettre/ })
+  const soumettre = p.getByRole('button', { name: /^Vérifier (l’exercice|les réponses)/ })
   await cap(p, 'eleve-3-reponses', soumettre)
   await soumettre.first().click()
   await p.waitForTimeout(1500)

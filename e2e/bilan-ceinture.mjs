@@ -1,7 +1,7 @@
 // Bilan d'une ceinture (Nathan, 13 novembre 2026) : l'état d'abord, le score
 // en petit. Ceinture manquée : « Ceinture orange pas encore obtenue », une
 // pastille par question, « Obtenue dès 2 sur 2 » (Nathan, 26 novembre 2026 :
-// « il faut 2 / 2 » faisait IA), « Pour ouvrir la ceinture verte : au moins 80 % », pas de pause
+// « il faut 2 / 2 » faisait IA), « Pour ouvrir la ceinture verte : obtenir la ceinture orange », pas de pause
 // de l'enseignant (elle félicite), première erreur dépliée avec sa
 // correction. Ceinture obtenue : sa couleur en grand, « Ceinture orange
 // obtenue », la pause, « Continuer ». Ceinture déjà obtenue puis manquée :
@@ -73,7 +73,7 @@ const jouer = async (page, justes) => {
     await toucher(page, page.locator('footer').getByRole('button', { name: 'Vérifier', exact: true }))
     await toucher(page, page.locator('footer').getByRole('button', { name: i + 1 < justes.length ? 'Question suivante' : 'Voir le bilan' }))
   }
-  await page.getByRole('button', { name: /^Refaire : ceinture orange/ }).waitFor({ timeout: 30_000 })
+  await page.getByRole('button', { name: /^Refaire la ceinture orange/ }).waitFor({ timeout: 30_000 })
   await pagePrete(page)
 }
 
@@ -109,7 +109,7 @@ for (const [appareil, theme, ecran] of [
   ok((await page.locator('main .point.juste').count()) === 1 && (await page.locator('main .point.faux').count()) === 1, `${appareil} : une pastille par question, juste puis fausse`)
   ok(!(await page.locator('main span[style*="background-color"]').count()), `${appareil} : la ceinture n'est pas pleine (hachurée)`)
   ok(!t.includes(PAUSE), `${appareil} : pas de pause de l'enseignant après une ceinture manquée`)
-  ok(t.includes('Pour ouvrir la ceinture verte : au moins 80 % (obtenu 50 %)'), `${appareil} : ce qu'il faut pour la ceinture suivante`)
+  ok(t.includes('Pour ouvrir la ceinture verte : obtenir la ceinture orange.'), `${appareil} : ce qu'il faut pour la ceinture suivante`)
   ok((await page.locator('main button[aria-expanded="true"]').count()) === 1, `${appareil} : l'exercice de l'erreur est déplié d'office`)
   await page.locator('main .pastille-verification').first().waitFor({ timeout: 30_000 })
   await pagePrete(page)
@@ -120,7 +120,7 @@ for (const [appareil, theme, ecran] of [
   ok((await page.locator('main button[aria-expanded="true"]').count()) === 0, `${appareil} : un toucher replie l'exercice`)
 
   // ---------- Ceinture obtenue : 2 sur 2 ----------
-  await toucher(page, page.getByRole('button', { name: /^Refaire : ceinture orange/ }))
+  await toucher(page, page.getByRole('button', { name: /^Refaire la ceinture orange/ }))
   await jouer(page, [true, true])
   t = await texte(page)
   ok(t.includes('Ceinture orange obtenue'), `${appareil} : « Ceinture orange obtenue »`)
@@ -133,7 +133,7 @@ for (const [appareil, theme, ecran] of [
   await page.screenshot({ path: `${captures}/bilan-ceinture-2-obtenue-${theme}.png`, fullPage: true })
 
   // ---------- Déjà obtenue, puis manquée ----------
-  await toucher(page, page.getByRole('button', { name: /^Refaire : ceinture orange/ }))
+  await toucher(page, page.getByRole('button', { name: /^Refaire la ceinture orange/ }))
   await jouer(page, [false, false])
   t = await texte(page)
   ok(t.includes('Ceinture orange pas encore obtenue') && t.includes('0 bonne réponse sur 2 · 0 %'), `${appareil} : manquée de nouveau`)
@@ -148,9 +148,9 @@ for (const [appareil, theme, ecran] of [
   }
   await toucher(page, page.getByRole('tab', { name: 'Suivi', exact: true }))
   await pagePrete(page)
-  await toucher(page, page.getByRole('tab', { name: 'Séances', exact: true }))
+  await toucher(page, page.getByRole('tab', { name: 'Essais', exact: true }))
   await pagePrete(page)
-  const lignes = (await page.locator('main [aria-label^="Séances du"] li').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim())
+  const lignes = (await page.locator('main [aria-label^="Essais du"] li').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim())
   ok(
     lignes.length === 3 &&
       lignes[0].includes('Ceinture orange pas obtenue · 0 bonne réponse sur 2') &&
@@ -162,7 +162,7 @@ for (const [appareil, theme, ecran] of [
   await page.screenshot({ path: `${captures}/bilan-ceinture-4-seances-${theme}.png`, fullPage: true })
   // Nathan, 27 novembre 2026 : une pastille qui donne un chiffre n'est jamais verte (le vert dit seulement « Correcte »)
   ok((await page.locator('main .fond-vert-mathalea').count()) === 0, `${appareil} : Séances, aucun chiffre en vert (même à 100 %)`)
-  await toucher(page, page.locator('main [aria-label^="Séances du"] li button').nth(2))
+  await toucher(page, page.locator('main [aria-label^="Essais du"] li button').nth(2))
   await page.getByRole('button', { name: 'Question 2 : incorrecte' }).waitFor({ timeout: 60_000 })
   await pagePrete(page)
   ok(await page.getByRole('button', { name: 'Question 1 : correcte' }).isVisible(), `${appareil} : relecture, une pastille par question (correcte, incorrecte)`)
@@ -177,7 +177,7 @@ for (const [appareil, theme, ecran] of [
   await page.screenshot({ path: `${captures}/bilan-ceinture-6-incorrectes-${theme}.png`, fullPage: true })
   await page.getByRole('button', { name: 'Revenir en arrière' }).first().click()
   await pagePrete(page)
-  ok((await page.getByRole('tab', { name: 'Séances', exact: true }).getAttribute('aria-selected')) === 'true', `${appareil} : retour sur l'onglet Séances`)
+  ok((await page.getByRole('tab', { name: 'Essais', exact: true }).getAttribute('aria-selected')) === 'true', `${appareil} : retour sur l'onglet Séances`)
   await ctx.close()
 }
 

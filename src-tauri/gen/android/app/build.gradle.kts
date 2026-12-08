@@ -39,6 +39,16 @@ android {
         }
     }
     namespace = "fr.coopmaths.mathalea"
+    // NDK de la compilation Rust (NDK_HOME, fixé par Tauri et la CI) : AGP s'en
+    // sert pour retirer les symboles des .so empaquetés et pour les joindre à
+    // l'AAB (sans lui, il empaquetterait les .so tels quels). Sa version aussi :
+    // AGP ignore un ndkPath qui n'a pas la version attendue (CXX1100)
+    System.getenv("NDK_HOME")?.let { ndk ->
+        ndkPath = ndk
+        file("$ndk/source.properties").takeIf { it.exists() }?.readLines()
+            ?.firstOrNull { it.startsWith("Pkg.Revision") }
+            ?.substringAfter("=")?.trim()?.let { ndkVersion = it }
+    }
     // Bibliothèques natives compressées, extraites à l'installation (mode
     // classique, le mieux accepté par les installateurs des constructeurs) :
     // l'APK est aussi plus légère à télécharger
@@ -59,15 +69,14 @@ android {
             isDebuggable = true
             isJniDebuggable = true
             isMinifyEnabled = false
-            packaging {
-                jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
-                jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
-            }
         }
         getByName("release") {
             if (keystoreProperties.containsKey("storeFile")) signingConfig = signingConfigs.getByName("release")
+            // Table des symboles du code natif (bibliothèque Rust) jointe à l'AAB
+            // (BUNDLE-METADATA) : la Play Console nomme les fonctions d'un
+            // plantage. Les .so installés restent sans symboles (même taille).
+            // La compilation Rust les garde pour cela (BuildTask.kt).
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             optimization {
                enable = true
             }
@@ -85,6 +94,18 @@ android {
     }
     buildFeatures {
         buildConfig = true
+    }
+}
+
+// Symboles natifs gardés seulement en debug. Le gabarit de Tauri mettait
+// packaging { jniLibs.keepDebugSymbols… } dans le bloc debug : en Kotlin, il
+// s'appliquait à tout android, release comprise, et Gradle ne dépouillait plus
+// les .so de la release ni n'en extrayait les symboles pour l'AAB (ticket #6)
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variante ->
+        variante.packaging.jniLibs.keepDebugSymbols.addAll(
+            listOf("*/arm64-v8a/*.so", "*/armeabi-v7a/*.so", "*/x86/*.so", "*/x86_64/*.so")
+        )
     }
 }
 

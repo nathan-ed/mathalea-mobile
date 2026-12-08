@@ -7,7 +7,7 @@
 // correction à la fin. Vraie saisie, téléphone (clair) et bureau (sombre).
 //   CAPTURES=<dossier> node e2e/reessayer.mjs   (app construite servie sur 1420, ou BASE)
 import { chromium } from 'playwright'
-import { jusqua, pagePrete, pointStable, SANS_BRIDAGE, taperDans } from './attente.mjs'
+import { jusqua, pagePrete, pointsEnCours, pointStable, SANS_BRIDAGE, scoreEnTete, taperDans } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const captures = process.env.CAPTURES ?? '.'
@@ -53,7 +53,6 @@ const nouvelEssai = async (page, proposer, essai) => {
   await toucher(page, proposer)
   await jusqua(async () => (await proposer.count()) === 0 && (await essai.locator('.pastille-verification').count()) === 0 && (await essai.locator('math-field').count()) > 0, { quoi: 'nouvel essai prêt' })
 }
-const score = (page) => page.locator('header').innerText()
 
 for (const [appareil, theme, ecran] of [
   ['téléphone', 'clair', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
@@ -96,7 +95,7 @@ for (const [appareil, theme, ecran] of [
   const q1 = await sommeDe(page.locator('main'))
   await verifierPrincipale(page, '999')
   ok((await proposer.count()) === 1, `${appareil} : « Réessayer avec d’autres valeurs » après une réponse incorrecte`)
-  ok(/0\/3/.test(await score(page)), `${appareil} : score 0/3 après l'erreur`)
+  ok((await pointsEnCours(page)) === 0 && !(await scoreEnTete(page)), `${appareil} : 0 point après l'erreur, aucun score dans la barre du haut`)
   await page.screenshot({ path: `${captures}/reessayer-1-propose-${theme}.png` })
   await nouvelEssai(page, proposer, essai)
   ok((await essai.count()) === 1, `${appareil} : le nouvel essai s'affiche sous la correction`)
@@ -120,7 +119,7 @@ for (const [appareil, theme, ecran] of [
   await toucher(page, essai.getByRole('button', { name: 'Vérifier' }))
   ok((await essai.locator('.pastille-verification').innerText()) === 'Correcte', `${appareil} : nouvel essai réussi (${e2.tex.trim()} = ${e2.somme}), « Correcte »`)
   ok((await proposer.count()) === 0, `${appareil} : rien de proposé après un nouvel essai réussi`)
-  ok(/0\/3/.test(await score(page)), `${appareil} : le score reste 0/3 (première vérification)`)
+  ok((await pointsEnCours(page)) === 0, `${appareil} : toujours 0 point (première vérification)`)
   await page.screenshot({ path: `${captures}/reessayer-3-reussi-${theme}.png` })
 
   // Question suivante : réponse correcte, rien de proposé
@@ -128,7 +127,8 @@ for (const [appareil, theme, ecran] of [
   ok((await essai.count()) === 0, `${appareil} : la question suivante n'a pas de nouvel essai`)
   const q2 = await sommeDe(page.locator('main'))
   await verifierPrincipale(page, q2.somme)
-  ok(/1\/3/.test(await score(page)), `${appareil} : réponse correcte comptée (1/3)`)
+  await jusqua(async () => (await pointsEnCours(page)) === 1, { quoi: 'réponse correcte comptée' }).catch(() => {})
+  ok((await pointsEnCours(page)) === 1, `${appareil} : réponse correcte comptée (1 point)`)
   ok((await proposer.count()) === 0, `${appareil} : rien de proposé après une réponse correcte`)
   // Retour à la question 1 : l'essai n'est pas gardé, il se propose encore
   await page.getByRole('tablist', { name: 'Questions' }).getByRole('tab').nth(0).click()
@@ -151,7 +151,7 @@ for (const [appareil, theme, ecran] of [
   // ---------- Réglage du parcours : reessayer false ----------
   await ouvrir('Essai refusé')
   await verifierPrincipale(page, '999')
-  ok(/0\/3/.test(await score(page)) && (await proposer.count()) === 0, `${appareil} : « reessayer: false », rien de proposé après une erreur`)
+  ok((await pointsEnCours(page)) === 0 && (await proposer.count()) === 0, `${appareil} : « reessayer: false », rien de proposé après une erreur`)
 
   // ---------- Correction à la fin : jamais ----------
   await ouvrir('Essai à la fin')
@@ -159,7 +159,7 @@ for (const [appareil, theme, ecran] of [
     await taperDans(page, page.locator('main math-field').first(), '999')
     await pagePrete(page)
     ok((await proposer.count()) === 0, `${appareil} : correction à la fin, question ${i + 1}, rien de proposé`)
-    await toucher(page, page.locator('footer').getByRole('button', { name: i < 2 ? 'Question suivante' : 'Soumettre la tentative' }))
+    await toucher(page, page.locator('footer').getByRole('button', { name: i < 2 ? 'Question suivante' : 'Terminer l’essai' }))
   }
   await page.locator('.pastille-verification').first().waitFor({ timeout: 30_000 })
   await pagePrete(page)

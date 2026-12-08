@@ -47,6 +47,8 @@ for (const f of fichiers) {
     const nom = `${version} ${qui}, ${a.nom}`
     const s = `${version}-${qui}${a.theme === 'sombre' ? '-sombre' : ''}`
     const ctx = await nav.newContext({ ...a.options, colorScheme: a.theme === 'sombre' ? 'dark' : 'light', acceptDownloads: true })
+    // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+    await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
     // Aucun réseau : le drive de l'élève est injoignable, sa copie fait foi
     await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) && !new URL(r.request().url()).pathname.startsWith('/__telecharger') ? r.continue() : r.abort()))
     await ctx.addInitScript(([theme, d]) => {

@@ -378,6 +378,7 @@ jobs:
         if: steps.cles.outputs.apk
         run: scripts/signer-apk.sh src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk
       - name: Joindre l'APK à la release
+        if: ${{ !inputs.essai }}
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
         with:
           tag_name: ${{ env.VERSION }}

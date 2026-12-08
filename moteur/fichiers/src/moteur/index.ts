@@ -3,6 +3,8 @@
 // (`pnpm build:moteur`) et chargé à l'exécution par une application hôte, qui
 // peut ainsi recevoir les nouveaux exercices sans être mise à jour.
 // L'API est versionnée par API_MOTEUR : l'hôte refuse un moteur incompatible.
+// En premier : fonctions absentes de Safari 15.4 (iOS 15)
+import './compat'
 import Figure from 'apigeom'
 import 'boxicons/css/boxicons.min.css'
 import 'katex/dist/katex.min.css'
@@ -53,17 +55,20 @@ import {
   htmlToTypst,
 } from '../components/setup/typst/latexToTypst'
 import { context } from '../modules/context'
-import {
-  buildReferentiel,
-  codeToLevelTitle,
-  getAllEndings,
-} from '../lib/components/refUtils'
+import { codeToLevelTitle, getAllEndings } from '../lib/components/refUtils'
 import { sortArrayOfResourcesBasedOnPathThenId } from '../lib/components/sorting'
 import {
   isExerciceItemInReferentiel,
   isJSONReferentielEnding,
   type JSONReferentielObject,
 } from '../lib/types/referentiels'
+import Exercice from '../exercices/Exercice'
+import uuidToUrl from '../json/uuidsToUrlFR.json'
+import { uuidCourant } from '../lib/uuidsRemplaces'
+import { uuidSelonReferentiel } from '../lib/versionsSuisses'
+import { estHorsMoteur } from './horsMoteur'
+import { construireArbre } from './referentiel'
+import { creerLesMoteursDeCalcul } from './aLaDemande'
 
 export const API_MOTEUR = 1
 export const VERSION_MOTEUR: string =
@@ -103,6 +108,8 @@ export interface ExercicePrepare {
   questions: QuestionPreparee[]
   // Objet MathALÉA, à repasser tel quel à verifier()
   interne: IExercice
+  // Exercice laissé hors du moteur de l'app (horsMoteur.ts) : aucune question
+  horsMoteur?: true
 }
 
 export interface ResultatVerification {
@@ -116,6 +123,18 @@ export interface ResultatVerification {
 let initialise = false
 // Exercices préparés, par numéro : afficher() active leurs figures à cliquer
 const exercicesPrepares = new Map<number, IExercice>()
+
+/**
+ * Facultatif, quand rien ne presse (après initialiser) : prépare d'avance ce
+ * que le premier exercice ferait attendre, une tâche courte à la fois, chacune
+ * après `attendre` si l'hôte le donne (les moteurs de calcul, créés au premier
+ * usage : aLaDemande.ts).
+ */
+export async function prechauffer(
+  attendre?: () => Promise<unknown>,
+): Promise<void> {
+  await creerLesMoteursDeCalcul(attendre)
+}
 
 /** À appeler une fois avant le premier exercice */
 export async function initialiser() {
@@ -144,6 +163,30 @@ export function definirLangue(langue: 'fr-FR' | 'fr-CH') {
   referentielLocale.set(langue)
 }
 
+/** Chemin de l'exercice dans src/exercices (comme mathaleaLoadExerciceFromUuid) */
+function cheminExercice(uuid: string): string | undefined {
+  return uuidToUrl[
+    uuidSelonReferentiel(uuidCourant(uuid)) as keyof typeof uuidToUrl
+  ] as string | undefined
+}
+
+/**
+ * Exercice de MathALÉA, ou exercice vide (aucune question) pour un exercice
+ * laissé hors du moteur (horsMoteur.ts) : l'hôte le traite comme un exercice
+ * que ce moteur ne connaît pas, sans les nouvelles tentatives ni les appels
+ * réseau de mathaleaLoadExerciceFromUuid sur un module absent.
+ */
+async function chargerExercice(uuid: string): Promise<IExercice> {
+  const chemin = cheminExercice(uuid)
+  if (chemin && estHorsMoteur(chemin)) {
+    const vide = new Exercice()
+    vide.titre = ''
+    vide.nouvelleVersion = () => {}
+    return vide as unknown as IExercice
+  }
+  return mathaleaLoadExerciceFromUuid(uuid)
+}
+
 /**
  * Charge et génère un exercice. Sans graine, une nouvelle est tirée : l'hôte
  * la conserve (ExercicePrepare.graine) pour régénérer exactement les mêmes valeurs.
@@ -154,7 +197,7 @@ export async function preparerExercice(
   params: ParamsExercice,
   numero: number,
 ): Promise<ExercicePrepare> {
-  const exercice = await mathaleaLoadExerciceFromUuid(params.uuid)
+  const exercice = await chargerExercice(params.uuid)
   const interactif = params.interactif !== false
   const p: InterfaceParams = {
     ...params,
@@ -192,6 +235,7 @@ export async function preparerExercice(
     numero,
     questions,
     interne: exercice,
+    ...(estHorsMoteur(cheminExercice(params.uuid) ?? '') ? { horsMoteur: true as const } : {}),
   }
 }
 
@@ -337,9 +381,36 @@ function ajusterApigeom(element: HTMLElement, largeur: number) {
   }
 }
 
+// Esquisses (apigeom) dont la copie enregistrée va être rechargée, par id de
+// figure. Une esquisse rechargée garde ses points et asymptotes venus des
+// réponses a), b), c) tels qu'enregistrés : sans cela, elle réapplique les
+// derniers éléments reportés par relieEsquisse, qui peuvent venir des champs
+// encore vides de la question remontée (un « change » de l'essai arrivé
+// pendant la relecture). Ses points disparaissaient, l'esquisse juste était
+// notée 0 sur 3 à la fin de l'essai (4mExpLog-8, décembre 2026). Les
+// réponses a), b), c) restaurées les reportent ensuite comme d'habitude.
+const esquissesRestaurees = new Set<string>()
+const loadJson = Figure.prototype.loadJson
+Figure.prototype.loadJson = function (
+  this: Figure,
+  ...args: Parameters<Figure['loadJson']>
+) {
+  if (esquissesRestaurees.delete(this.id)) this.sketchImports = undefined
+  return loadJson.apply(this, args)
+}
+
 /** Réinjecte des réponses enregistrées dans les champs affichés */
 export async function ecrireReponses(reponses: Record<string, string>) {
-  await Promise.all(mathaleaWriteStudentPreviousAnswers(reponses))
+  // Même repérage des figures que mathaleaWriteStudentPreviousAnswers
+  const figures = Object.keys(reponses).filter(
+    (cle) => cle.includes('apigeom') || reponses[cle].includes('apiGeomVersion'),
+  )
+  for (const cle of figures) esquissesRestaurees.add(cle)
+  try {
+    await Promise.all(mathaleaWriteStudentPreviousAnswers(reponses))
+  } finally {
+    for (const cle of figures) esquissesRestaurees.delete(cle)
+  }
 }
 
 // Figures apigeom affichées, par élément qui les contient (apigeomEx<n>F<k>).
@@ -565,7 +636,7 @@ const optionsDe = (aide: string) =>
 export async function decrireExercice(
   uuid: string,
 ): Promise<DescriptionExercice> {
-  const e = await mathaleaLoadExerciceFromUuid(uuid)
+  const e = await chargerExercice(uuid)
   const parametres: ParametreExercice[] = []
   const suffixes = ['', '2', '3', '4', '5'] as const
   for (const n of suffixes) {
@@ -656,6 +727,10 @@ function estSousTheme(code: string): boolean {
   )
 }
 
+// Mêmes comparaisons que localeCompare(b, 'fr', …), sans recréer le comparateur à chaque appel
+const comparerFr = new Intl.Collator('fr').compare
+const comparerNumerique = new Intl.Collator('fr', { numeric: true }).compare
+
 /**
  * Ordre des enfants d'un nœud du menu du site (ReferentielNode.svelte,
  * `prepareSubset`), pour les exercices aléatoires.
@@ -683,7 +758,7 @@ function ordonnerEnfants(
       const fa = a.toLowerCase().includes('-flash')
       const fb = b.toLowerCase().includes('-flash')
       if (fa !== fb) return fa ? -1 : 1
-      return a.localeCompare(b, 'fr', { numeric: true })
+      return comparerNumerique(a, b)
     })
   // Exercices : ordre du tri par chemin puis id (déjà appliqué)
   if (entrees.length && entrees.every(([, v]) => isJSONReferentielEnding(v))) return entrees
@@ -697,7 +772,7 @@ function ordonnerEnfants(
       const aa = a.includes('auto')
       const ab = b.includes('auto')
       if (aa !== ab) return aa ? 1 : -1
-      return a.localeCompare(b, 'fr')
+      return comparerFr(a, b)
     })
   const prefixe = (k: string) => {
     const m = k.match(/^(\d+)/)
@@ -768,8 +843,18 @@ export async function listerExercices(
     const t = nomsThemes[code]
     return typeof t === 'string' ? t : (t?.['fr-FR'] ?? t?.['fr-CH'] ?? code)
   }
-  // Libellé d'un nœud comme dans le menu du site (codeToLevelTitle + themeTitle)
+  // Un même nœud revient pour chaque exercice qu'il contient : calculé une fois
+  const noeuds = new Map<string, NoeudDuReferentiel>()
   const noeud = (code: string): NoeudDuReferentiel => {
+    let n = noeuds.get(code)
+    if (!n) {
+      n = calculerNoeud(code)
+      noeuds.set(code, n)
+    }
+    return { ...n }
+  }
+  // Libellé d'un nœud comme dans le menu du site (codeToLevelTitle + themeTitle)
+  const calculerNoeud = (code: string): NoeudDuReferentiel => {
     const sousTheme = estSousTheme(code)
     const intitule = Object.hasOwn(intitules, code) ? intitules[code]?.titre : undefined
     if (sousTheme) return { code, titre: intitule || code, sousTheme }
@@ -789,7 +874,7 @@ export async function listerExercices(
   const feuilles = getAllEndings(brut).filter((r) =>
     isExerciceItemInReferentiel(r.resource),
   )
-  const arbre = buildReferentiel(sortArrayOfResourcesBasedOnPathThenId(feuilles, brut))
+  const arbre = construireArbre(sortArrayOfResourcesBasedOnPathThenId(feuilles, brut))
   const niveaux = Object.keys(codesNiveaux)
   const liste: ExerciceDuReferentiel[] = []
   const parcourir = (n: Record<string, unknown>, chemin: string[]) => {
@@ -797,6 +882,8 @@ export async function listerExercices(
       if (valeur == null || typeof valeur !== 'object') continue
       const v = valeur as Record<string, unknown>
       if (typeof v.uuid === 'string' && typeof v.id === 'string') {
+        const fichier = cheminExercice(v.uuid)
+        if (fichier && estHorsMoteur(fichier)) continue
         const features = v.features as
           { interactif?: { isActive?: boolean } } | undefined
         liste.push({
@@ -845,12 +932,42 @@ export interface OptionsImpression {
   cours?: CoursImprime[]
 }
 
+/**
+ * `\footnote{…}(suite)` : la note devient `#footnote[…]` et Typst lirait
+ * `(suite)` comme les arguments d'un nouvel appel (« expected comma »).
+ * htmlToTypst coupe déjà l'appel après `#strong[…]` ou une figure, pas après
+ * une note (3G22 : « aire de la base » suivie de « (arrondie à… »). Même
+ * remède : une espace sans chasse après la note, sans changer le rendu.
+ */
+function couperApresNotes(texte: string): string {
+  let sortie = ''
+  let i = 0
+  for (;;) {
+    const debut = texte.indexOf('\\footnote{', i)
+    if (debut < 0) return sortie + texte.slice(i)
+    let j = debut + '\\footnote{'.length
+    let profondeur = 1
+    while (j < texte.length && profondeur > 0) {
+      if (texte[j] === '\\') {
+        j += 2
+        continue
+      }
+      if (texte[j] === '{') profondeur++
+      else if (texte[j] === '}') profondeur--
+      j++
+    }
+    sortie += texte.slice(i, j)
+    if (texte[j] === '(' || texte[j] === '[') sortie += '\u200B'
+    i = j
+  }
+}
+
 /** Contenu d'un exercice, généré pour l'impression (comme Typst.svelte, `buildInputs`) */
 async function entreeTypst(
   params: ParamsExercice,
   numero: number,
 ): Promise<TypstExerciseInput> {
-  const exercice = await mathaleaLoadExerciceFromUuid(params.uuid)
+  const exercice = await chargerExercice(params.uuid)
   const entree: TypstExerciseInput = {
     title: exercice.titre ?? '',
     ref: params.id ?? '',
@@ -886,20 +1003,20 @@ async function entreeTypst(
   } finally {
     context.isTypst = false
   }
+  const formater = (texte: string) =>
+    couperApresNotes(mathaleaFormatExercice(texte))
   const format = (texte: string) =>
-    mathaleaFormatExercice(texte).replaceAll('{zoomFactor}', '1')
-  entree.intro = mathaleaFormatExercice(
+    formater(texte).replaceAll('{zoomFactor}', '1')
+  entree.intro = formater(
     [exercice.consigne, exercice.introduction]
       .filter((t) => t != null && t.length > 0)
       .join('<br>'),
   )
-  entree.consigne = mathaleaFormatExercice(exercice.consigne ?? '')
-  entree.introduction = mathaleaFormatExercice(exercice.introduction ?? '')
+  entree.consigne = formater(exercice.consigne ?? '')
+  entree.introduction = formater(exercice.introduction ?? '')
   entree.questions = (exercice.listeQuestions ?? []).map(format)
   entree.corrections = (exercice.listeCorrections ?? []).map(format)
-  entree.introCorrection = mathaleaFormatExercice(
-    exercice.consigneCorrection ?? '',
-  )
+  entree.introCorrection = formater(exercice.consigneCorrection ?? '')
   entree.numbered = exercice.listeAvecNumerotation !== false
   return entree
 }

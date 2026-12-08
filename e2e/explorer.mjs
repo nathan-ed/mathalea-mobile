@@ -128,8 +128,8 @@ for (const [appareil, theme] of [
   ok(degres.test(racine), `${suffixe} : ${avecParcours.join(', ')}, avec leurs parcours`, racine)
   ok(!new RegExp(sansParcours.map((d) => `\\b${d}\\b`).join('|')).test(racine), `${suffixe} : degrés sans parcours masqués`)
   ok(!racine.includes('5e') && !racine.includes('Nombres relatifs'), `${suffixe} : aucun parcours français en Suisse`)
-  // Teste ton niveau : niveaux français, jamais proposé en Suisse (Nathan, 1er novembre 2026)
-  ok(!racine.includes('Teste ton niveau'), `${suffixe} : pas de « Teste ton niveau » en Suisse`)
+  // Tester son niveau : niveaux français, jamais proposé en Suisse (Nathan, 1er novembre 2026)
+  ok(!racine.includes('Tester son niveau'), `${suffixe} : pas de « Tester son niveau » en Suisse`)
   ok(!(await debordement(e)), `${suffixe} : pas de défilement horizontal`)
   await cap(e, `1-degres-${suffixe}`)
 
@@ -154,15 +154,15 @@ for (const [appareil, theme] of [
   const lireAjoutes = () => e.evaluate(() => JSON.parse(localStorage.getItem('copie:ajoutes') ?? '[]').map((p) => p.id))
   const coches = () => e.locator('main button[aria-pressed=true]').count()
   ok(!(await e.getByRole('button', { name: 'Ajouter plusieurs parcours' }).count()), `${suffixe} : plus de panneau « Ajouter plusieurs parcours »`)
-  await e.getByRole('button', { name: 'Ajouter « Calcul intégral » à ton accueil' }).click()
+  await e.getByRole('button', { name: 'Ajouter « Calcul intégral » à l’accueil' }).click()
   await pagePrete(e)
-  ok(await e.getByRole('button', { name: 'Retirer « Calcul intégral » de ton accueil' }).isVisible(), `${suffixe} : « + » devenu « ✓ »`)
+  ok(await e.getByRole('button', { name: 'Retirer « Calcul intégral » de l’accueil' }).isVisible(), `${suffixe} : « + » devenu « ✓ »`)
   ok((await lireAjoutes()).join() === 'ch-4c-integrales', `${suffixe} : ajouté d'un toucher, enregistré`)
   ok((await titre(e)) === '4e Collège', `${suffixe} : on reste dans le degré`)
   // « Tout ajouter » : le reste du degré d'un coup
   await e.getByRole('button', { name: /^Tout ajouter \(2\)/ }).click()
   await pagePrete(e)
-  ok((await texte(e)).includes('2 parcours ajoutés à ton accueil.'), `${suffixe} : « Tout ajouter » confirmé, on reste dans le degré`)
+  ok((await texte(e)).includes('2 parcours ajoutés à l’accueil.'), `${suffixe} : « Tout ajouter » confirmé, on reste dans le degré`)
   ok((await coches()) === 3, `${suffixe} : les trois parcours marqués « ✓ »`)
   const ajoutes = await lireAjoutes()
   ok(ajoutes.length === 3 && ajoutes.includes('ch-4c-integrales'), `${suffixe} : parcours enregistrés à l'accueil`, ajoutes)
@@ -170,13 +170,13 @@ for (const [appareil, theme] of [
   await cap(e, `2b-ajoutes-${suffixe}`)
 
   // Retirer d'un toucher sur « ✓ »
-  await e.getByRole('button', { name: 'Retirer « Exponentielle et logarithme » de ton accueil' }).click()
+  await e.getByRole('button', { name: 'Retirer « Exponentielle et logarithme » de l’accueil' }).click()
   await pagePrete(e)
-  await e.getByRole('button', { name: 'Retirer « Prérequis pour l’analyse » de ton accueil' }).click()
+  await e.getByRole('button', { name: 'Retirer « Prérequis pour l’analyse » de l’accueil' }).click()
   await pagePrete(e)
   ok((await coches()) === 1, `${suffixe} : un seul parcours encore marqué « ✓ »`)
   ok((await lireAjoutes()).join() === 'ch-4c-integrales', `${suffixe} : parcours retirés de l'accueil enregistrés`)
-  ok(await e.getByRole('button', { name: 'Ajouter « Exponentielle et logarithme » à ton accueil' }).isVisible(), `${suffixe} : retiré, de nouveau « + »`)
+  ok(await e.getByRole('button', { name: 'Ajouter « Exponentielle et logarithme » à l’accueil' }).isVisible(), `${suffixe} : retiré, de nouveau « + »`)
   await cap(e, `2c-retirer-${suffixe}`)
 
   // Bouton retour du téléphone : degré, Explorer, puis Mes parcours
@@ -210,7 +210,7 @@ for (const [appareil, theme] of [
   ok((await ajouteVisible()) && !(await texte(e)).includes('parcours caché'), `${suffixe} : remis sur l'accueil`)
   // Retirer depuis l'Explorer (« ✓ ») : il quitte l'accueil
   await auDegre()
-  await e.getByRole('button', { name: 'Retirer « Calcul intégral » de ton accueil' }).click()
+  await e.getByRole('button', { name: 'Retirer « Calcul intégral » de l’accueil' }).click()
   await pagePrete(e)
   await onglet(e, 'Mes parcours').click()
   await pagePrete(e)
@@ -230,7 +230,7 @@ for (const [appareil, theme] of [
   await e.getByRole('button', { name: 'Commencer', exact: true }).click()
 
   // Fiche de la ceinture blanche, montrée d'office la première fois
-  const entrainement = e.getByRole('button', { name: 'Commencer l’entraînement' })
+  const entrainement = e.getByRole('button', { name: 'Commencer les exercices' })
   await entrainement.waitFor({ timeout: 30_000 })
   ok((await titre(e)) === ficheBlanche.titre, `${suffixe} : fiche de la ceinture avant l'entraînement`)
   ok(await touchable(entrainement), `${suffixe} : « Commencer l'entraînement » visible et touchable`)
@@ -241,13 +241,13 @@ for (const [appareil, theme] of [
   await exemple.getByRole('button', { name: 'Voir la première étape' }).click()
   for (let k = 1; k < exempleBlanche.etapes.length; k++) await exemple.getByRole('button', { name: 'Étape suivante' }).click()
   ok((await exemple.locator('.etape-exemple').count()) === exempleBlanche.etapes.length && !(await exemple.getByRole('button').count()), `${suffixe} : exemple dévoilé pas à pas, étapes numérotées, jusqu'au bout`)
-  const qcm = e.getByRole('region', { name: 'À toi' }).first()
+  const qcm = e.getByRole('region', { name: 'À essayer' }).first()
   await qcm.getByRole('radio').nth(qcmBlanche.bonne === 0 ? 1 : 0).click()
-  ok((await qcm.innerText()).includes('Incorrecte'), `${suffixe} : question « À toi », mauvaise réponse signalée`)
+  ok((await qcm.innerText()).includes('Incorrecte'), `${suffixe} : question « À essayer », mauvaise réponse signalée`)
   await qcm.getByRole('radio').nth(qcmBlanche.bonne).click()
   ok((await qcm.innerText()).includes('Correcte') && !(await qcm.innerText()).includes('Incorrecte'), `${suffixe} : bonne réponse, explication`)
-  const nombre = e.getByRole('region', { name: 'À toi' }).nth(1)
-  await taperDans(e, nombre.getByLabel('Ta réponse'), String(nombreBlanche.reponse))
+  const nombre = e.getByRole('region', { name: 'À essayer' }).nth(1)
+  await taperDans(e, nombre.getByLabel('Réponse', { exact: true }), String(nombreBlanche.reponse))
   await nombre.getByRole('button', { name: 'Vérifier' }).click()
   ok((await nombre.innerText()).includes('Correcte'), `${suffixe} : réponse tapée au clavier, corrigée`)
   await nombre.scrollIntoViewIfNeeded()
@@ -276,7 +276,7 @@ for (const [appareil, theme] of [
   ok(new RegExp(`\\d+ bonnes? réponses? sur ${nbBlanche}`).test(bilan), `${suffixe} : bilan sur ${nbBlanche} questions`)
   await cap(e, `6-bilan-${suffixe}`)
   ok(await e.getByRole('button', { name: `Revoir la fiche : ${ficheBlanche.titre}` }).isVisible(), `${suffixe} : bilan sous le seuil, fiche à revoir`)
-  await e.getByRole('button', { name: 'Voir la carte du parcours' }).click()
+  await e.getByRole('button', { name: 'Revenir au parcours' }).click()
   await pagePrete(e)
   // La fiche reste dans le parcours, comme ressource ; la séance suivante commence sans elle
   await e.getByRole('button', { name: `Fiche : ${ficheBlanche.titre}`, exact: true }).click()
@@ -303,7 +303,7 @@ for (const [appareil, theme] of [
   await onglet(e, 'Suivi').click()
   await pagePrete(e)
   ok((await texte(e)).includes('Calcul intégral'), `${suffixe} : parcours dans le suivi`)
-  ok(!(await texte(e)).includes('Teste ton niveau'), `${suffixe} : suivi sans « Teste ton niveau » en Suisse`)
+  ok(!(await texte(e)).includes('Tester son niveau'), `${suffixe} : suivi sans « Tester son niveau » en Suisse`)
 
   // Cacher un parcours commencé puis le remettre, puis le retirer depuis l'Explorer et le remettre : rien n'est perdu
   const travail = () => e.evaluate(() => Object.keys(localStorage).filter((k) => /^copie:(seance|historique|resultats):ch-4c-integrales/.test(k) && localStorage.getItem(k) !== 'null').sort().join())
@@ -318,7 +318,7 @@ for (const [appareil, theme] of [
   await pagePrete(e)
   ok(/question \d+ sur \d+ Calcul intégral Reprendre/.test(await texte(e)) && (await travail()) === avant, `${suffixe} : caché puis remis, de nouveau « Reprendre », rien de perdu`)
   await auDegre()
-  await e.getByRole('button', { name: 'Retirer « Calcul intégral » de ton accueil' }).click()
+  await e.getByRole('button', { name: 'Retirer « Calcul intégral » de l’accueil' }).click()
   await pagePrete(e)
   await onglet(e, 'Mes parcours').click()
   await pagePrete(e)
@@ -349,7 +349,7 @@ for (const [appareil, theme] of [
   await pagePrete(f)
   const fr = await texte(f)
   ok(!/Collège|Préqualifiant|\b11e\b|EVACOM/.test(fr), 'France : aucun degré ni parcours suisse', fr)
-  ok(await f.getByRole('button', { name: /^Teste ton niveau/ }).isVisible(), 'France : « Teste ton niveau » proposé')
+  ok(await f.getByRole('button', { name: /^Tester son niveau/ }).isVisible(), 'France : « Tester son niveau » proposé')
   await f.getByRole('button', { name: /^5e/ }).click()
   ok((await texte(f)).includes('Nombres relatifs'), 'France : chapitre du parcours de 5e')
   await f.context().close()
@@ -364,7 +364,7 @@ for (const [appareil, theme] of [
   await onglet(c, 'Explorer').click()
   await c.getByRole('button', { name: /^4e Collège/ }).waitFor({ timeout: 60_000 })
   ok(!(await texte(c)).includes('5e'), 'programme changé en Suisse : parcours suisses seulement')
-  ok(!(await texte(c)).includes('Teste ton niveau'), 'programme changé en Suisse : « Teste ton niveau » retiré')
+  ok(!(await texte(c)).includes('Tester son niveau'), 'programme changé en Suisse : « Tester son niveau » retiré')
   await c.context().close()
 }
 

@@ -164,7 +164,7 @@ describe('révisions espacées', () => {
     const { sommet: _s, ...ancien } = a1(r)
     expect(barrettes({ ...r, elements: { [`${ancien.etape.uuid}||||`]: ancien } }, [relatifs.etapes[0]])).toBe(1)
     expect(texteBarrettes(1)).toBe('1 barrette sur 2')
-    expect(texteBarrettes(2)).toBe('2 barrettes sur 2 : ceinture durable')
+    expect(texteBarrettes(2)).toBe('2 barrettes sur 2 : ceinture confirmée')
   })
 
   it('une séance terminée deux fois (questions passées reprises) ne compte chaque exercice qu’une fois', () => {

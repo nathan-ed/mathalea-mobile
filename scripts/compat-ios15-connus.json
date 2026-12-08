@@ -1,0 +1,192 @@
+[
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/10e/10FA1A-2.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/10e/10FA1G-3.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/10e/10GM1D-5.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/11e/11ES2A-3.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/11e/11ES2B-2.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\[a-zA-Z]*)x",
+    "source": "MathALÉA src/exercices/ch/3e/3mA2-20.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\[a-zA-Z]*)x",
+    "source": "MathALÉA src/exercices/ch/3e/3mA2-21.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(\\[HTML\\]\\{[0-9A-Fa-f]{6}\\}|\\{#[0-9A-Fa-f]{6}\\})|(?<![\\d.,])(\\d{4,})(?!\\d)",
+    "source": "MathALÉA src/exercices/4e/4L13-2.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\times\\s)(?<!\\\\div\\s)(?<![-+])\\((\\d+(?:,\\d+)?)\\)",
+    "source": "MathALÉA src/lib/mathFonctions/EnleverParenthesesInutiles.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\times\\s)(?<!\\\\div\\s)(?<![-+])\\((\\d+(?:,\\d+)?)\\)",
+    "source": "MathALÉA src/lib/mathFonctions/EnleverParenthesesInutiles.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\times\\s)(?<!\\\\div\\s)(?<![-+])\\((\\d+(?:,\\d+)?)\\)",
+    "source": "MathALÉA src/lib/mathFonctions/EnleverParenthesesInutiles.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![A-Za-z0-9_$])(\\$?)([A-Z]{1,2})(\\$?)(\\d+)(?![A-Za-z0-9_(])",
+    "source": "MathALÉA src/lib/outils/tableurFormules.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/prq/PRQST01B-2.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/TSpe/TSA1-48.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![A-Za-z])x(?![A-Za-z])",
+    "source": "MathALÉA src/lib/customElements/TraceurDeCourbe.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/exercices/ch/10e/_Pente.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "\"[^\"]*\"|(?<![A-Za-z\\\\])(?:km|hm|dam|dm|cm|mm|kg|hg|dag|mg|kL|hL|daL|dL|cL|mL|min)(?![A-Za-z(])",
+    "source": "apigeom src/lib/handleText.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![a-zA-Z}])\\{([^{}]*)\\}",
+    "source": "apigeom src/elements/calculus/sketch/parseNumber.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![0-9A-Za-z_])0[xX][0-9a-fA-F]+$",
+    "source": "@cortex-js/compute-engine 0.200.1 (analyseur, syntaxe <..)"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<=[^\\s./*^(])\\s*\\.\\s*(?=[^\\s\\d./*^)+-])",
+    "source": "@cortex-js/compute-engine 0.200.1 (grandeurs avec unités)"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\)(?:\\\\\\\\)*\\\\$",
+    "source": "MathALÉA src/lib/interactif/alignerMiseEnEvidenceQcm.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "\\\\[dtc]?frac|\\\\sqrt|(?<=\\d)\\/(?=\\d)",
+    "source": "MathALÉA src/lib/interactif/checks/formAtoms.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![A-Za-z\\\\])[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)",
+    "source": "MathALÉA src/lib/interactif/checks/formAtoms.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![a-zA-Z\\\\])x(?![a-zA-Z])",
+    "source": "MathALÉA src/lib/interactif/checks/primitiveChecks.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?:\\\\ldots(?![a-zA-Z])|(?<!\\.)(?:\\.{4})+(?!\\.))",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![,][ \\t~]{0,4})x(?:[ \\t~]*x)*(?![ \\t~]{0,4}[,])",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![,][ \\t~]{0,4})x(?:[ \\t~]*x)*(?![ \\t~]{0,4}[,])",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(\\\\(?:overrightarrow|overleftrightarrow|overleftarrow|overline|widehat)\\{[A-Za-z0-9']*)(?:\\\\ldots(?![a-zA-Z])|(?<!\\.)(?:",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "\\\\text\\s*\\{([^{}$]*)(?<!\\\\)\\$([^$]+)(?<!\\\\)\\$([^{}$]*)\\}",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "\\\\text\\s*\\{([^{}$]*)(?<!\\\\)\\$([^$]+)(?<!\\\\)\\$([^{}$]*)\\}",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\)\\\\;",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\);",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\),",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<=[A-Za-z])lr\\(bracket",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\)\\\\\\$",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<!\\\\)\\](?=\\()",
+    "source": "MathALÉA src/components/setup/typst/latexToTypst.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![A-Za-z])[-+]?(?:\\d+[.,]\\d+|\\d+[.,])(?:\\\\times10\\^\\{?-?\\d+\\}?)?",
+    "source": "MathALÉA src/lib/interactif/checks/noDecimal.ts"
+  },
+  {
+    "regle": "lookbehind",
+    "detail": "(?<![\\w}])([+-]?\\d+)\\/([+-]?\\d+)(?![\\w{])",
+    "source": "MathALÉA src/lib/interactif/checks/onlyIrreducibleFractions.ts"
+  }
+]

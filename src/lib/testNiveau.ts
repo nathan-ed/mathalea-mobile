@@ -140,9 +140,9 @@ export function presenterTest(p: Parcours): Parcours {
   if (rang === -1) return p
   return {
     ...p,
-    titre: `Teste ton niveau : ${NIVEAUX_TEST[rang].nom}`,
+    titre: `Tester son niveau : ${NIVEAUX_TEST[rang].nom}`,
     objectif: `${ceintureDu(rang)} : ${SEUIL_TEST} % de réponses correctes.`,
-    theme: 'Teste ton niveau',
+    theme: 'Tester son niveau',
     etapes: p.etapes.map((e) => ({ ...e, titreMasque: true })),
   }
 }

@@ -18,7 +18,7 @@ Illustré pas à pas : [Côté élève](eleves.md).
 
 ### L'accueil
 
-- **Le dossier de la classe** : l'élève colle le lien donné par l'enseignant, puis « Ajouter le dossier ». Si le dossier contient plusieurs classes, il choisit la sienne une fois ; un lien terminé par `?classe=3A` la choisit d'office. Sans lien, « Je n'ai pas de lien » : il travaille avec l'Explorer et ajoute le lien plus tard. Il peut suivre d'autres dossiers (changement d'enseignant, ressources d'un collègue) dans les Réglages, « Dossiers partagés ».
+- **Le dossier de la classe** : l'élève colle le lien donné par l'enseignant, puis « Ajouter le lien ». Si le dossier contient plusieurs classes, il choisit la sienne une fois ; un lien terminé par `?classe=3A` la choisit d'office. Sans lien, « Je n'ai pas de lien » : il travaille avec l'Explorer et ajoute le lien plus tard. Il peut suivre d'autres dossiers (changement d'enseignant, ressources d'un collègue) dans les Réglages, « Classes ».
 - **Ses parcours**, rangés par chapitre, avec ceux qu'il a ajoutés depuis l'Explorer (boussole). Il peut replier et réordonner les chapitres. L'épingle d'une tuile met le parcours en haut de l'accueil ; l'œil le cache (« Parcours cachés », en bas, le remet ; ses ceintures sont gardées). L'imprimante est dans la barre du haut d'un parcours.
 - **En cours** : un parcours commencé se reprend exactement là où il en était, même après avoir fermé l'application.
 - **Rechercher** : par titre, chapitre, niveau ou exercice.
@@ -38,7 +38,7 @@ Illustré pas à pas : [Côté élève](eleves.md).
 - **Le score retient la première vérification** de chaque question : on ne gagne rien à essayer au hasard.
 - Avant de soumettre, ou en touchant « Terminer » après avoir passé des questions, l'application signale les questions sans réponse (« Aller à Question 2 ») ; on peut aussi terminer quand même.
 - **Exercice sur papier** (exercice de MathALÉA sans réponse en ligne) : l'élève le fait sur sa feuille, puis ouvre lui-même la correction. Il ne compte pas dans le score.
-- **Quitter** : « Reprendre plus tard », « Terminer maintenant » (bilan de ce qui est fait) ou « Supprimer la tentative ».
+- **Quitter** : « Reprendre plus tard », « Terminer maintenant » (bilan de ce qui est fait) ou « Supprimer cet essai ».
 
 ### Le bilan
 
@@ -55,7 +55,7 @@ L'onglet **Fiches** rassemble les fiches de cours de tous ses parcours, par chap
 
 - L'activité et les passages successifs de chaque parcours.
 - **Les objectifs** travaillés : meilleur niveau atteint, de « Insuffisante » à « Très bonne maîtrise », et la dernière fois travaillé.
-- **Les ceintures**, par chapitre, pour les parcours commencés : une ceinture obtenue prend sa couleur, les autres n'ont que leur contour ; aussi celles de « Teste ton niveau ».
+- **Les ceintures**, par chapitre, pour les parcours commencés : une ceinture obtenue prend sa couleur, les autres n'ont que leur contour ; aussi celles de « Tester son niveau ».
 
 ### Les révisions (répétition espacée)
 
@@ -68,21 +68,22 @@ La tuile « Révisions », en haut de « Mes parcours », dit s'il y a quelque c
 
 Détails : [Révisions](revisions.md).
 
-### Explorer et Teste ton niveau
+### Explorer et Tester son niveau
 
 - **Explorer** : des parcours proposés par l'équipe MathALÉA pour le programme choisi (France ou Suisse), par degré, les parcours d'un degré rangés sous le titre de leur chapitre. Un parcours commencé s'ajoute à Mes parcours. Sur la page d'un degré, le « + » d'un parcours le met à l'accueil, la coche l'en retire ; « Tout ajouter » prend le reste du degré. Ces parcours sont lus sur un dossier kDrive de CoopMaths, celui du programme choisi : la première ouverture demande une connexion, l'app garde ensuite sa copie.
-- **Teste ton niveau** (programme France seulement ; absent en Suisse) : 15 questions de tous les domaines, du CM1 à la Terminale, corrigées à la fin. 80 % donnent la ceinture du niveau (CM1 blanche, CM2 jaune, 6e orange, 5e verte, 4e bleue, 3e marron, 2de noire, puis les dan). Chaque essai tire de nouvelles questions.
+- **Tester son niveau** (programme France seulement ; absent en Suisse) : 15 questions de tous les domaines, du CM1 à la Terminale, corrigées à la fin. 80 % donnent la ceinture du niveau (CM1 blanche, CM2 jaune, 6e orange, 5e verte, 4e bleue, 3e marron, 2de noire, puis les dan). Chaque essai tire de nouvelles questions.
 
 ## Côté enseignant : préparer sur le site
 
-L'application est celle des élèves. L'enseignant prépare ses parcours sur le site MathALÉA, page « Parcours pour l'application » : [Créer sur le site](creer-sur-le-site.md).
+L'application est celle des élèves. L'enseignant prépare ses parcours sur le site MathALÉA, à partir des exercices choisis sur l'accueil (Mes sauvegardes, rubrique « Parcours ») : [Créer un parcours et le publier avec le Nuage](parcours-nuage.md), [Les réglages du parcours](parcours-avance.md), [Travailler en équipe](parcours-equipe.md).
 
 - **Un parcours** : niveau, chapitre, titre, but vu par les élèves, exercices de MathALÉA avec leurs réglages, pages et moment de la correction, mélange des questions.
 - **Paliers ou ceintures** : un seuil pour accéder au palier suivant (80 % par défaut) ou « Ouvert à tout moment », une date d'ouverture (8 h ce jour-là, l'heure étant vérifiée sur internet), une ressource pour revoir, une pause après le palier, une fiche de cours.
 - **Classes** : on crée pour un niveau et on donne à autant de classes qu'on veut.
-- **Publier** : le site télécharge un fichier ; déposez-le dans un dossier de votre drive partagé par lien. Ce lien ne change plus : c'est celui de vos élèves, toute l'année.
+- **Publier** : « Publier dans mon Nuage » range le fichier des élèves dans votre Nuage, « Publier en ligne » l'envoie par le lien de votre compte de l'espace collaboratif ; sans l'un ni l'autre, le site télécharge un fichier à déposer dans un dossier de votre drive partagé par lien. Le lien de chaque classe ne change plus de l'année. Tant que vous n'avez pas republié, les élèves gardent le fichier précédent.
+- **En équipe** : les parcours d'une équipe se préparent à plusieurs ; les classes restent celles de chaque enseignant, qui y met aussi bien ses parcours que ceux de l'équipe.
 - **Versions** : un parcours modifié passe en V2, V3… Les élèves la reçoivent au prochain lancement ; leurs résultats sont gardés, une séance commencée se termine dans sa version.
-- **QR code de la classe** : le lien du dossier suivi de `?classe=5A`, mis en QR code par n'importe quel générateur.
+- **QR code de la classe** : « Liens élèves », après la publication, donne le lien et le QR code de chaque classe.
 
 | Drive | Lien à donner |
 | --- | --- |
@@ -105,7 +106,7 @@ Illustré pas à pas : [Sessions partagées](sessions.md).
 
 - **Programme** : France ou Suisse.
 - **Apparence** : clair, sombre, ou comme le téléphone.
-- **Dossiers partagés** : ajouter, retirer, actualiser.
+- **Classes** : ajouter le lien d’une classe, le copier, la retirer, actualiser.
 - **Sauvegarde** : « Exporter une sauvegarde » enregistre tout (réglages, dossiers, parcours, suivi) dans un fichier. « Restaurer une sauvegarde » montre d'abord ce qu'elle contient ; « Annuler la dernière restauration » revient en arrière. Pratique pour changer de téléphone.
 - **Bibliothèque d'enseignant** (seulement sur un appareil qui en avait une avant la 0.6) : « Exporter ma bibliothèque ».
 - **À propos** : version de l'application et du moteur MathALÉA, contact (contact@coopmaths.fr), guide d'utilisation, politique de confidentialité, licence.

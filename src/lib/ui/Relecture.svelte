@@ -58,7 +58,7 @@
       }
       pret = true
     } catch (e) {
-      erreur = `Impossible de régénérer ce passage : ${(e as Error).message}`
+      erreur = `Impossible de régénérer cet essai : ${(e as Error).message}`
     }
   })
 </script>

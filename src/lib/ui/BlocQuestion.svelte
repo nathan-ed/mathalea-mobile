@@ -244,6 +244,9 @@
     }
   }
   async function afficherCorrection0() {
+    // Question retirée pendant son rendu (bilan ouvert avant la fin de la
+    // relecture) : plus rien à afficher
+    if (!zone) return
     // Message de retour de MathALÉA écrit à la vérification (« Le point $A$ a
     // pour abscisse… ») : ses formules ne sont pas encore rendues
     for (const retour of zone.querySelectorAll<HTMLElement>('[id^="feedbackEx"]')) if (retour.textContent?.includes('$')) await moteur.afficher(retour)
@@ -309,10 +312,14 @@
   async function monter() {
     zone.innerHTML = (avecContexte && q.contexte.trim() ? `<div class="mb-4">${q.contexte}</div>` : '') + `<div>${q.enonce}</div>`
     await moteur.afficher(zone)
+    // Question retirée pendant son montage (changement rapide, bilan ouvert
+    // avant la fin de la relecture) : ne plus toucher à sa zone
+    if (!zone) return
     if (essai) {
       // Déjà vérifiée : réponse, smiley et correction reviennent ; l'essai enregistré fait foi
       await moteur.ecrireReponses(essai.reponses)
       await tick()
+      if (!zone) return
       try {
         moteur.verifier(exercice, question)
       } catch {
@@ -326,6 +333,7 @@
         if (Object.keys(brouillon).some((k) => k.startsWith('apigeomEx'))) interagi = true
         await moteur.ecrireReponses(brouillon)
         await tick()
+        if (!zone) return
         aSaisi = !!q.videAccepte || Object.keys(lireSaisies()).length > 0
       } else if (q.videAccepte) aSaisi = true
       if (!q.interactive && (correctionVue || lectureSeule)) {

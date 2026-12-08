@@ -14,7 +14,7 @@
 //   montre, le bilan compte 2,5 / 3.
 //   CAPTURES=<dossier> node e2e/etapes.mjs   (app construite servie sur 1420, ou BASE)
 import { chromium } from 'playwright'
-import { jusqua, pagePrete, pointStable, SANS_BRIDAGE } from './attente.mjs'
+import { jusqua, pagePrete, pointsEnCours, pointStable, SANS_BRIDAGE, scoreEnTete } from './attente.mjs'
 
 const base = process.env.BASE ?? 'http://localhost:1420/'
 const CAPTURES = process.env.CAPTURES
@@ -49,6 +49,8 @@ async function eleve(nom, p, bureau) {
   const ctx = await nav.newContext(
     bureau ? { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light' },
   )
+  // Thème du contexte choisi dans l'app (clair par défaut depuis le 7 décembre 2026)
+  await ctx.addInitScript(() => matchMedia('(prefers-color-scheme: dark)').matches && localStorage.setItem('theme', 'sombre'))
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
   const donnees = { profil: 'eleve', pays: 'FR', classes: [{ lien: 'http://127.0.0.1:9/etapes/', nom: '3A', disponibles: ['3A'], parcours: [p] }] }
   await ctx.addInitScript((d) => {
@@ -174,8 +176,7 @@ const sansEspace = (t) => t.replace(/\s+/g, ' ')
   let essai = s.essais.find((x) => x.question === 0)
   ok(essai && !essai.juste && essai.points === 1 && essai.total === 2, `${nom} : résultat juste malgré une étape fausse, 1 point sur 2`, JSON.stringify(essai))
   ok(sansEspace(await page.locator('main').innerText()).includes('Score : 1 / 2'), `${nom} : « Score : 1 / 2 » sous la question`)
-  const entete = sansEspace(await page.locator('header').innerText())
-  ok(entete.includes('0,5/3'), `${nom} : demi-point avec une virgule dans l'en-tête (0,5/3)`, entete)
+  ok((await pointsEnCours(page)) === 0.5 && !(await scoreEnTete(page)), `${nom} : demi-point compté (0,5), aucun score dans la barre du haut`)
   const coche = e.question().locator('[data-pmla-final] [id^="resultatCheck"]')
   ok((await coche.evaluate((x) => getComputedStyle(x).color)) === VERT, `${nom} : coche du résultat au vert de MathALÉA`)
   await e.capture('3-verifiee')
@@ -224,7 +225,7 @@ const sansEspace = (t) => t.replace(/\s+/g, ' ')
   await e.saisir(e.champFinal(), e.attendues[1])
   await e.suivant('Question suivante')
   await e.saisir(e.champFinal(), e.attendues[2])
-  await e.suivant('Soumettre la tentative')
+  await e.suivant('Terminer l’essai')
   const garde = page.getByRole('button', { name: /quand même$/ })
   ok(!(await garde.count()), `${nom} : aucun garde-fou, tout est répondu`)
   const voirBilan = page.locator('footer').getByRole('button', { name: 'Voir le bilan' })
