@@ -44,7 +44,8 @@ const parcours = {
   icone: 'bx-line-chart',
   presentation: 'une_question_par_page',
   correction: 'question',
-  etapes: [{ uuid: 'bcfb9', id: '3mA3-2', titre: 'Esquisser une fonction rationnelle', nbQuestions: 1, sup: '0-1-0-0*0' }],
+  // Autre exercice à esquisse : EXERCICE='{"uuid":"60d2c","id":"4mExpLog-8","sup":"1-0-0-0-0-0"}'
+  etapes: [{ uuid: 'bcfb9', id: '3mA3-2', titre: 'Esquisser une fonction rationnelle', nbQuestions: 1, sup: '0-1-0-0*0', ...JSON.parse(process.env.EXERCICE ?? '{}') }],
 }
 
 const nav = await chromium.launch({ executablePath: '/usr/bin/chromium', args: SANS_BRIDAGE })
