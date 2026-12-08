@@ -135,11 +135,16 @@ complète (détails dans le skill, « Vérification »).
     tourne et, si tout est vert, la version iOS part à TestFlight seulement
     (ni tag, ni release, ni Google Play, ni App Store).
 - Claviers (Nathan, 12 novembre 2026) : `bash scripts/verifier-claviers.sh`
-  télécharge les parcours officiels du kDrive de l'Explorer (FR, CH) et
-  vérifie, avec `explorer/`, la démonstration et Teste ton niveau, que chaque
-  réponse attendue se tape au clavier de MathALÉA (30 tirages). Défauts déjà
-  signalés : `scripts/claviers/connus.json`, non bloquants ; un nouveau défaut
-  bloque la release.
+  télécharge les parcours officiels du kDrive de l'Explorer (FR, CH) et les
+  parcours des classes publiés sur parcours.gemaths.net
+  (`scripts/claviers/parcours-publies.json` : 4M1, 1re du Collège, 3M2, pas
+  le Préqualifiant ; Nathan, 8 décembre 2026), et vérifie, avec `explorer/`,
+  la démonstration et Teste ton niveau, que chaque réponse attendue se tape
+  au clavier de MathALÉA (30 tirages). Tous les champs : simples,
+  sous-questions et couteau suisse, listes « Ajouter », cases des tableaux de
+  signes et de variations (l'asymptote x=-2 de 3mA3-2 ne se tapait pas, sans
+  que rien le voie). Défauts déjà signalés : `scripts/claviers/connus.json`,
+  non bloquants ; un nouveau défaut bloque la release.
 - Formats de réponse (Nathan, 31 octobre 2026 : « validables et validés et
   pris en compte ») : chacun est saisi juste et compté correct, correction à
   chaque question et à la fin (`node e2e/formats.mjs`,

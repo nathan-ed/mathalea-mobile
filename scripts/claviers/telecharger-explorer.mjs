@@ -1,5 +1,7 @@
 // Télécharge les parcours officiels de l'Explorer (dossier kDrive partagé,
-// sous-dossiers FR et CH), comme l'app les lit (lireKdrive de partage.ts).
+// sous-dossiers FR et CH), comme l'app les lit (lireKdrive de partage.ts),
+// puis les parcours des classes publiés sur parcours.gemaths.net
+// (parcours-publies.json : une classe par lien, sans le Préqualifiant).
 //   node scripts/claviers/telecharger-explorer.mjs <dossier de sortie>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -40,3 +42,25 @@ for (const d of (await lister(racine)).filter((x) => x.type === 'dir')) {
   }
 }
 console.log(`${n} fichiers de l'Explorer dans ${sortie}`)
+
+// Parcours publiés : le fichier du lien, réduit à la classe du lien
+// (paramètre classe=), rangé sous <pays>/ comme ceux de l'Explorer
+const publies = JSON.parse(readFileSync(new URL('./parcours-publies.json', import.meta.url), 'utf8'))
+mkdirSync(join(sortie, publies.pays), { recursive: true })
+const fichiers = new Map()
+for (const lien of publies.liens) {
+  const url = new URL(lien)
+  const classe = url.searchParams.get('classe')
+  url.search = ''
+  if (!fichiers.has(url.href)) {
+    const r = await fetch(url)
+    if (!r.ok) throw new Error(`${r.status} : ${url.href}`)
+    fichiers.set(url.href, await r.json())
+  }
+  const donnees = fichiers.get(url.href)
+  const classes = donnees.classes.filter((c) => c.nom === classe)
+  if (classes.length === 0) throw new Error(`classe « ${classe} » absente de ${url.href}`)
+  const nom = `publie-${classe.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-')}.json`
+  writeFileSync(join(sortie, publies.pays, nom), JSON.stringify({ ...donnees, classes }))
+  console.log(`${classe} : ${classes[0].parcours.length} parcours (${url.host})`)
+}

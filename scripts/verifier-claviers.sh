@@ -2,8 +2,10 @@
 # Contrôle des claviers : chaque réponse attendue des parcours officiels peut
 # être tapée au clavier virtuel de MathALÉA (lettre e absente, x absent…).
 # Parcours contrôlés : ceux du dossier kDrive de l'Explorer (FR et CH,
-# téléchargés), explorer/*.json, la démonstration et les questions de
-# « Tester son niveau ». Exercices générés par MathALÉA au commit moteur/COMMIT,
+# téléchargés), ceux des classes publiés sur parcours.gemaths.net
+# (scripts/claviers/parcours-publies.json), explorer/*.json, la démonstration
+# et les questions de « Tester son niveau ». Tous les champs : simples,
+# multi-champs, listes « Ajouter » et cases des tableaux. Exercices générés par MathALÉA au commit moteur/COMMIT,
 # dans le clone de scripts/moteur.sh (pnpm moteur d'abord).
 #   bash scripts/verifier-claviers.sh        (GRAINES=30 tirages par exercice, 3 min)
 # Rapport : $SORTIE/rapport-claviers.json. Défauts déjà signalés à MathALÉA :

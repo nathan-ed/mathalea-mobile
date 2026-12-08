@@ -1,0 +1,9 @@
+{
+  "_lisezmoi": "Parcours des classes de Nathan publiés sur parcours.gemaths.net (liens donnés aux élèves), téléchargés par scripts/claviers/telecharger-explorer.mjs pour le contrôle des claviers. Pas le Préqualifiant (Nathan, 8 décembre 2026). Toutes ces classes sont suisses (pays CH).",
+  "pays": "CH",
+  "liens": [
+    "https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json?classe=4M1",
+    "https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json?classe=1re+du+Collège",
+    "https://parcours.gemaths.net/p/avd5jZQI_dz4filzWVpUjQ.json?classe=3M2"
+  ]
+}
