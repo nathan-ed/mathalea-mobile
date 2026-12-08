@@ -1399,3 +1399,36 @@ Pièges :
   premier texte en gras, focus gardé, hauteur limitée à la zone visible.
 - Ne jamais faire de capture du bureau de Nathan (`import -window root`) :
   données personnelles. Vérifier par Playwright avec ses données copiées.
+- Session du 8 décembre 2026 (moteur des claviers, facteurs libres) :
+  - Une publication à la fois, l'une après l'autre. Chaque publication
+    approuvée pousse un commit sur main de la forge ; une demande en file
+    derrière elle est vérifiée après coup et échoue (« Le commit ne prolonge
+    pas main de la forge »), ce qui est arrivé à la promotion 0.8.7 restée en
+    file derrière le moteur 8623e0a6. Pousser la demande suivante seulement
+    quand le run précédent est terminé, après `git fetch` de main de la forge
+    et sa fusion dans la branche. Une demande en attente est aussi annulée par
+    toute nouvelle demande.
+  - Essayer un moteur dans l'app construite : `vite preview` sert
+    `.svelte-kit/output/client`, pas `build/`, et lit la liste de ses fichiers
+    au démarrage. Copier le moteur dans `.svelte-kit/output/client/moteur`,
+    relancer `vite preview`, puis contrôler `/moteur/manifest.json` (version
+    attendue) avant toute conclusion. Des essais faits sans cela jouaient
+    l'ancien moteur.
+  - Parcours publiés (4M1, 1re du Collège, 3M2) : ils pointent souvent sur les
+    versions archivées (`-old` : 3mA3-2 → bcfb9, 4mExpLog-8 → 60d2c,
+    4mExpLog-7 → eb336). Une correction pour les élèves va aussi dans le
+    `-old`, avec la ligne d'exception en tête du fichier (sans effet sur les
+    valeurs).
+  - `parcours-az` : pour un élément sans champ, le test touche le centre puis
+    tape « 1 » si un champ a le focus. Une case nouvellement modifiable (ici
+    l'étiquette d'un facteur) reçoit ce « 1 » et la réponse restaurée garde
+    l'étiquette abîmée (score faux, 73 % au lieu de 93 %). Les étiquettes
+    proposées sont maintenant remises avant la restauration ; à chaque
+    nouvelle case modifiable d'un élément, relire ce chemin du test.
+  - Session cloud : le kDrive de l'Explorer est refusé par le proxy (403),
+    `verifier-claviers.sh` s'arrête au téléchargement. Contrôle équivalent sur
+    les parcours déjà téléchargés : vitest de `scripts/claviers/claviers.test.ts`
+    dans le clone de MathALÉA au commit essayé, avec `FICHIERS` = ces fichiers,
+    `explorer/`, `static/demo` et `src/lib/questionsCan.json` (même rapport,
+    comparé à `connus.json`). Les parcours de l'Explorer restent à contrôler
+    par la CI.
