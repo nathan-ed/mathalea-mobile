@@ -1,4 +1,3 @@
 {
-  "_lisezmoi": "Défauts de clavier déjà connus (exercice : uuid ou source CAN). Non bloquants pour la release ; retirer l'entrée quand le moteur est monté à un commit qui les corrige. « faux positif » : réponse saisissable autrement (vérifié dans le code de l'exercice).",
-  "156fa": {"touches": ["\\frac"], "raison": "3F21-3 (11FA1B-7) : réponse attendue écrite \\frac{5}{1}x+-1 alors que 5x-1 se tape ; valeur corrigée dans MathALÉA (branche fix/claviers-reponses-non-tapables), à retirer quand le moteur la contient"}
+  "_lisezmoi": "Défauts de clavier déjà connus (exercice : uuid ou source CAN). Non bloquants pour la release ; retirer l'entrée quand le moteur est monté à un commit qui les corrige. « faux positif » : réponse saisissable autrement (vérifié dans le code de l'exercice)."
 }
