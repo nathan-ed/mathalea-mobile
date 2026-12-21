@@ -1,0 +1,120 @@
+# Essai (branche essai-ios15 seulement, jamais sur main) : l'app au minimum
+# abaissé, sur un simulateur iPhone iOS 15.5. Aucune clé ni aucun envoi.
+name: essai-ios15
+
+on:
+  push:
+    branches: [essai-ios15]
+
+permissions:
+  contents: read
+
+jobs:
+  # Notre moteur, construit une fois sous Linux (sous macOS, pnpm ne passe pas
+  # à la version demandée par MathALÉA) et donné à l'APK et à l'iPhone
+  moteur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Version de pnpm : champ packageManager de package.json
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - name: Moteur dans l'app
+        run: bash scripts/moteur.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: moteur
+          path: static/moteur
+
+  iphone:
+    needs: moteur
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+          key: emulateur
+      - uses: actions/download-artifact@v8
+        with:
+          name: moteur
+          path: static/moteur
+      - run: pnpm install --frozen-lockfile
+      # iOS 15.5 : image publique d'Apple, posée par xcodes (Xcode 16 la gère encore)
+      - name: iOS 15.5
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode_16.4.app
+          xcodebuild -version
+          brew install xcodesorg/made/xcodes aria2 > /dev/null
+          sudo "$(command -v xcodes)" runtimes install "iOS 15.5"
+          xcrun simctl list runtimes
+          xcrun simctl create essai-ios15 com.apple.CoreSimulator.SimDeviceType.iPhone-13 com.apple.CoreSimulator.SimRuntime.iOS-15-5
+      - name: Projet Xcode
+        run: |
+          if [ ! -d src-tauri/gen/apple ]; then
+            brew install xcodegen
+            pnpm tauri ios init --ci
+          fi
+      - name: Simulateur
+        run: pnpm tauri ios build --target aarch64-sim --debug
+      - name: Simulateur iPhone
+        run: |
+          app=$(find src-tauri/gen/apple/build -name '*.app' -path '*simulator*' | head -1)
+          [ -n "$app" ] || app=$(find src-tauri/gen/apple/build -name '*.app' | head -1)
+          appareil=$(xcrun simctl list devices | sed -nE 's/^ *essai-ios15 \(([0-9A-F-]+)\).*/\1/p' | head -1)
+          echo "APP=$PWD/$app" >> "$GITHUB_ENV"
+          echo "APPAREIL=$appareil" >> "$GITHUB_ENV"
+          xcrun simctl boot "$appareil"
+          xcrun simctl bootstatus "$appareil" -b
+      # Appium (XCUITest) et webdriverio, à part : rien dans package.json
+      - name: Appium
+        run: |
+          npm install -g appium@3 > /dev/null
+          appium driver install xcuitest
+          nohup appium --address 127.0.0.1 --port 4723 > appium.log 2>&1 &
+          mkdir -p "$RUNNER_TEMP/ios" && cd "$RUNNER_TEMP/ios" && npm init -y > /dev/null && npm install webdriverio@9 > /dev/null
+      - name: Élève sur l'iPhone
+        timeout-minutes: 40
+        run: |
+          cp e2e/appareil-ios.mjs "$RUNNER_TEMP/ios/"
+          cd "$RUNNER_TEMP/ios"
+          CAPTURES="$GITHUB_WORKSPACE/captures-iphone" node appareil-ios.mjs
+      - name: Catalogue d'exercices sous iOS 15
+        if: always()
+        timeout-minutes: 30
+        run: |
+          cp e2e/appareil-ios-catalogue.mjs "$RUNNER_TEMP/ios/"
+          DEPOT="$GITHUB_WORKSPACE" && cd "$RUNNER_TEMP/ios" && DEPOT="$DEPOT" CAPTURES="$GITHUB_WORKSPACE/captures-iphone" node appareil-ios-catalogue.mjs
+      - name: Journal iPhone
+        if: always()
+        run: |
+          mkdir -p captures-iphone
+          cp appium.log captures-iphone/ || true
+          tail -60 appium.log || true
+          xcrun simctl spawn "$APPAREIL" log show --last 10m --predicate 'process == "mathalea-mobile"' --style compact | tail -300 > captures-iphone/journal.txt || true
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          for f in captures-iphone/*.png; do
+            [ -e "$f" ] || continue
+            echo "=== CAPTURE $(basename "$f" .png)"
+            sips -Z 720 -s format jpeg -s formatOptions 60 "$f" --out /tmp/c.jpg > /dev/null
+            base64 -i /tmp/c.jpg | tr -d '\n'
+            echo
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captures-iphone
+          path: captures-iphone

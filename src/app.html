@@ -37,6 +37,8 @@
       var versionWebView = +((navigator.userAgent.match(/Chrome\/([0-9]+)/) || [])[1] || 0)
       var appareilApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !versionWebView
       var moteurPossible = (function () {
+        // Essai iOS 15 (branche essai-ios15) : seulement les couches CSS (Safari 15.4)
+        if (appareilApple) return 'CSSLayerBlockRule' in window
         try { new RegExp('(?<=a)b'); } catch (e) { return false }
         return !window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red, blue)')
       })()

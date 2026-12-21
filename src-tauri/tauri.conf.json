@@ -27,7 +27,7 @@
     "active": true,
     "targets": "all",
     "iOS": {
-      "minimumSystemVersion": "16.4"
+      "minimumSystemVersion": "15.0"
     },
     "macOS": {
       "minimumSystemVersion": "11.0"
