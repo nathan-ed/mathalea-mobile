@@ -1,0 +1,1 @@
+Ceintures en plusieurs parties : une ceinture peut compter de deux à quatre parties, à faire dans l'ordre voulu. Chaque partie réussie remplit son morceau de ceinture ; toutes réussies, la ceinture est obtenue et la suivante s'ouvre. Le bilan montre ce qui est fait et ce qui reste. Une partie réussie le reste, même refaite moins bien. Les parcours sans parties ne changent pas.
