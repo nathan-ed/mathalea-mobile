@@ -56,7 +56,7 @@ jobs:
           ls -d /Applications/Xcode*.app
           sudo xcode-select -s /Applications/Xcode_16.4.app
           xcodebuild -version
-          brew install xcodesorg/made/xcodes aria2 > /dev/null
+          command -v aria2c > /dev/null || brew install aria2 > /dev/null; xcodes version
           sudo "$(command -v xcodes)" runtimes install "iOS 15.5"
           xcrun simctl list runtimes
           xcrun simctl create essai-ios15 com.apple.CoreSimulator.SimDeviceType.iPhone-13 com.apple.CoreSimulator.SimRuntime.iOS-15-5
