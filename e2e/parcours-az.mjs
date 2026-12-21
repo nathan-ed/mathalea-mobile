@@ -1318,9 +1318,19 @@ for (const f of fichiers) {
       const page = e.page
       await toucher(e, page.getByRole('button', { name: new RegExp(`^\\s*${p.titre.replace(/[()]/g, '.')}`) }).first())
       await pause(page, 800)
-      await toucher(e, page.getByRole('button', { name: /^Commencer/ }).first())
-      for (let k = 0; k < paliers.length; k++) {
-        const nom = `ceinture ${k + 1} « ${paliers[k].titre} »`
+      // Ceintures en parties : chacune par sa case, la dernière d'abord (ordre libre)
+      const passages = paliers.flatMap((x, k) => {
+        const parties = x.parties?.length > 1 ? x.parties.map((y) => y.titre).reverse() : [null]
+        return parties.map((partie, j) => ({ k, partie, derniere: j === parties.length - 1 }))
+      })
+      const caseDe = (partie) => page.getByRole('group', { name: 'Parties, dans l’ordre voulu' }).getByRole('button', { name: new RegExp(`^${partie.replace(/[()[\]?.+*]/g, '.')}`) }).first()
+      if (!passages[0].partie) await toucher(e, page.getByRole('button', { name: /^Commencer/ }).first())
+      for (const { k, partie, derniere } of passages) {
+        const nom = `ceinture ${k + 1} « ${paliers[k].titre}${partie ? `, ${partie}` : ''} »`
+        if (partie) {
+          await pause(page)
+          await toucher(e, caseDe(partie))
+        }
         await pause(page, 800)
         // Fiche de cours d'abord (première fois)
         const fiche = page.getByRole('button', { name: 'Commencer les exercices' })
@@ -1341,7 +1351,7 @@ for (const f of fichiers) {
           await page.screenshot({ path: `${CAPTURES}/az-${p.id}-${k + 1}-detail.png`, fullPage: true })
           await import('node:fs').then((fs) => page.locator('main').innerText().then((t) => fs.writeFileSync(`${CAPTURES}/az-${p.id}-${k + 1}-detail.txt`, t)))
         }
-        if (k + 1 < paliers.length) {
+        if (derniere && k + 1 < paliers.length) {
           const continuer = page.getByRole('button', { name: /^Continuer : / })
           if (!ok(await continuer.count(), `${p.id} ${nom} : la ceinture suivante s'ouvre`, texteBilan.slice(0, 300))) break
           await toucher(e, continuer)

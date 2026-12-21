@@ -228,6 +228,12 @@ Rust `telecharger`.
     Réglages défilés au doigt, démonstration, « Nombres relatifs » répondu
     juste au clavier de MathALÉA jusqu'au bilan 9/9, « Vérifier » au-dessus du
     clavier, « Quitter » vers l'accueil, thème sombre.
+  - Ceintures en parties sur Android 15 : `e2e/appareil-android-parties.mjs`
+    (parties au doigt dans le désordre, app tuée puis relancée, ceinture
+    suivante ; `FICHIER=<parcours.json>` ouvre aussi ce parcours). Sur un Mac
+    ARM : `pnpm tauri android build --debug --apk --target aarch64`, image
+    `system-images;android-35;google_apis;arm64-v8a` ; `adb shell pm clear`
+    entre deux suites, et `am start` (« monkey » échoue sans touches physiques).
   - Android 11 (API 30) : la WebView de l'émulateur est Chrome 83 (pas de
     Play Store pour la mettre à jour) ; le test vérifie l'écran « Mise à jour
     nécessaire ». La WebView Chromium récente n'existe qu'en ARM, inutilisable

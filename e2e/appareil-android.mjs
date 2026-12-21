@@ -33,9 +33,8 @@ const capture = async (nom) => {
 
 async function lancer() {
   await appareil.shell(`am force-stop ${PAQUET}`);
-  await appareil.shell(
-    `monkey -p ${PAQUET} -c android.intent.category.LAUNCHER 1`,
-  );
+  // Pas « monkey » : il échoue sur un émulateur sans touches physiques
+  await appareil.shell(`am start -n ${PAQUET}/.MainActivity`);
   const vue = await appareil.webView({ pkg: PAQUET }, { timeout: 60_000 });
   const page = await vue.page();
   page.setDefaultTimeout(30_000);
