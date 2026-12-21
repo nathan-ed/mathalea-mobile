@@ -23,7 +23,13 @@ cp -r "$racine/moteur/fichiers/." .
 empreinte="$(cd "$racine/moteur" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-7)"
 export MOTEUR_VERSION="$(date -u +%F)+${commit:0:9}.$empreinte"
 
-pnpm install --frozen-lockfile
+# instrumenpoche a quitté git.sesamath.net pour la forge (MathALÉA 786037853a,
+# 18 décembre 2026) : les commits d'avant gardent l'ancienne adresse, où leur
+# version n'existe plus. Même dépôt, même commit.
+GIT_CONFIG_COUNT=1 \
+GIT_CONFIG_KEY_0=url.https://forge.apps.education.fr/sesamath/instrumenpoche.git.insteadOf \
+GIT_CONFIG_VALUE_0=https://git.sesamath.net/sesamath/instrumenpoche.git \
+  pnpm install --frozen-lockfile
 pnpm makeJson
 pnpm build:moteur
 
