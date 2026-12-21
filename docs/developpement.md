@@ -43,12 +43,11 @@ un **paquet moteur** construit depuis le dépôt MathALÉA (branche
   `Object.groupBy`, `Promise.withResolvers`…). Un appel protégé (`?.()`,
   `typeof`) n'est pas un défaut. `toSorted`, `toReversed` et `toSpliced` sont
   comblées dans le moteur par `moteur/fichiers/src/moteur/compat.ts` (4C20-2).
-  Ne voit pas le CSS (`color-mix`, `@property` : écran « Appareil trop ancien »
+  Ne voit pas le CSS (`color-mix`, `@property` : écran « Mise à jour nécessaire »
   de `app.html`). `tests/compat-ios15.test.ts` refuse toute lookbehind dans
   le code de l'app et dans `moteur/fichiers`, et, dans le moteur construit,
-  tout constat autre que ceux de `scripts/compat-ios15-connus.json` (MathALÉA
-  !10714, apigeom!89, compute-engine : à corriger à la source ; un disparu est
-  signalé, à retirer de la liste). `verifier-release.sh` contrôle aussi l'app
+  tout constat autre que ceux de `scripts/compat-ios15-connus.json` (vide
+  depuis le moteur 21c0ca1d7 : compute-engine 0.224 n'a plus de lookbehind). `verifier-release.sh` contrôle aussi l'app
   construite (étape `compat-ios15`). Relevé :
   `node scripts/compat-ios15.mjs static/moteur build/_app`.
 - `src/lib/moteur.ts` le charge (`import()` dynamique) et vérifie la version

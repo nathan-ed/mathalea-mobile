@@ -198,29 +198,19 @@ fait très IA », fiches « très IA » ; recherche dans `docs/recherche-ui-mobi
   toujours sur l'accueil.
 - Suite `e2e/interface.mjs` (dans `verifier-release.sh`) ; captures avant et
   après une refonte : `e2e/vitrine.mjs`.
-- Compatibilité : iOS / iPadOS 16.4 et macOS 11 minimum (`tauri.conf.json`,
-  lookbehind et color-mix du moteur et de Tailwind 4) ; écran « Appareil trop
-  ancien » / « Mise à jour nécessaire » dans `app.html`. Chantier iOS 15.4
-  (Nathan, 4 décembre 2026) : le CSS de Tailwind 4 a ses replis pour Safari
-  15.4, le vrai obstacle est les lookbehind. 5N1E-5 et les applications
-  externes sont sortis du moteur (`horsMoteur.ts`) ; les autres viennent de
-  MathALÉA, d'apigeom et de compute-engine (MR à la source : !10714,
-  apigeom!89). Contrôle de tout ce que Safari 15.4 ne connaît pas
-  (`scripts/compat-ios15.mjs` : expressions régulières, syntaxe, fonctions
-  récentes ; constats connus dans `scripts/compat-ios15-connus.json`), par
-  `tests/compat-ios15.test.ts` (moteur) et l'étape `compat-ios15` de
-  `verifier-release.sh` (moteur et app construite) : aucun nouveau. Fonctions
-  récentes comblées dans le moteur : `moteur/fichiers/src/moteur/compat.ts`.
-  Les deux lookbehind de compute-engine ne se déclenchent pas dans MathALÉA
-  (analyseur de types internes, `\qty`/`\SI`) : 0 sur les 7797 tests
-  unitaires, compute-engine instrumenté (4 décembre 2026). Plus tard, avec
-  le MacBook Pro de Nathan (décembre 2026) : simulateur iOS 15 dans Xcode
-  (son Safari est celui d'iOS 15 ; runtime à télécharger, ou Xcode plus
-  ancien par `xcodes`), app web servie par `vite preview` et inspecteur web,
-  puis script piloté par `safaridriver` (pas Playwright) qui prépare les 571
-  exercices du catalogue comme `e2e/catalogue-moteur.mjs`, enfin l'app Tauri
-  (baisser `minimumSystemVersion`, écran « Appareil trop ancien » et CSS
-  `color-mix`). Jamais de lookbehind
+- Compatibilité : iOS / iPadOS 15.4 (depuis la 0.8.10, 16.4 avant) et macOS 11
+  minimum (`tauri.conf.json`) ; Android : WebView 111. Écran « Mise à jour
+  nécessaire » dans `app.html`. Le CSS de Tailwind 4 a ses replis pour Safari
+  15.4 ; le moteur et l'app construits ne contiennent rien que Safari 15.4
+  ignore (`scripts/compat-ios15.mjs`, étape `compat-ios15` de
+  `verifier-release.sh`, `tests/compat-ios15.test.ts` ; liste des constats
+  connus vide : tout nouveau bloque, y compris un moteur publié seul).
+  Fonctions récentes comblées dans le moteur :
+  `moteur/fichiers/src/moteur/compat.ts`. 5N1E-5 et les applications externes
+  restent hors du moteur (`horsMoteur.ts`). Vrai simulateur iOS 15.5 :
+  branche `essai-ios15` sur GitHub (Xcode 16.4, `xcodes runtimes install`),
+  impossible avec Xcode 27 ; le Safari de cette époque n'a pas de lookbehind.
+  Jamais de lookbehind
   dans le code de l'app ni dans `moteur/fichiers`. `pnpm check` ne contrôle
   pas `moteur/fichiers` : une erreur de type n'y apparaît qu'au build ou aux
   suites e2e (variable `chemin` masquée dans `listerExercices`, vue par
