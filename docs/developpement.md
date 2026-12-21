@@ -249,6 +249,9 @@ Rust `telecharger`.
     build --target aarch64-sim --debug` avec
     `/Applications/Xcode.app/Contents/Developer/usr/bin` en tête du `PATH`.
     Les simulateurs iOS 15 demandent Xcode 26 et macOS 26 au plus.
+    Joué aussi sur iPhone SE et iPad mini.
+  - Tout le catalogue préparé dans la vraie WebView :
+    `e2e/appareil-ios-catalogue.mjs` et `e2e/appareil-android-catalogue.mjs`.
   - Captures du vrai écran en artefacts et, en base64, dans le journal de
     chaque job. La touche « moins » du clavier de MathALÉA affiche un tiret
     long (U+2014) : les tests la cherchent par ce texte.

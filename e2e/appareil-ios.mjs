@@ -243,9 +243,11 @@ const { height } = await nav.getWindowSize();
 await glisser(height * 0.8, height * 0.2);
 // Un second geste si le premier n'a pas pris (simulateur encore occupé)
 if ((await scrollY()) <= 100) await glisser(height * 0.8, height * 0.2);
+// iPad : la page tient en entier dans l'écran, il n'y a rien à faire défiler
+const aDefiler = await nav.execute(() => document.documentElement.scrollHeight - innerHeight);
 ok(
-  (await scrollY()) > 100,
-  `Réglages : le doigt fait descendre la page (${await scrollY()})`,
+  (await scrollY()) > Math.min(100, aDefiler - 5),
+  `Réglages : le doigt fait descendre la page (${await scrollY()} sur ${aDefiler} à défiler)`,
 );
 await capture("reglages-defiles");
 await nav.execute(() => history.back()); // comme le geste de retour
