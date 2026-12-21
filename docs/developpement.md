@@ -1362,6 +1362,19 @@ Suite de la revue du 13 novembre 2026 (Nathan : « tout cela est super »).
   travaillé en dernier. Rien tant que rien n'est commencé. Les tuiles
   (Révisions, En cours) restent. Test : `node e2e/accueil-action.mjs`.
 
+## Ceintures en parties (21 décembre 2026)
+
+- Format : `parties` d'un palier (`catalogue.ts`, `partiesDe`, `placeDe`), de deux à quatre,
+  chacune avec son `seuil` (80 par défaut). Champ ajouté dans le palier, pas de nouveaux
+  paliers : une app plus ancienne l'ignore et garde les mêmes ceintures.
+- Une séance porte sur une partie. `partiesAcquises` (`objectifs.ts`) additionne les passages ;
+  une séance sur toute la ceinture (session partagée, app plus ancienne) juge chaque partie à
+  part. Rien n'est jamais retiré, comme pour les ceintures.
+- Écran : `RangeeParties.svelte`, une case par partie au-dessus du morceau de ceinture qu'elle
+  remplit, la même image sur la page du parcours et au bilan (Nathan : « visuellement il
+  comprend tout de suite ce qu'il se passe »). Dire « partie », jamais « barrette » (révisions).
+- Test : `node e2e/parties.mjs`, `tests/parties.test.ts`.
+
 ## Revue du 17 novembre 2026
 
 - Bilan d'une ceinture manquée : « Ceinture blanche : il faut 7 / 8 », puis

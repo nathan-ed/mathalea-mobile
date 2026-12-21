@@ -110,13 +110,17 @@ export const estFiche = (v: unknown): v is Fiche =>
 
 const ACCES = ['libre', 'seuil']
 const estRessource = (r: unknown) => estObjet(r) && estTexte(r.titre) && estTexte(r.lien)
+const estPourcentage = (n: unknown) => estNombre(n) && (n as number) >= 0 && (n as number) <= 100
+const estPartie = (v: unknown) =>
+  estObjet(v) && estTexte(v.titre) && estEntier(v.nb) && (v.nb as number) >= 0 && optionnel(v.seuil, estPourcentage) && optionnel(v.fiche, estFiche)
 const estPalier = (v: unknown) =>
   estObjet(v) &&
   estTexte(v.titre) &&
   estEntier(v.nb) &&
   (v.nb as number) >= 0 &&
   optionnel(v.acces, (a) => ACCES.includes(a as string)) &&
-  optionnel(v.seuil, (n) => estNombre(n) && (n as number) >= 0 && (n as number) <= 100) &&
+  optionnel(v.seuil, estPourcentage) &&
+  optionnel(v.parties, (l) => listeDe(l, estPartie)) &&
   optionnel(v.melanger, (b) => typeof b === 'boolean') &&
   optionnel(v.ouverture, estOuverture) &&
   optionnel(v.ressource, estRessource) &&

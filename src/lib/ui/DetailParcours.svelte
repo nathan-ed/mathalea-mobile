@@ -3,8 +3,8 @@
   // (état écrit en toutes lettres, exercices, objectifs, ressource pour revoir),
   // les pauses de l'enseignant entre les cartes, un seul bouton plein sur le
   // palier à faire. Sans paliers : la liste des exercices et Commencer.
-  import { aAvecArticle, avecArticle, aDesPaliers, auteursTexte, couleurCeinture, momentOuverture, nomPalier, titreEleve, type Fiche, type Parcours } from '$lib/catalogue'
-  import { acquisDe, etatsPaliers, resultatsParObjectif } from '$lib/objectifs'
+  import { aAvecArticle, avecArticle, aDesPaliers, auteursTexte, couleurCeinture, momentOuverture, nomPalier, placeDe, titreEleve, type Fiche, type Parcours } from '$lib/catalogue'
+  import { acquisDe, etatsPaliers, partiesAcquises, resultatsParObjectif } from '$lib/objectifs'
   import { exigerHeure, heure } from '$lib/heure.svelte'
   import { bilan, type ResultatEtape, type Seance } from '$lib/progression'
   import { nouveauCode, normaliserCode } from '$lib/progression'
@@ -17,6 +17,7 @@
   import { boutonAction, boutonInverse, boutonLien, elementListe, listeGroupee, pastilleNeutre } from './classes'
   import EnTete from './EnTete.svelte'
   import Ceinture from './Ceinture.svelte'
+  import RangeeParties from './RangeeParties.svelte'
   import { barrettes, texteBarrettes, type Revisions } from '$lib/revisions'
   import Feuille from './Feuille.svelte'
   import Impression from './Impression.svelte'
@@ -28,6 +29,7 @@
     resultats,
     enCours,
     etapesEnCours = null,
+    reponsesEnCours = 0,
     aAmeliorer,
     epingle,
     explorer = false,
@@ -51,6 +53,7 @@
     resultats: Record<number, ResultatEtape>
     enCours: boolean
     etapesEnCours?: number[] | null // exercices de la tentative en cours (un palier)
+    reponsesEnCours?: number // réponses déjà données dans la tentative en cours
     aAmeliorer: number[]
     epingle: boolean
     explorer?: boolean // parcours du catalogue Explorer : l'épingle l'ajoute à l'accueil
@@ -102,7 +105,7 @@
   const nbQuestions = $derived(parcours.etapes.reduce((a, e) => a + (e.nbQuestions ?? 0), 0))
 
   const obtenues = $derived(acquisDe(parcours, passages))
-  const paliers = $derived(etatsPaliers(parcours, resultats, heure.maintenant, Date.now(), obtenues))
+  const paliers = $derived(etatsPaliers(parcours, resultats, heure.maintenant, Date.now(), obtenues, partiesAcquises(parcours, passages)))
   const barrettesDe = (etapes: number[]) => barrettes(revisions, etapes.map((i) => parcours.etapes[i]))
   // Dates d'ouverture : l'heure des serveurs fait foi
   $effect(() => {
@@ -133,8 +136,8 @@
   // Palier à faire : celui de la tentative en cours, sinon le premier ouvert pas terminé, sinon le premier à revoir
   const courant = $derived.by(() => {
     if (enCours && etapesEnCours) {
-      const k = paliers.findIndex((x) => memes(x.etapes, etapesEnCours!))
-      if (k !== -1) return k
+      const k = placeDe(parcours, etapesEnCours)?.k
+      if (k !== undefined) return k
     }
     const k = paliers.findIndex((x) => x.ouvert && !x.fini)
     return k !== -1 ? k : paliers.findIndex((x) => x.ouvert && x.aRevoir)
@@ -151,12 +154,15 @@
   function etat(k: number) {
     const x = paliers[k]
     // Seuil à atteindre (jamais pour le premier palier, sans précédent)
-    const seuilManque = k > 0 && x.acces === 'seuil' && !(paliers[k - 1].fini && paliers[k - 1].pourcentage >= x.seuil)
-    const seuil = () => `au moins ${x.seuil} % ${aAvecArticle(nomPalier(parcours, k - 1))}`
+    const avant = k > 0 ? paliers[k - 1].parties.length : 0
+    const seuilManque = k > 0 && x.acces === 'seuil' && !(paliers[k - 1].fini && (avant > 0 || paliers[k - 1].pourcentage >= x.seuil))
+    const nomAvant = () => `les ${avant} parties ${parcours.style === 'ceintures' ? 'de la' : 'du'} ${nomPalier(parcours, k - 1).toLowerCase()}`
+    const seuil = () => avant ? `après ${nomAvant()}` : `au moins ${x.seuil} % ${aAvecArticle(nomPalier(parcours, k - 1))}`
     if (x.avantOuverture) {
       const date = `À partir du ${momentOuverture(x.ouverture!)}${x.heureAVerifier ? ' · connexion à internet nécessaire pour vérifier la date' : ''}`
       return { icone: 'bx-calendar', texte: seuilManque ? `${date} · ${seuil()}` : date }
     }
+    if (!x.ouvert && avant) return { icone: 'bx-lock-alt', texte: `Après ${nomAvant()}` }
     if (!x.ouvert && k > 0) return { icone: 'bx-lock-alt', texte: `Au moins ${x.seuil} % ${aAvecArticle(nomPalier(parcours, k - 1))}` }
     if (enCours && courant === k) return { icone: 'bx-play-circle', texte: 'En cours' }
     if (x.fini && x.aRevoir) return { icone: 'bx-revision', texte: `À revoir · ${x.pourcentage} %` }
@@ -168,6 +174,25 @@
     // Palier ouvert d'emblée, après celui à faire : l'élève peut s'y lancer, rien ne l'y oblige
     if (k > 0 && x.acces === 'libre' && courant !== -1 && k > courant) return { icone: 'bx-circle', texte: 'Ouvert à tout moment' } // le cadenas ouvert se confondait avec le fermé
     return { icone: 'bx-circle', texte: 'À faire' }
+  }
+
+  /** « · ceinture jaune », « · ceinture jaune, distributivité » : ce que l'essai portait */
+  function nomEssai(etapes: number[]) {
+    const lieu = avecPaliers ? placeDe(parcours, etapes) : null
+    if (!lieu) return ''
+    const partie = lieu.j === -1 ? '' : paliers[lieu.k].parties[lieu.j].titre.trim() || `partie ${lieu.j + 1}`
+    return ` · ${nomPalier(parcours, lieu.k).toLowerCase()}${partie ? `, ${partie}` : ''}`
+  }
+
+  // ---------- Parties d'une ceinture ----------
+  /** Tentative commencée ou partie déjà réussie : un choix avant d'effacer des réponses ou de refaire */
+  let partieChoisie: { titre: string; etapes: number[]; refaire: boolean } | null = $state(null)
+  const questionsDe = (etapes: number[]) => etapes.reduce((a, i) => a + (parcours.etapes[i].nbQuestions ?? 0), 0)
+  function choisirPartie(k: number, j: number) {
+    const y = paliers[k].parties[j]
+    const reprise = enCours && !!etapesEnCours && memes(y.etapes, etapesEnCours)
+    if (reprise || (!y.reussie && !(enCours && reponsesEnCours > 0))) return oncommencer(y.etapes)
+    partieChoisie = { titre: y.titre.trim() || `Partie ${j + 1}`, etapes: y.etapes, refaire: y.reussie }
   }
 
   function libelleBouton(k: number) {
@@ -282,6 +307,51 @@
           {@const objectifsPalier = objectifsDe(x.etapes)}
           {@const actif = k === courant}
           <li class="palier {actif ? 'palier-actif' : ''}">
+            {#if x.parties.length}
+              {@const faites = x.parties.filter((y) => y.reussie).length}
+              <section aria-label="{nomPalier(parcours, k)}{x.titre ? ` : ${x.titre}` : ''}">
+                <div class="mb-3 flex flex-row items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <h3 class="nom-palier {x.ouvert ? '' : 'ferme'}">
+                      {nomPalier(parcours, k)}{#if x.titre}<span class="sr-only"> · </span><span class="sous-palier">{x.titre}</span>{/if}
+                    </h3>
+                    {#if !x.ouvert}<p class="etat-palier"><i aria-hidden="true" class="bx {e.icone}"></i>{e.texte}</p>{/if}
+                  </div>
+                  {#if x.ouvert}
+                    <!-- Le compte se lit aussi sur la ceinture ; « Obtenue » quand elle est pleine -->
+                    <p class="compte-parties">{x.fini ? (parcours.style === 'ceintures' ? 'Obtenue' : 'Réussi') : `${faites} / ${x.parties.length}`}<span class="sr-only">{x.fini ? '' : ' parties réussies'}</span></p>
+                  {/if}
+                </div>
+                <RangeeParties
+                  parties={x.parties}
+                  couleur={parcours.style === 'ceintures' ? couleurCeinture(parcours, k) : null}
+                  ouvert={x.ouvert}
+                  questions={questionsDe}
+                  enCours={enCours ? etapesEnCours : null}
+                  barrettes={parcours.style === 'ceintures' && obtenues[k] ? barrettesDe(x.etapes) : 0}
+                  actif={session === 'aucune'}
+                  onchoisir={(j) => choisirPartie(k, j)}
+                />
+                {#if x.ouvert && actif}
+                  {#each [x.fiche, ...x.parties.map((y) => y.fiche)] as f, i (i)}
+                    {#if f && onfiche}
+                      <button type="button" class="lien-palier" onclick={() => onfiche(f)}>
+                        <i aria-hidden="true" class="bx bx-book-reader"></i> Fiche : {f.titre}
+                      </button>
+                    {/if}
+                  {/each}
+                  {#if x.ressource && lienSur(x.ressource.lien)}
+                    <button type="button" class="lien-palier" onclick={() => ouvrirLien(x.ressource!.lien)}>
+                      <i aria-hidden="true" class="bx bx-book-open"></i> Pour revoir : {x.ressource.titre}
+                    </button>
+                  {/if}
+                  {#if session === 'aucune' && enCours && etapesEnCours && memes(x.etapes, etapesEnCours)}
+                    <!-- Toute la ceinture commencée d'un bloc (session partagée) -->
+                    <button type="button" class="{boutonAction} bouton-palier" onclick={() => oncommencer(x.etapes)}>Continuer</button>
+                  {/if}
+                {/if}
+              </section>
+            {:else}
             <section class="flex flex-row items-start gap-3" aria-label="{nomPalier(parcours, k)}{x.titre ? ` : ${x.titre}` : ''}">
               {#if parcours.style === 'ceintures'}
                 <!-- Ceinture : sa couleur, seule teinte hors charte de l'app ; hachurée tant qu'elle n'est pas obtenue -->
@@ -329,6 +399,7 @@
                 {/if}
               </div>
             </section>
+            {/if}
           </li>
           {#if x.pause}
             <li class="palier">
@@ -471,7 +542,7 @@
               onclick={() => onrelire(s)}
             >
               <div class="min-w-0 text-coopmaths-corpus dark:text-coopmathsdark-corpus">
-                {date(s)}{s.type === 'ciblee' ? ' · reprise' : ''}{avecPaliers && paliers.findIndex((x) => memes(x.etapes, s.etapes)) !== -1 ? ` · ${nomPalier(parcours, paliers.findIndex((x) => memes(x.etapes, s.etapes))).toLowerCase()}` : ''}
+                {date(s)}{s.type === 'ciblee' ? ' · reprise' : ''}{nomEssai(s.etapes)}
               </div>
               <div class="flex flex-row items-center gap-2">
                 <span class={pastilleNeutre}>{b.pourcentage} %</span>
@@ -487,7 +558,7 @@
     {@const action = (icone: string, libelle: string, fn: () => void) => ({ icone, libelle, fn })}
     {@const actions = [
       ...(enCours
-        ? [action('bx-revision', avecPaliers ? `Refaire ${parcours.style === 'ceintures' ? 'cette ceinture' : 'ce palier'} depuis le début` : 'Tout refaire', onrefaire), action('bx-trash', 'Supprimer l’essai en cours', () => (feuille = 'suppression'))]
+        ? [action('bx-revision', avecPaliers ? `Refaire ${etapesEnCours && (placeDe(parcours, etapesEnCours)?.j ?? -1) !== -1 ? 'cette partie' : parcours.style === 'ceintures' ? 'cette ceinture' : 'ce palier'} depuis le début` : 'Tout refaire', onrefaire), action('bx-trash', 'Supprimer l’essai en cours', () => (feuille = 'suppression'))]
         : []),
       action('bx-group', 'Session partagée', creerSession),
       action('bx-log-in', 'Rejoindre une session', () => {
@@ -526,6 +597,30 @@
             feuille = null
             onsupprimer()
           }}>Supprimer</button
+        >
+      </div>
+    </Feuille>
+  {/if}
+  {#if partieChoisie}
+    {@const choix = partieChoisie}
+    {@const efface = enCours && reponsesEnCours > 0}
+    <Feuille onfermer={() => (partieChoisie = null)}>
+      <p role="alert" class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">{choix.refaire ? 'Refaire' : 'Commencer'} « {choix.titre} » ?</p>
+      <p class="text-sm">
+        {#if efface}Un autre essai est commencé : ses réponses seront effacées. {/if}{#if choix.refaire}Cette partie est déjà réussie et le restera.{/if}
+      </p>
+      <div class="flex flex-row gap-3">
+        <button type="button" class="{boutonInverse} flex-1" style="min-height: 44px" onclick={() => (partieChoisie = null)}>Annuler</button>
+        <button
+          type="button"
+          class="{boutonAction} flex-1"
+          style="min-height: 44px"
+          onclick={() => {
+            // Lu avant de fermer : `choix` suit partieChoisie
+            const etapes = choix.etapes
+            partieChoisie = null
+            oncommencer(etapes)
+          }}>{choix.refaire ? 'Refaire' : 'Commencer'}</button
         >
       </div>
     </Feuille>
@@ -618,6 +713,13 @@
   }
   .lien-palier i {
     font-size: 1.125rem;
+  }
+  .compte-parties {
+    flex: none;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--app-gris);
   }
   .bouton-palier {
     margin-top: 8px;

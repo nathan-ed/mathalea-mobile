@@ -1,7 +1,7 @@
 <script lang="ts">
   import { garderSaisie } from './barreDuBas'
   import { onDestroy, onMount, tick } from 'svelte'
-  import { couleurCeinture, nomPalier, paliersDe, reessaiPropose, titreVisible, type Parcours } from '$lib/catalogue'
+  import { couleurCeinture, nomPalier, paliersDe, placeDe, reessaiPropose, titreVisible, type Parcours } from '$lib/catalogue'
   import { NIVEAUX_TEST, ceintureDu, couleurDu, niveauDuTest } from '$lib/testNiveau'
   import type { ExercicePrepare, Moteur, ResultatVerification } from '$lib/moteur'
   import { cleQuestion, ecrirePoints, fixerOrdre, premiersEssais, questionsDe, questionsOrdonnees, valeur, type Seance } from '$lib/progression'
@@ -99,8 +99,14 @@
     const rang = niveauDuTest(parcours.id)
     if (rang !== -1) return { nom: `${NIVEAUX_TEST[rang].nom} · ${ceintureDu(rang).toLowerCase()}`, court: `${NIVEAUX_TEST[rang].nom} · ${ceintureDu(rang).toLowerCase()}`, couleur: couleurDu(rang) }
     const ps = paliersDe(parcours)
-    const k = ps.length > 1 ? ps.findIndex((x) => x.etapes.join() === seance.etapes.join()) : -1
-    if (k === -1) return null
+    const lieu = placeDe(parcours, seance.etapes)
+    if (!lieu || (ps.length < 2 && lieu.j === -1)) return null
+    const k = lieu.k
+    if (lieu.j !== -1) {
+      // Une partie : son titre, à côté de la ceinture visée
+      const partie = ps[k].parties[lieu.j].titre.trim() || `Partie ${lieu.j + 1}`
+      return { nom: `${nomPalier(parcours, k)} · ${partie}`, court: partie, couleur: parcours.style === 'ceintures' ? couleurCeinture(parcours, k) : null }
+    }
     const titre = ps[k].titre.trim()
     return { nom: titre ? `${nomPalier(parcours, k)} · ${titre}` : nomPalier(parcours, k), court: nomPalier(parcours, k), couleur: parcours.style === 'ceintures' ? couleurCeinture(parcours, k) : null }
   })

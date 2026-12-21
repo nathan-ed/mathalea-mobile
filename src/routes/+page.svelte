@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { aDesPaliers, avecArticle, couleurCeinture, ficheDe, nomPalier, paliersDe, type Fiche, type Parcours } from '$lib/catalogue'
+  import { aDesPaliers, avecArticle, couleurCeinture, ficheDe, nomPalier, paliersDe, placeDe, type Fiche, type Parcours } from '$lib/catalogue'
   import { formuleBrute, type RenduFormule } from '$lib/texteRiche'
   import { CLE_FICHES, type FicheDuParcours } from '$lib/fiches'
   import Fiches from '$lib/ui/Fiches.svelte'
@@ -10,7 +10,7 @@
   import { enregistrerFichier } from '$lib/fichiers'
   import { exporter, lireBibliotheque } from '$lib/bibliotheque'
   import { heure, suivreHeure } from '$lib/heure.svelte'
-  import { acquisDe, ceinturesObtenues, conditionPalier, etatsPaliers, type Objectif } from '$lib/objectifs'
+  import { acquisDe, ceinturesObtenues, conditionPalier, etatsPaliers, partiesAcquises, type Objectif } from '$lib/objectifs'
   import { ecrireClasses, fusionnerCatalogues, lienDeClasse, lireClasses, lireExplorer, sourcesExplorer, nomHorodate, memeClasse, separerClasse, synchroniserClasse, type Classe } from '$lib/partage'
   import { arborescence, reperesDu, reperesParDefaut, type Repere } from '$lib/explorer'
   import { choisirPaysReferences, indexEnTableau, lireReferentielAvec, poserIndex, poserReferentiel, sansReferentielFrancais, type IndexEnTableau } from '$lib/references.svelte'
@@ -307,6 +307,11 @@
   const dansSources = (id: string) => sources.some((s) => s.parcours.some((p) => p.id === id))
   const totalQuestions = (p: Parcours) => p.etapes.reduce((a, e) => a + (e.nbQuestions ?? 0), 0)
 
+  /** Paliers et parties d'un parcours, d'après les derniers résultats et tout ce qui a déjà été réussi */
+  function etatsDe(p: Parcours) {
+    const passages = historiques[p.id] ?? []
+    return etatsPaliers(p, resultats[p.id] ?? {}, heure.maintenant, Date.now(), acquisDe(p, passages), partiesAcquises(p, passages))
+  }
   function resumePaliers(p: Parcours) {
     const c = ceinturesObtenues(p, historiques[p.id] ?? [])
     return {
@@ -822,7 +827,7 @@
   // Reprendre la séance commencée ; sinon la révision du jour ; sinon la
   // ceinture (ou le palier) suivante du parcours travaillé en dernier.
   /** Palier d'une séance (rang dans le parcours), pour nommer et dessiner sa ceinture */
-  const palierDeSeance = (p: Parcours, s: TSeance | null | undefined) => (s && aDesPaliers(p) ? paliersDe(p).findIndex((x) => x.etapes.join() === s.etapes.join()) : -1)
+  const palierDeSeance = (p: Parcours, s: TSeance | null | undefined) => (s && aDesPaliers(p) ? (placeDe(p, s.etapes)?.k ?? -1) : -1)
   const actionProposee = $derived.by((): { libelle: string; detail: string; fn: () => void; id?: string; titre?: string; contexte?: string; couleur?: string } | null => {
     const visibles = tous.filter((p) => !caches.includes(p.id))
     // 1. Séance commencée, la plus récente
@@ -858,9 +863,21 @@
     const entames = visibles.filter((p) => aDesPaliers(p) && dernierPassage(p)).sort((a, b) => dernierPassage(b).localeCompare(dernierPassage(a)))
     for (const p of entames) {
       const acquis = acquisDe(p, historiques[p.id] ?? [])
-      const etats = etatsPaliers(p, resultats[p.id] ?? {}, heure.maintenant, Date.now(), acquis)
+      const etats = etatsDe(p)
       const k = etats.findIndex((x, i) => x.ouvert && !acquis[i])
       if (k === -1) continue
+      // Ceinture en parties : le choix de la partie se fait sur la page du parcours
+      const parties = etats[k].parties
+      const faites = parties.filter((x) => x.reussie).length
+      if (parties.length)
+        return {
+          libelle: `${faites ? 'Continuer' : 'Commencer'} ${avecArticle(nomPalier(p, k))}`,
+          detail: `${p.titre} · ${faites} partie${faites > 1 ? 's' : ''} sur ${parties.length}`,
+          titre: p.titre,
+          contexte: `${nomPalier(p, k)} · ${faites} partie${faites > 1 ? 's' : ''} sur ${parties.length}`,
+          couleur: p.style === 'ceintures' ? couleurCeinture(p, k) : undefined,
+          fn: () => ouvrir(p),
+        }
       return {
         libelle: `Commencer ${avecArticle(nomPalier(p, k))}`,
         detail: [p.titre, etats[k].titre.trim()].filter(Boolean).join(' · '),
@@ -933,7 +950,7 @@
     const memes = !etapes || (existante && existante.etapes.join() === etapes.join())
     if (existante && !existante.fin && memes) return void lancer(existante)
     // Palier fermé (seuil pas atteint, date d'ouverture pas arrivée) : rien ne se lance
-    const palier = etapes && etatsPaliers(p, resultats[p.id] ?? {}, heure.maintenant, Date.now(), acquisDe(p, historiques[p.id] ?? [])).find((x) => x.etapes.join() === etapes.join())
+    const palier = etapes && etatsDe(p)[placeDe(p, etapes)?.k ?? -1]
     if (palier && !palier.ouvert) return
     const nouvelle = () => void lancer((v) => nouvelleSeance(p, v, 'complet', etapes))
     // Fiche de cours à lire d'abord, la première fois seulement
@@ -955,7 +972,7 @@
    * 2026) ; on dit donc « obtenir la ceinture blanche », avec la date s'il y en a une.
    */
   function conditionBilan(p: Parcours, k: number, suivant: ReturnType<typeof etatsPaliers>[number], courant: ReturnType<typeof etatsPaliers>[number]) {
-    const seuilManque = suivant.acces === 'seuil' && !(courant.fini && courant.pourcentage >= suivant.seuil)
+    const seuilManque = suivant.acces === 'seuil' && !(courant.fini && (courant.parties.length > 0 || courant.pourcentage >= suivant.seuil))
     if (!seuilManque) return conditionPalier(suivant, courant)
     const date = conditionPalier({ ...suivant, acces: 'libre' }, courant)
     const ceinture = p.style === 'ceintures'
@@ -966,29 +983,37 @@
   const palierDuBilan = $derived.by(() => {
     if (!seance || !actif || seance.contenu.id !== actif.id) return null
     if (!aDesPaliers(actif)) return null
-    const etats = etatsPaliers(actif, resultats[actif.id] ?? {}, heure.maintenant, Date.now(), acquisDe(actif, historiques[actif.id] ?? []))
-    const k = etats.findIndex((x) => x.etapes.join() === seance!.etapes.join())
-    if (k === -1) return null
+    const etats = etatsDe(actif)
+    const lieu = placeDe(actif, seance.etapes)
+    if (!lieu) return null
+    const k = lieu.k
     const suivant = etats[k + 1]
     // Ceinture ou palier déjà réussi lors d'un autre passage que celui-ci
     const autres = (historiques[actif.id] ?? []).filter((s) => s.debut !== seance!.debut)
+    // Une partie, ou toute une ceinture en parties faite d'un bloc : l'image de la ceinture remplace le verdict seul
+    const partie = lieu.j === -1 ? null : etats[k].parties[lieu.j]
+    const obtenuesAvant = partiesAcquises(actif, autres)[k] ?? []
     return {
+      parties: etats[k].parties.length
+        ? { k, j: lieu.j, liste: etats[k].parties, obtenue: etats[k].fini, titre: partie ? partie.titre.trim() || `Partie ${lieu.j + 1}` : '', nouvelle: partie?.reussie && !obtenuesAvant[lieu.j] ? lieu.j : -1 }
+        : null,
       nom: nomPalier(actif, k),
       couleur: actif.style === 'ceintures' ? couleurCeinture(actif, k) : null,
-      attendu: etats[k].attendu,
-      deja: ceinturesObtenues(actif, autres)[k]?.obtenue === true,
+      attendu: partie?.seuil ?? etats[k].attendu,
+      deja: (partie && obtenuesAvant[lieu.j] === true) || ceinturesObtenues(actif, autres)[k]?.obtenue === true,
       pause: etats[k].pause,
       ressource: etats[k].ressource,
-      fiche: etats[k].fiche,
+      fiche: partie?.fiche ?? etats[k].fiche,
       suite: suivant
         ? {
             nom: nomPalier(actif, k + 1),
             ouvert: suivant.ouvert,
             libre: suivant.acces !== 'seuil',
             etapes: suivant.etapes,
+            enParties: suivant.parties.length > 0,
             condition: conditionBilan(actif, k, suivant, etats[k]),
             // Réussite suffisante : seule la date d'ouverture manque
-            attendDate: suivant.avantOuverture && (suivant.acces !== 'seuil' || (etats[k].fini && etats[k].pourcentage >= suivant.seuil)),
+            attendDate: suivant.avantOuverture && (suivant.acces !== 'seuil' || (etats[k].fini && (etats[k].parties.length > 0 || etats[k].pourcentage >= suivant.seuil))),
           }
         : null,
     }
@@ -1404,6 +1429,7 @@
       parcours={actif}
       resultats={resultats[actif.id] ?? {}}
       enCours={resumes[actif.id]?.enCours ?? false}
+      reponsesEnCours={resumes[actif.id]?.enCours ? resumes[actif.id].fait : 0}
       etapesEnCours={seances[actif.id] && !seances[actif.id]!.fin ? seances[actif.id]!.etapes : null}
       aAmeliorer={etapesAAmeliorer(actif, resultats[actif.id] ?? {})}
       epingle={dansSources(actif.id) ? epingles.includes(actif.id) : ajoutes.some((a) => a.id === actif!.id)}
@@ -1502,7 +1528,15 @@
       test={testDuBilan}
       revision={estRevision(seance.parcours) ? (issuesRevision ?? {}) : null}
       barrettes={barrettesGagnees}
-      oncontinuer={palierDuBilan?.suite?.ouvert ? () => commencer(actif!, palierDuBilan!.suite!.etapes) : undefined}
+      oncontinuer={palierDuBilan?.suite?.ouvert
+        ? () => {
+            const suite = palierDuBilan!.suite!
+            // Ceinture suivante en parties : l'élève choisit la sienne sur la page du parcours
+            if (suite.enParties) ouvrir(actif!)
+            else commencer(actif!, suite.etapes)
+          }
+        : undefined}
+      onpartie={(etapes) => commencer(actif!, etapes)}
       onfiche={(f) => ouvrirCours(f)}
     />
   {/if}

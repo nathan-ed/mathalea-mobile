@@ -116,7 +116,7 @@ curl -sf -o "$SORTIE/classes-gemaths.json" https://parcours.gemaths.net/p/avd5jZ
   || echo "   (parcours des classes non téléchargés : seuls les exercices à listes sont contrôlés)"
 etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e/saisie-champs.mjs
 for s in reponses-elements defilement un-toucher terminer-passees barre-clavier regressions changer-appareil classe-qr \
-  fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers papier correction-parcours \
+  fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers parties papier correction-parcours \
   revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour \
   auteurs signalement references catalogue-moteur impression impression-parcours recherche-impression-chapitre interface esquisse-doigt; do
   etape "$s" node "e2e/$s.mjs"

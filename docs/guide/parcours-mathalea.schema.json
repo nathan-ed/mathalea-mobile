@@ -107,7 +107,24 @@
           "required": ["texte"],
           "properties": { "texte": { "type": "string" }, "ressource": { "$ref": "#/$defs/ressource" } }
         },
-        "fiche": { "$ref": "#/$defs/fiche", "description": "Fiche de cours du palier." }
+        "fiche": { "$ref": "#/$defs/fiche", "description": "Fiche de cours du palier." },
+        "parties": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "description": "Parties du palier, faites dans l'ordre voulu ; toutes réussies, elles ouvrent le suivant. Ignorées si la somme de leurs nb n'est pas le nb du palier.",
+          "items": { "$ref": "#/$defs/partie" }
+        }
+      }
+    },
+    "partie": {
+      "type": "object",
+      "required": ["titre", "nb"],
+      "properties": {
+        "titre": { "type": "string", "description": "Texte court, affiché dans une case." },
+        "nb": { "type": "integer", "minimum": 1, "description": "Nombre d'étapes de la partie, prises dans l'ordre." },
+        "seuil": { "type": "number", "minimum": 0, "maximum": 100, "description": "Réussite attendue dans cette partie, en pourcentage. Par défaut 80." },
+        "fiche": { "$ref": "#/$defs/fiche", "description": "Fiche de cours de la partie ; sans elle, celle du palier." }
       }
     },
     "fiche": {

@@ -32,6 +32,10 @@ change, mettre à jour la page, le schéma et l'exemple (un test les compare,
    `enTetesMasques` et `melanger` à `true`.
 3. Paliers : somme des `nb` = nombre d'étapes, au moins deux paliers ;
    `style: "ceintures"` et `premiereCeinture` 0 à 6 pour des ceintures.
+   Un palier peut avoir de 2 à 4 `parties` (`titre`, `nb`, `seuil` facultatif, 80 par
+   défaut, réglable pour chacune ; Nathan, 21 décembre 2026) : savoir-faire indépendants,
+   faits dans l'ordre voulu, tous réussis pour la ceinture. Jamais deux parties dont l'une
+   demande l'autre : ce sont alors deux ceintures. Détail : `docs/guide/format-parcours.md`.
 4. Fichier : `format`, `exporteLe` (ISO), `classes` (noms uniques) ;
    parcours sans classe dans `bibliotheque.parcours` ; objectifs dans
    `bibliotheque.objectifs` (libellé = identifiant, cité par les étapes).

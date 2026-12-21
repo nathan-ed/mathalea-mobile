@@ -1,7 +1,7 @@
 // Objectifs (compétences) posés sur les exercices des parcours, paliers et
 // ceintures : réussite par objectif, paliers ouverts, ceintures obtenues.
 import type { Etape, Parcours } from './catalogue'
-import { aDesPaliers, couleurCeinture, couleurDuRang, momentOuverture, nomCeinture, nomPalier, paliersDe, rangCeinture } from './catalogue'
+import { aDesPaliers, couleurCeinture, couleurDuRang, momentOuverture, nomCeinture, nomPalier, paliersDe, placeDe, rangCeinture, SEUIL_PAR_DEFAUT } from './catalogue'
 import { cleChapitre } from './explorer'
 import { bilan, type ResultatEtape, type Seance } from './progression'
 
@@ -44,9 +44,6 @@ export function resultatsParObjectif(p: Parcours, resultats: Record<number, Resu
 
 // ---------- Paliers vus par l'élève ----------
 
-/** Réussite attendue par défaut quand le palier suivant ne fixe pas de seuil */
-export const SEUIL_PAR_DEFAUT = 80
-
 /**
  * Paliers d'après les derniers résultats. Un palier « seuil » s'ouvre quand le
  * précédent est terminé avec au moins le seuil ; un palier terminé sous la
@@ -57,11 +54,14 @@ export const SEUIL_PAR_DEFAUT = 80
  * `heureAVerifier` dit que la date est peut-être passée (`appareil`).
  * `acquis` : ceintures déjà obtenues (`ceinturesObtenues`) ; un exercice ajouté
  * à un palier réussi ne referme pas le suivant.
+ * Palier en parties : réussi quand chacune l'est, avec son propre seuil (celui
+ * du palier suivant ne compte pas). `acquisParties` : parties déjà réussies
+ * (`partiesAcquises`) ; en refaire une et la manquer ne retire rien.
  */
-export function etatsPaliers(p: Parcours, resultats: Record<number, ResultatEtape>, maintenant: number | null, appareil = Date.now(), acquis: boolean[] = []) {
+export function etatsPaliers(p: Parcours, resultats: Record<number, ResultatEtape>, maintenant: number | null, appareil = Date.now(), acquis: boolean[] = [], acquisParties: boolean[][] = []) {
   const paliers = paliersDe(p)
-  const bilans = paliers.map((x) => {
-    const rs = x.etapes.map((i) => resultats[i])
+  const bilanDe = (etapes: number[]) => {
+    const rs = etapes.map((i) => resultats[i])
     const points = rs.reduce((a, r) => a + (r?.points ?? 0), 0)
     const sur = rs.reduce((a, r) => a + (r?.sur ?? 0), 0)
     return {
@@ -70,7 +70,19 @@ export function etatsPaliers(p: Parcours, resultats: Record<number, ResultatEtap
       // Palier tout sur papier : rien de manqué
       pourcentage: sur > 0 ? Math.round((100 * points) / sur) : 100,
     }
+  }
+  const bilans = paliers.map((x, k) => {
+    const parties = x.parties.map((y, j) => {
+      const b = bilanDe(y.etapes)
+      const reussie = acquis[k] === true || acquisParties[k]?.[j] === true || (b.fini && b.pourcentage >= y.seuil)
+      return { ...y, ...b, reussie, aRevoir: b.fini && !reussie }
+    })
+    const b = bilanDe(x.etapes)
+    // En parties : fini quand toutes sont réussies
+    return parties.length ? { ...b, parties, fini: parties.every((y) => y.reussie) } : { ...b, parties }
   })
+  /** Palier `k` réussi, assez pour ouvrir un suivant au seuil donné */
+  const reussi = (k: number, seuil: number) => bilans[k].fini && (bilans[k].parties.length > 0 || bilans[k].pourcentage >= seuil)
   const ouverts: boolean[] = []
   const instants = paliers.map((x) => (x.ouverture ? Date.parse(x.ouverture) : null))
   const avantOuverture = instants.map((t) => t !== null && (maintenant === null || maintenant < t))
@@ -79,16 +91,16 @@ export function etatsPaliers(p: Parcours, resultats: Record<number, ResultatEtap
     if (avantOuverture[k]) return ouverts.push(false)
     if (k === 0 || x.acces !== 'seuil') return ouverts.push(true)
     // Ceinture précédente déjà obtenue (même dans une version antérieure) : le palier reste ouvert
-    ouverts.push(acquis[k - 1] === true || (ouverts[k - 1] && bilans[k - 1].fini && bilans[k - 1].pourcentage >= x.seuil))
+    ouverts.push(acquis[k - 1] === true || (ouverts[k - 1] && reussi(k - 1, x.seuil)))
   })
   return paliers.map((x, k) => {
     const suivant = paliers[k + 1]
     const attendu = suivant?.acces === 'seuil' ? suivant.seuil : SEUIL_PAR_DEFAUT
-    return { ...x, ...bilans[k], ouvert: ouverts[k], avantOuverture: avantOuverture[k], heureAVerifier: heureAVerifier[k], attendu, aRevoir: bilans[k].fini && bilans[k].pourcentage < attendu }
+    return { ...x, ...bilans[k], ouvert: ouverts[k], avantOuverture: avantOuverture[k], heureAVerifier: heureAVerifier[k], attendu, aRevoir: bilans[k].fini && !reussi(k, attendu) }
   })
 }
 
-type EtatPalier = ReturnType<typeof etatsPaliers>[number]
+export type EtatPalier = ReturnType<typeof etatsPaliers>[number]
 
 /**
  * Ce qui manque pour ouvrir le palier `x` (fermé), d'après le précédent :
@@ -96,9 +108,10 @@ type EtatPalier = ReturnType<typeof etatsPaliers>[number]
  */
 export function conditionPalier(x: EtatPalier, precedent: EtatPalier) {
   const date = !x.avantOuverture ? '' : `à partir du ${momentOuverture(x.ouverture!)}${x.heureAVerifier ? ' (connexion à internet nécessaire pour vérifier la date)' : ''}`
-  const atteint = precedent.fini && precedent.pourcentage >= x.seuil
+  const parties = precedent.parties.length
+  const atteint = precedent.fini && (parties > 0 || precedent.pourcentage >= x.seuil)
   const seuil =
-    x.acces === 'seuil' && !atteint ? `au moins ${x.seuil} % (${precedent.fini ? `obtenu ${precedent.pourcentage} %` : 'termine tous ses exercices'})` : ''
+    x.acces === 'seuil' && !atteint && parties ? `les ${parties} parties réussies` : x.acces === 'seuil' && !atteint ? `au moins ${x.seuil} % (${precedent.fini ? `obtenu ${precedent.pourcentage} %` : 'termine tous ses exercices'})` : ''
   return date && seuil ? `${date}, avec ${seuil}` : date || seuil
 }
 
@@ -165,14 +178,62 @@ const attenduDe = (paliers: ReturnType<typeof paliersDe>, k: number) => {
  */
 export function issuePassage(s: Seance) {
   const paliers = paliersDe(s.contenu)
-  const rang = paliers.findIndex((a) => a.etapes.join() === s.etapes.join())
+  const place = placeDe(s.contenu, s.etapes)
   const b = bilan(s)
+  const complet = b.faites === b.sur
+  const x = place && paliers[place.k]
+  const partie = place && place.j !== -1 ? x!.parties[place.j] : null
   return {
-    palier: aDesPaliers(s.contenu) && rang !== -1 ? nomPalier(s.contenu, rang) : '',
-    reussi: b.faites === b.sur && b.pourcentage >= (rang !== -1 ? attenduDe(paliers, rang) : SEUIL_PAR_DEFAUT),
+    palier: aDesPaliers(s.contenu) && place ? nomPalier(s.contenu, place.k) : '',
+    partie: partie ? partie.titre.trim() || `partie ${place!.j + 1}` : '',
+    reussi: partie
+      ? complet && b.pourcentage >= partie.seuil
+      : x?.parties.length
+        ? x.parties.every((y) => reussiteDe(s, y.etapes, y.seuil))
+        : complet && b.pourcentage >= (place ? attenduDe(paliers, place.k) : SEUIL_PAR_DEFAUT),
   }
 }
+/** Ces exercices, tous faits dans ce passage, avec au moins `seuil` % */
+function reussiteDe(s: Seance, etapes: number[], seuil: number) {
+  const faits = bilan(s).parEtape.filter((e) => etapes.includes(e.etape))
+  if (faits.length !== etapes.length || faits.some((e) => e.faites !== e.sur)) return false
+  const sur = faits.reduce((a, e) => a + e.sur, 0)
+  return sur === 0 || Math.round((100 * faits.reduce((a, e) => a + e.points, 0)) / sur) >= seuil
+}
 const signature = (p: Parcours, etapes: number[]) => etapes.map((i) => p.etapes[i]?.uuid).sort().join()
+
+/**
+ * Parties réussies au moins une fois, par palier (liste vide : palier sans
+ * parties). Une séance porte sur une partie, ou sur tout le palier (session
+ * partagée, app plus ancienne) : chaque partie y est alors jugée à part. Comme
+ * pour les ceintures, corriger le parcours ne retire rien : un passage compte
+ * pour la partie qui a les mêmes exercices, sinon pour celle de même place si
+ * ses exercices ne sont pas passés dans une autre ; il est jugé sur le seuil de
+ * la version où il a eu lieu.
+ */
+export function partiesAcquises(p: Parcours, passages: Seance[]): boolean[][] {
+  const paliers = paliersDe(p)
+  const signatures = paliers.map((x) => x.parties.map((y) => signature(p, y.etapes)))
+  const acquises = paliers.map((x) => x.parties.map(() => false))
+  if (!signatures.some((x) => x.length)) return acquises
+  for (const s of passages) {
+    if (!s.fin || s.contenu.id !== p.id) continue
+    paliersDe(s.contenu).forEach((x, k) =>
+      x.parties.forEach((y, j) => {
+        if (!reussiteDe(s, y.etapes, y.seuil)) return
+        const sig = signature(s.contenu, y.etapes)
+        // Même place d'abord, puis n'importe où : deux parties peuvent avoir les mêmes exercices
+        if (signatures[k]?.[j] === sig) acquises[k][j] = true
+        else {
+          const memes = signatures.flatMap((l, a) => l.flatMap((x, b) => (x === sig ? [[a, b]] : [])))
+          if (memes.length) for (const [a, b] of memes) acquises[a][b] = true
+          else if (signatures[k]?.[j] !== undefined) acquises[k][j] = true
+        }
+      }),
+    )
+  }
+  return acquises
+}
 
 /**
  * Ceintures d'un parcours d'après les passages terminés : une ceinture est
@@ -181,14 +242,23 @@ const signature = (p: Parcours, etapes: number[]) => etapes.map((i) => p.etapes[
  * retire jamais : un passage compte pour la ceinture de même rang, ou pour
  * celle dont les exercices sont les mêmes si les paliers ont changé de place,
  * et sa réussite est jugée sur le seuil de la version où il a eu lieu.
+ * Ceinture en parties : obtenue quand toutes ont été réussies, dans la version
+ * actuelle ou dans une version où l'élève a travaillé.
  */
 export function ceinturesObtenues(p: Parcours, passages: Seance[]) {
   const paliers = paliersDe(p)
   const passagesDe = passages.filter((s) => s.fin && s.contenu.id === p.id)
+  const toutes = (l: boolean[] | undefined) => !!l?.length && l.every(Boolean)
+  const parties = partiesAcquises(p, passagesDe)
+  // Versions travaillées qui avaient des parties : leurs ceintures restent obtenues
+  const versions = new Map(passagesDe.filter((s) => s.contenu.paliers?.some((x) => x.parties?.length)).map((s) => [s.contenu.version, s.contenu]))
+  versions.delete(p.version)
+  const avant = [...versions.values()].map((c) => ({ c, paliers: paliersDe(c), parties: partiesAcquises(c, passagesDe) }))
   return paliers.map((x, k) => {
     const sig = signature(p, x.etapes)
     let meilleur = 0
-    let obtenue = false
+    let obtenue =
+      toutes(parties[k]) || avant.some((v) => v.paliers.some((a, rang) => (rang === k || signature(v.c, a.etapes) === sig) && toutes(v.parties[rang])))
     for (const s of passagesDe) {
       // Palier du passage dans sa copie figée
       const anciens = paliersDe(s.contenu)
@@ -198,7 +268,8 @@ export function ceinturesObtenues(p: Parcours, passages: Seance[]) {
       const b = bilan(s)
       if (b.faites !== b.sur) continue
       meilleur = Math.max(meilleur, b.pourcentage)
-      if (b.pourcentage >= attenduDe(anciens, rang)) obtenue = true
+      // Palier en parties : jugé partie par partie, plus haut
+      if (!anciens[rang].parties.length && b.pourcentage >= attenduDe(anciens, rang)) obtenue = true
     }
     return { nom: nomPalier(p, k), couleur: couleurCeinture(p, k), obtenue, meilleur }
   })

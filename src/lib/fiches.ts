@@ -22,11 +22,15 @@ export function fichesDes(parcours: Parcours[]): FicheDuParcours[] {
   const liste: FicheDuParcours[] = []
   for (const p of parcours)
     paliersDe(p).forEach((x, k) => {
-      if (!x.fiche) return
-      const contenu = JSON.stringify(x.fiche)
-      if (vues.has(contenu)) return
-      vues.add(contenu)
-      liste.push({ cle: `${p.id}#${k}`, parcours: p.titre, niveau: p.niveau, theme: p.theme, fiche: x.fiche })
+      const ajouter = (fiche: Fiche | undefined, cle: string) => {
+        if (!fiche) return
+        const contenu = JSON.stringify(fiche)
+        if (vues.has(contenu)) return
+        vues.add(contenu)
+        liste.push({ cle, parcours: p.titre, niveau: p.niveau, theme: p.theme, fiche })
+      }
+      ajouter(x.fiche, `${p.id}#${k}`)
+      x.parties.forEach((y, j) => ajouter(y.fiche, `${p.id}#${k}.${j}`))
     })
   return liste
 }

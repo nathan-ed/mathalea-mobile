@@ -114,6 +114,20 @@ Choisissez des exercices interactifs : ce sont ceux que l'application corrige. L
 | `ressource` | `{ "titre", "lien" }` : pour revoir la notion, proposée tant que le palier n'est pas réussi |
 | `pause` | `{ "texte", "ressource" }` : affichée après le palier |
 | `fiche` | fiche de cours du palier, voir plus bas |
+| `parties` | facultatif ; de deux à quatre parties, voir ci-dessous |
+
+### Parties d'un palier
+
+Un palier peut compter de deux à quatre `parties`, que l'élève fait dans l'ordre qu'il veut, une séance chacune. Toutes réussies, elles donnent la ceinture et ouvrent la suivante. Chacune prend `nb` étapes du palier, dans l'ordre ; si la somme n'est pas le `nb` du palier, elles sont ignorées et le palier se fait d'un bloc (comme dans les versions de l'application qui ne les connaissent pas).
+
+| Champ de la partie | Valeur |
+| --- | --- |
+| `titre` | texte court, affiché dans une case (obligatoire) |
+| `nb` | nombre d'étapes, au moins une (obligatoire) |
+| `seuil` | réussite attendue dans cette partie, en pourcentage de 0 à 100 (80 par défaut) |
+| `fiche` | fiche de cours de la partie ; sans elle, celle du palier |
+
+Après un palier en parties, le `seuil` du palier suivant ne compte pas dans les versions qui connaissent les parties : chacune a le sien. Le garder quand même pour les versions plus anciennes. Sous 5 questions, 80 % demande un sans-faute.
 
 `style` : `paliers` (Palier 1, 2…) ou `ceintures`. `premiereCeinture` : rang de la première ceinture, de `0` à `6` (blanche, jaune, orange, verte, bleue, marron, noire). Au-delà de la noire viennent les dan.
 

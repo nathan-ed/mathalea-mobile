@@ -130,8 +130,8 @@
     const b = bilan(s)
     const bonnes = `${ecrirePoints(b.points)} bonne${b.points > 1 ? 's' : ''} réponse${b.points > 1 ? 's' : ''} sur ${b.sur}`
     if (estRevision(s.parcours) || !b.sur) return { texte: b.sur ? bonnes : 'Correction vue', reussi: null }
-    const { palier, reussi } = issuePassage(s)
-    const issue = palier.startsWith('Ceinture') ? `${palier} ${reussi ? 'obtenue' : 'pas obtenue'}` : palier ? `${palier} ${reussi ? 'réussi' : 'pas réussi'}` : reussi ? 'Réussi' : 'Pas réussi'
+    const { palier, partie, reussi } = issuePassage(s)
+    const issue = partie ? `${palier}, ${partie} : ${reussi ? 'réussi' : 'pas réussi'}` : palier.startsWith('Ceinture') ? `${palier} ${reussi ? 'obtenue' : 'pas obtenue'}` : palier ? `${palier} ${reussi ? 'réussi' : 'pas réussi'}` : reussi ? 'Réussi' : 'Pas réussi'
     return { texte: `${issue} · ${bonnes}`, reussi }
   }
   const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })

@@ -121,6 +121,7 @@ export interface TexteGraphique {
  */
 export interface Palier {
   titre: string
+  parties?: Partie[] // de deux à quatre, faites dans l'ordre voulu ; ignorées si leurs `nb` ne font pas celui du palier
   nb: number // nombre d'exercices, pris dans l'ordre des étapes
   acces?: Acces // ignoré pour le premier palier
   seuil?: number // pourcentage à atteindre au palier précédent (accès « seuil »)
@@ -130,6 +131,23 @@ export interface Palier {
   pause?: Pause // affichée après le palier
   fiche?: Fiche // cours du palier
 }
+
+/**
+ * Partie d'un palier (Nathan, 21 décembre 2026) : exercices consécutifs, faits
+ * en une séance, dans l'ordre voulu par l'élève. Toutes réussies, elles donnent
+ * la ceinture et ouvrent la suivante. Les versions plus anciennes de l'app les
+ * ignorent : le palier s'y fait d'un bloc.
+ */
+export interface Partie {
+  titre: string
+  nb: number // nombre d'exercices, pris dans l'ordre des étapes du palier
+  seuil?: number // réussite attendue dans cette partie, en % (80 par défaut)
+  fiche?: Fiche // cours de la partie
+}
+/** Au-delà, les cases ne se lisent plus sur un téléphone : mieux vaut une ceinture de plus */
+export const PARTIES_MAX = 4
+/** Réussite attendue par défaut (palier suivant ou partie sans seuil) */
+export const SEUIL_PAR_DEFAUT = 80
 
 export interface Parcours {
   id: string
@@ -301,6 +319,18 @@ export function aDesPaliers(p: Pick<Parcours, 'paliers' | 'etapes'>) {
   return paliers.length > 0 && paliers.reduce((a, x) => a + x.nb, 0) === p.etapes.length
 }
 
+/** Parties d'un palier avec les rangs de leurs étapes ; aucune si elles ne tombent pas juste */
+function partiesDe(x: Palier, debut: number) {
+  const ps = x.parties ?? []
+  if (ps.length < 2 || ps.length > PARTIES_MAX || ps.some((y) => y.nb < 1) || ps.reduce((a, y) => a + y.nb, 0) !== x.nb) return []
+  return ps.map((y) => {
+    const etapes = Array.from({ length: y.nb }, (_, j) => debut + j)
+    debut += y.nb
+    return { titre: y.titre, etapes, seuil: y.seuil ?? SEUIL_PAR_DEFAUT, fiche: y.fiche }
+  })
+}
+export type PartieDe = ReturnType<typeof partiesDe>[number]
+
 /** Paliers d'un parcours avec les rangs de leurs étapes ; sans paliers valides, un seul palier */
 export function paliersDe(p: Parcours) {
   const paliers = p.paliers ?? []
@@ -316,17 +346,20 @@ export function paliersDe(p: Parcours) {
         ressource: undefined as Ressource | undefined,
         pause: undefined as Pause | undefined,
         fiche: p.fiche,
+        parties: [] as PartieDe[],
       },
     ]
   let debut = 0
   return paliers.map((x, k) => {
     const etapes = Array.from({ length: x.nb }, (_, j) => debut + j)
+    const parties = partiesDe(x, debut)
     debut += x.nb
     return {
       titre: x.titre,
       etapes,
+      parties,
       acces: k === 0 ? ('libre' as Acces) : (x.acces ?? 'libre'),
-      seuil: x.seuil ?? 80,
+      seuil: x.seuil ?? SEUIL_PAR_DEFAUT,
       melanger: x.melanger,
       ouverture: x.ouverture,
       ressource: x.ressource,
@@ -336,14 +369,30 @@ export function paliersDe(p: Parcours) {
   })
 }
 
+/** Palier de ces exercices, et la partie s'ils n'en font qu'une (-1 : tout le palier) ; null pour d'autres exercices */
+export function placeDe(p: Parcours, etapes: number[]) {
+  const cle = etapes.join()
+  const paliers = paliersDe(p)
+  for (let k = 0; k < paliers.length; k++) {
+    if (paliers[k].etapes.join() === cle) return { k, j: -1 }
+    const j = paliers[k].parties.findIndex((y) => y.etapes.join() === cle)
+    if (j !== -1) return { k, j }
+  }
+  return null
+}
+
 /**
- * Fiche de cours de ces exercices : celle de leur palier (la fiche du
+ * Fiche de cours de ces exercices : celle de leur partie si elle en a une,
+ * sinon celle de leur palier (la fiche du
  * parcours compte pour le premier), avec la clé qui retient qu'elle a été
  * montrée d'office.
  */
 export function ficheDe(p: Parcours, etapes?: number[]): { fiche: Fiche; cle: string } | null {
   const paliers = paliersDe(p)
-  const k = etapes ? paliers.findIndex((x) => x.etapes.join() === etapes.join()) : 0
+  const place = etapes ? placeDe(p, etapes) : { k: 0, j: -1 }
+  const k = place?.k ?? -1
+  const partie = place && place.j !== -1 ? paliers[k].parties[place.j] : undefined
+  if (partie?.fiche) return { fiche: partie.fiche, cle: `${p.id}#${k}.${place!.j}` }
   const fiche = paliers[k]?.fiche ?? (k <= 0 ? p.fiche : undefined)
   return fiche ? { fiche, cle: `${p.id}#${Math.max(k, 0)}` } : null
 }

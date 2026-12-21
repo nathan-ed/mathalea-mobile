@@ -7,6 +7,8 @@
   import { boutonAction, boutonLien, listeGroupee, pastille, pastilleIncorrecte, pastilleNeutre } from './classes'
   import EnTete from './EnTete.svelte'
   import Ceinture from './Ceinture.svelte'
+  import RangeeParties from './RangeeParties.svelte'
+  import type { EtatPalier } from '$lib/objectifs'
   import { texteBarrettes } from '$lib/revisions'
   import { navigation } from '$lib/navigation.svelte'
 
@@ -21,6 +23,7 @@
     onfermer,
     palier = null,
     oncontinuer,
+    onpartie,
     onfiche,
     test = null,
     revision = null,
@@ -36,6 +39,8 @@
     onfermer: () => void
     /** Séance d'un palier : son nom, la pause de l'enseignant, et la suite */
     palier?: {
+      /** Ceinture en parties : leur état, celle de la séance (j, -1 : toutes) et celle qui vient d'être réussie */
+      parties?: { k: number; j: number; liste: EtatPalier['parties']; obtenue: boolean; titre: string; nouvelle: number } | null
       nom: string
       couleur: string | null // ceinture : sa couleur
       attendu: number // réussite attendue, en %
@@ -46,6 +51,7 @@
       suite: { nom: string; ouvert: boolean; libre: boolean; condition: string; attendDate?: boolean } | null
     } | null
     oncontinuer?: () => void // commence le palier suivant
+    onpartie?: (etapes: number[]) => void // commence une autre partie de la ceinture
     onfiche?: (f: Fiche) => void // revoir la fiche de cours du palier
     /** Teste ton niveau : verdict et suites proposées, à la place des actions d'un parcours */
     test?: { message: string; actions: { libelle: string; fn: () => void }[] } | null
@@ -67,7 +73,11 @@
   // ---------- Palier ou ceinture : l'état d'abord, le score en petit ----------
   // Jugé quand tout est fait (questions passées : le bilan garde le score seul)
   const juge = $derived(!!palier && b.sur > 0 && b.passees.length === 0)
-  const reussi = $derived(juge && b.pourcentage >= palier!.attendu)
+  const parties = $derived(palier?.parties ?? null)
+  /** Séance d'une seule partie : jugée sur le seuil de cette partie */
+  const partie = $derived(parties && parties.j !== -1 ? parties : null)
+  // Toute une ceinture en parties faite d'un bloc : réussie si chaque partie l'est
+  const reussi = $derived(juge && (parties && !partie ? parties.obtenue : b.pourcentage >= palier!.attendu))
   /** Bonnes réponses qu'il faut pour réussir, sur le même compte que le score (« il faut 7 / 8 ») */
   const requis = $derived.by(() => {
     if (!juge) return 0
@@ -80,6 +90,7 @@
   const etat = $derived.by(() => {
     if (!juge) return ''
     const ceinture = palier!.couleur !== null
+    if (partie && !(reussi && partie.obtenue && partie.nouvelle !== -1)) return `${partie.titre} : ${reussi ? 'réussi' : 'pas encore réussi'}`
     if (reussi) return ceinture ? `${palier!.nom} obtenue` : `${palier!.nom} réussi`
     return ceinture ? `${palier!.nom} pas encore obtenue` : `${palier!.nom} pas encore réussi`
   })
@@ -91,12 +102,14 @@
   // Manqué : à partir de combien elle s'obtient, et si elle l'était déjà
   const condition = $derived.by(() => {
     if (!juge || reussi) return ''
-    const obtenue = palier!.couleur ? 'Obtenue' : 'Réussi'
-    const deja = palier!.deja ? (palier!.couleur ? ' · déjà obtenue avant' : ' · déjà réussi avant') : ''
+    // En parties, d'un bloc : chaque partie a son seuil, les cases disent ce qui reste
+    if (parties && !partie) return ''
+    const obtenue = palier!.couleur && !partie ? 'Obtenue' : 'Réussi'
+    const deja = palier!.deja ? (palier!.couleur && !partie ? ' · déjà obtenue avant' : ' · déjà réussi avant') : ''
     return `${obtenue} dès ${requis} sur ${b.sur}${deja}`
   })
   // La pause de l'enseignant suit un palier réussi ; sans seuil pour la suite, elle s'affiche toujours
-  const pauseMontree = $derived(!!palier?.pause && b.passees.length === 0 && (reussi || !juge || palier.suite?.libre === true))
+  const pauseMontree = $derived(!!palier?.pause && b.passees.length === 0 && (parties ? parties.obtenue : reussi || !juge || palier.suite?.libre === true))
   // Palier manqué : la première erreur est dépliée d'office, avec sa correction
   $effect(() => {
     if (!juge || reussi) return
@@ -111,7 +124,7 @@
   <main class="flex-1 flex flex-col gap-4 p-4 zone-sure-bas">
     {#if juge}
       <div class="flex flex-col items-center gap-3 py-4 text-center">
-        {#if palier!.couleur}
+        {#if palier!.couleur && !parties}
           <!-- La ceinture en grand : pleine si elle est obtenue, hachurée de sa couleur sinon
                (la ceinture visée reste sous les yeux) -->
           <Ceinture couleur={palier!.couleur} obtenue={reussi} taille="h-12 w-36" classe="rounded-lg" />
@@ -148,6 +161,26 @@
       {#if test}<p class="mt-1 font-bold text-coopmaths-struct dark:text-coopmathsdark-struct" role="status">{test.message}</p>
       {:else if palier}<p class="mt-1 font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">Bilan : {palier.nom.toLowerCase()}</p>{/if}
     </div>
+    {/if}
+
+    {#if parties}
+      <!-- La même image que sur la page du parcours : ce qui vient d'être rempli, et ce qui reste, à toucher -->
+      <section aria-label="{palier!.nom} : parties réussies">
+        <div class="mb-3 flex flex-row items-baseline justify-between gap-3">
+          <p class="font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">{palier!.nom}</p>
+          <p class="text-sm text-coopmaths-corpus dark:text-coopmathsdark-corpus">{parties.obtenue ? (palier!.couleur ? 'Obtenue' : 'Réussi') : `${parties.liste.filter((x) => x.reussie).length} / ${parties.liste.length}`}</p>
+        </div>
+        <RangeeParties
+          parties={parties.liste}
+          couleur={palier!.couleur}
+          ouvert
+          questions={(etapes) => etapes.reduce((a, i) => a + (parcours.etapes[i]?.nbQuestions ?? 0), 0)}
+          nouvelle={parties.nouvelle}
+          actif={!!onpartie && b.passees.length === 0}
+          refaire={false}
+          onchoisir={(j) => onpartie?.(parties!.liste[j].etapes)}
+        />
+      </section>
     {/if}
 
     {#if barrettes.length}
@@ -279,11 +312,11 @@
           Reprendre les exercices à améliorer ({nbAAmeliorer})
         </button>
       {/if}
-      {#if palier?.suite && !palier.suite.ouvert && b.passees.length === 0}
-        <p class="text-sm text-center text-coopmaths-corpus dark:text-coopmathsdark-corpus" role="status">
+      {#if palier?.suite && !palier.suite.ouvert && b.passees.length === 0 && (!parties || parties.obtenue || !reussi)}
+        {#if !parties || parties.obtenue}<p class="text-sm text-center text-coopmaths-corpus dark:text-coopmathsdark-corpus" role="status">
           <i aria-hidden="true" class="bx {palier.suite.attendDate ? 'bx-calendar' : 'bx-lock-alt'} text-coopmaths-action dark:text-coopmathsdark-action"></i>
           Pour ouvrir {avecArticle(palier.suite.nom)} : {palier.suite.condition}.
-        </p>
+        </p>{/if}
         {#if palier.fiche && onfiche}
           <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={() => onfiche(palier!.fiche!)}>
             <i aria-hidden="true" class="bx bx-book-reader text-xl"></i> Revoir la fiche : {palier.fiche.titre}
@@ -297,14 +330,14 @@
       {/if}
       <button
         type="button"
-        class="{b.passees.length === 0 && !(palier?.suite?.ouvert && oncontinuer) && !palier?.suite?.attendDate && (palier || nbAAmeliorer === 0) ? boutonAction : boutonLien} w-full"
+        class="{b.passees.length === 0 && !(palier?.suite?.ouvert && oncontinuer) && !palier?.suite?.attendDate && (palier || nbAAmeliorer === 0) && !(partie && reussi) ? boutonAction : boutonLien} w-full"
         style="min-height: 44px"
         onclick={onrefaire}
       >
-        {palier ? `Refaire ${avecArticle(palier.nom)}` : 'Tout refaire'}
+        {partie ? `Refaire « ${partie.titre} »` : palier ? `Refaire ${avecArticle(palier.nom)}` : 'Tout refaire'}
       </button>
       {#if palier}
-        <button type="button" class="{b.passees.length === 0 && palier.suite?.attendDate ? boutonAction : boutonLien} w-full" style="min-height: 44px" onclick={onfermer}>Revenir au parcours</button>
+        <button type="button" class="{b.passees.length === 0 && (palier.suite?.attendDate || (partie && reussi && !(palier.suite?.ouvert && oncontinuer))) ? boutonAction : boutonLien} w-full" style="min-height: 44px" onclick={onfermer}>Revenir au parcours</button>
       {:else}
         <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={() => navigation.versAccueil()}>
           Retour à l’accueil
