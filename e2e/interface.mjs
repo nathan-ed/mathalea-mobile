@@ -15,7 +15,7 @@
 //     cours en relief, bouton principal touchable dans la barre du bas ;
 //   - fiche de cours : règle en relief, étapes numérotées, choix à cocher ;
 //   - séance : la ceinture dans la barre, le drapeau sur la ligne « Question n sur N » ;
-//   - appareil trop ancien (iPad sous iPadOS 15, WebView Android 100) : écran
+//   - appareil trop ancien (iPad sous iPadOS 15.3, WebView Android 100) : écran
 //     qui l'explique au lieu de l'erreur du moteur ;
 //   - aucun débordement horizontal, aucune erreur de page.
 //   CAPTURES=<dossier> node e2e/interface.mjs   (app construite servie sur 1420, ou BASE)
@@ -235,28 +235,19 @@ for (const [appareil, theme, ecran] of [
 
 // ---------- Appareil trop ancien : un écran l'explique ----------
 for (const [nom, ua, attendu] of [
-  ['iPad sous iPadOS 15', 'Mozilla/5.0 (iPad; CPU OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 'iOS ou iPadOS 16.4'],
+  ['iPad sous iPadOS 15.3', 'Mozilla/5.0 (iPad; CPU OS 15_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 'iOS ou iPadOS 15.4'],
   ['WebView Android 100', 'Mozilla/5.0 (Linux; Android 11; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.4896.127 Mobile Safari/537.36', 'Android System WebView'],
 ]) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, userAgent: ua, isMobile: true, hasTouch: true })
   await ctx.route('**/*', (r) => (['localhost', '127.0.0.1'].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
-  // Moteur JavaScript d'iPadOS 15 : pas de « lookbehind » dans les expressions régulières
-  if (nom.startsWith('iPad')) {
-    await ctx.addInitScript(() => {
-      const R = window.RegExp
-      window.RegExp = function (motif, drapeaux) {
-        if (String(motif).includes('(?<=') || String(motif).includes('(?<!')) throw new SyntaxError('Invalid regular expression: Invalid group specifier name')
-        return new R(motif, drapeaux)
-      }
-      window.RegExp.prototype = R.prototype
-    })
-  }
+  // Safari 15.3 : pas de couches CSS (@layer)
+  if (nom.startsWith('iPad')) await ctx.addInitScript(() => delete window.CSSLayerBlockRule)
   const page = await ctx.newPage()
   await page.goto(base)
   const ecranAncien = page.locator('#webview-ancien')
   await ecranAncien.waitFor({ state: 'visible', timeout: 30_000 })
   const t = (await ecranAncien.innerText()).replace(/\s+/g, ' ')
-  ok(t.includes(attendu) && t.includes(nom.startsWith('iPad') ? 'Appareil trop ancien' : 'Mise à jour nécessaire'), `${nom} : écran « appareil trop ancien » (${attendu})`, t)
+  ok(t.includes(attendu) && t.includes('Mise à jour nécessaire'), `${nom} : écran « Mise à jour nécessaire » (${attendu})`, t)
   ok(nom.startsWith('iPad') ? !(await page.getByRole('button', { name: /Mettre à jour Android/ }).isVisible()) : await page.getByRole('button', { name: /Mettre à jour Android/ }).isVisible(), `${nom} : le bon bouton`)
   await page.screenshot({ path: `${captures}/interface-7-ancien-${nom.startsWith('iPad') ? 'ipad' : 'android'}.png` })
   await ctx.close()

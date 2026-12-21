@@ -27,17 +27,16 @@
         window.__erreursLancement.push('' + (e.reason && e.reason.message ? e.reason.message : e.reason))
       })
       // Navigateur intégré trop ancien pour MathALÉA : CSS de Tailwind 4
-      // (color-mix, @property : Chrome 111, Safari 16.4) et expressions
-      // régulières du moteur (lookbehind : Safari 16.4). Android : le WebView se
-      // met à jour par le Play Store ; iPhone et iPad : il faut iOS 16.4 (iPad
-      // Air 2 sous iPadOS 15.8, 26 novembre 2026 : « Invalid group specifier
-      // name » au lancement). L'App Store refuse déjà l'installation en dessous
-      // (minimumSystemVersion) ; cet écran reste pour une app déjà installée.
+      // (couches @layer : Safari 15.4 ; color-mix et @property, Chrome 111, ont
+      // leurs replis pour Safari). Android : le WebView se met à jour par le Play
+      // Store ; iPhone et iPad : il faut iOS 15.4, et tout appareil sous iOS 15
+      // monte en 15.8. Le moteur ne doit rien contenir que Safari 15.4 ignore
+      // (scripts/compat-ios15.mjs). L'App Store refuse déjà l'installation en
+      // dessous (minimumSystemVersion) ; cet écran reste pour une app déjà installée.
       var VERSION_MINIMALE = 111
       var versionWebView = +((navigator.userAgent.match(/Chrome\/([0-9]+)/) || [])[1] || 0)
       var appareilApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !versionWebView
       var moteurPossible = (function () {
-        // Essai iOS 15 (branche essai-ios15) : seulement les couches CSS (Safari 15.4)
         if (appareilApple) return 'CSSLayerBlockRule' in window
         try { new RegExp('(?<=a)b'); } catch (e) { return false }
         return !window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red, blue)')
@@ -52,7 +51,6 @@
             d.querySelector('.android').style.display = 'none'
             d.querySelector('.apple').style.display = 'block'
             d.querySelector('.maj').style.display = 'none'
-            d.querySelector('#webview-titre').textContent = 'Appareil trop ancien'
           } else {
             d.querySelector('.installee').textContent = versionWebView || '?'
           }
@@ -131,9 +129,8 @@
         Elle se met à jour gratuitement par le Play Store.
       </p>
       <p class="apple" style="display: none">
-        MathALÉA demande iOS ou iPadOS 16.4 ou plus récent (Réglages, Général,
-        Mise à jour logicielle). Sur un appareil qui ne peut pas aller au-delà
-        d’iPadOS 15, comme l’iPad Air 2, les exercices ne peuvent pas s’afficher.
+        MathALÉA demande iOS ou iPadOS 15.4 ou plus récent (Réglages, Général,
+        Mise à jour logicielle).
       </p>
       <button type="button" class="maj">Mettre à jour Android System WebView</button>
       <button type="button" class="continuer">Continuer quand même</button>
