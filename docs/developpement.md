@@ -240,6 +240,15 @@ Rust `telecharger`.
     sur l'émulateur x86_64.
   - iPhone (simulateur iOS, macOS) : build de débogage, `e2e/appareil-ios.mjs`
     (Appium 3, XCUITest, webdriverio) : mêmes étapes, vrai glissé iOS.
+    Vrais touchers (`mobile: tap`) : le clic d'Appium est simulé en JavaScript,
+    n'ouvre pas les claviers et cachait le zoom d'iOS sur les champs de moins
+    de 16 px (21 décembre 2026).
+  - Parties sur iPhone : `e2e/appareil-ios-parties.mjs` (comme sur Android).
+    Sur un Mac : `brew install cocoapods xcodegen`, `xcodebuild
+    -downloadPlatform iOS`, `pnpm tauri ios init --ci`, puis `pnpm tauri ios
+    build --target aarch64-sim --debug` avec
+    `/Applications/Xcode.app/Contents/Developer/usr/bin` en tête du `PATH`.
+    Les simulateurs iOS 15 demandent Xcode 26 et macOS 26 au plus.
   - Captures du vrai écran en artefacts et, en base64, dans le journal de
     chaque job. La touche « moins » du clavier de MathALÉA affiche un tiret
     long (U+2014) : les tests la cherchent par ce texte.

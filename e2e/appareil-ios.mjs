@@ -84,10 +84,31 @@ async function attendre(el, ms = 60_000) {
   await el.waitForDisplayed({ timeout: ms });
   return el;
 }
+/** Vrai toucher du doigt (XCUITest) au centre de l'élément. Le clic d'Appium est
+ * simulé en JavaScript : sous iOS 27, il n'ouvrait pas le clavier de MathALÉA. */
+async function toucherNatif(el) {
+  const centre = () =>
+    nav.execute((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    }, el);
+  let point = await centre();
+  for (let i = 0; i < 30; i++) {
+    await pause(100);
+    const suivant = await centre();
+    const immobile = suivant[0] === point[0] && suivant[1] === point[1];
+    point = suivant;
+    if (immobile) break;
+  }
+  const page = await nav.getContext();
+  await nav.switchContext("NATIVE_APP");
+  await nav.execute("mobile: tap", { x: point[0], y: point[1] });
+  await nav.switchContext(String(page.id ?? page));
+}
 async function toucher(el) {
   el = await el;
   await el.scrollIntoView({ block: "center" }).catch(() => {});
-  await el.click();
+  await toucherNatif(el);
   await pause(400);
 }
 const scrollY = () => nav.execute(() => window.scrollY);
@@ -148,8 +169,8 @@ async function essaisPartage() {
       );
     }
     await capture(`partage-${fois}`);
-    // Fermer comme un élève : la 1re fois en glissant la feuille vers le bas, la
-    // 2e par un toucher à côté (au-dessus de la feuille)
+    // Fermer comme un élève, par un toucher à côté (au-dessus de la feuille). La
+    // 1re fois, en glissant d'abord vers le bas : ferme sous iOS 26, pas sous iOS 27
     const ouverte = async () => {
       for (const r of await nav.$$("-ios predicate string:label IN {'Copy', 'Copier'}"))
         if (await r.isDisplayed().catch(() => false)) return true;
@@ -160,23 +181,19 @@ async function essaisPartage() {
     if (await fermer.isDisplayed().catch(() => false)) {
       geste = "bouton Fermer";
       await fermer.click();
-    } else if (fois === 1) {
-      geste = "glissée vers le bas";
-      await nav.execute("mobile: dragFromToForDuration", { fromX: Math.round(largeurEcran / 2), fromY: Math.round(hauteurEcran * 0.6), toX: Math.round(largeurEcran / 2), toY: hauteurEcran - 10, duration: 0.3 });
     } else {
       geste = "toucher à côté";
-      await nav.execute("mobile: tap", { x: Math.round(largeurEcran / 2), y: 160 });
+      if (fois === 1) {
+        await nav.execute("mobile: dragFromToForDuration", { fromX: Math.round(largeurEcran / 2), fromY: Math.round(hauteurEcran * 0.6), toX: Math.round(largeurEcran / 2), toY: hauteurEcran - 10, duration: 0.3 });
+        await pause(2500);
+        if (!(await ouverte())) geste = "glissée vers le bas";
+      }
+      if (geste === "toucher à côté") await nav.execute("mobile: tap", { x: Math.round(largeurEcran / 2), y: 160 });
     }
     await pause(2500);
     const encore = await ouverte();
     ok(!encore, `partage ${fois} : feuille fermée (${geste})`);
     await capture(`partage-${fois}-fermee`);
-    if (encore) {
-      // Repli pour la suite des essais : glisser vers le bas
-      await nav.execute("mobile: dragFromToForDuration", { fromX: Math.round(largeurEcran / 2), fromY: Math.round(hauteurEcran * 0.6), toX: Math.round(largeurEcran / 2), toY: hauteurEcran - 10, duration: 0.3 });
-      await pause(2500);
-      note(`  partage ${fois} : après un glissement vers le bas, ${(await ouverte()) ? "toujours ouverte" : "fermée"}`);
-    }
   }
   await webview();
 }
@@ -239,6 +256,10 @@ const DEMO = "https://forge.apps.education.fr/coopmaths/mathalea-mobile/-/raw/ma
 const champ = await attendre(await nav.$("#lien-accueil"));
 await toucher(champ);
 await champ.setValue(DEMO);
+await pause(1500);
+const vue = await nav.execute(() => [Math.round(visualViewport.width), document.documentElement.scrollWidth]);
+ok(vue[0] === vue[1], `clavier du téléphone ouvert : page à sa taille, sans zoom (${vue[0]} px visibles sur ${vue[1]})`);
+await capture("champ-lien");
 await toucher(await attendre(await exact("Ajouter le lien")));
 await attendre(await bouton("Nombres relatifs"));
 ok(true, "démonstration : la classe et ses parcours sur l’accueil");
@@ -302,7 +323,7 @@ async function taper(c) {
     voulus,
   );
   if (i >= 0)
-    await (await nav.$$("#mathalea-virtual-keyboard button"))[i].click();
+    await toucherNatif((await nav.$$("#mathalea-virtual-keyboard button"))[i]);
   else {
     console.log(`  touche « ${c} » absente du clavier : clavier du téléphone`);
     await nav.keys(c);
@@ -431,7 +452,7 @@ if (feuilleOuverte) {
   );
   const fermer = await nav.$("-ios predicate string:label IN {'Close', 'Fermer'}");
   if (await fermer.isDisplayed().catch(() => false)) await fermer.click();
-  else await nav.execute("mobile: swipe", { direction: "down" });
+  else await nav.execute("mobile: tap", { x: Math.round(largeurEcran / 2), y: 160 });
   await pause(1000);
 } else ok(false, "feuille de partage ouverte après « Créer le PDF »");
 
