@@ -90,6 +90,13 @@ jobs:
           cp e2e/appareil-ios.mjs "$RUNNER_TEMP/ios/"
           cd "$RUNNER_TEMP/ios"
           CAPTURES="$GITHUB_WORKSPACE/captures-iphone" node appareil-ios.mjs
+      - name: Ceintures en parties sous iOS 15
+        if: always()
+        timeout-minutes: 20
+        run: |
+          cp e2e/appareil-ios-parties.mjs "$RUNNER_TEMP/ios/"
+          cd "$RUNNER_TEMP/ios"
+          CAPTURES="$GITHUB_WORKSPACE/captures-iphone/parties" node appareil-ios-parties.mjs
       - name: Catalogue d'exercices sous iOS 15
         if: always()
         timeout-minutes: 30

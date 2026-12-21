@@ -72,6 +72,16 @@ math-field,
   -webkit-user-select: text;
   user-select: text;
 }
+/* iOS agrandit toute la page quand on touche un champ écrit en moins de 16 px,
+   et elle reste agrandie, coupée à droite, une fois le clavier fermé (« Lien
+   donné par l'enseignant », vu au simulateur le 21 décembre 2026) */
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    font-size: 1rem !important;
+  }
+}
 /* Champ de réponse MathLive : son conteneur interne a touch-action: none, si
    bien qu'un glissé parti du champ ne faisait pas défiler la page (l'élève
    restait bloqué, vu par defilement-ecrans le 3 décembre 2026). pan-y rend le
