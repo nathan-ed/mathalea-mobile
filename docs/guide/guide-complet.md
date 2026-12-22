@@ -27,7 +27,7 @@ Illustré pas à pas : [Côté élève](eleves.md).
 ### Un parcours
 
 - **Liste simple** : les exercices et un bouton « Commencer ».
-- **Paliers ou ceintures** : une carte par palier, son état écrit en toutes lettres (« À faire », « En cours », « Réussi · 85 % », « Au moins 80 % à : palier 1 », « À partir du jeudi 12 novembre »), ses objectifs et ses exercices. Un seul bouton, sur le palier à faire. Un palier s'ouvre quand le précédent est réussi au seuil fixé par l'enseignant, ou dès le départ s'il l'a voulu.
+- **Paliers ou ceintures** : une carte par palier, son état écrit en toutes lettres (« À faire », « En cours », « Réussi · 85 % », « Au moins 80 % à : palier 1 », « À partir du jeudi 12 novembre »), ses objectifs et ses exercices. Un seul bouton, sur le palier à faire. Un palier s'ouvre quand le précédent est réussi au seuil fixé par l'enseignant, ou dès le départ s'il l'a voulu. Un palier en plusieurs parties montre une case par partie, à faire dans l'ordre voulu : toutes réussies, elles ouvrent le suivant.
 - **Ressource pour revoir** : un lien (fiche, vidéo) mis en avant tant que le palier n'est pas réussi.
 - **Pause** : entre deux paliers, un mot de l'enseignant (point de cours, consigne, mise en commun), lu à la fin du palier.
 
@@ -78,7 +78,7 @@ Détails : [Révisions](revisions.md).
 L'application est celle des élèves. L'enseignant prépare ses parcours sur le site MathALÉA, à partir des exercices choisis sur l'accueil (Mes sauvegardes, rubrique « Parcours ») : [Créer un parcours et le publier avec le Nuage](parcours-nuage.md), [Les réglages du parcours](parcours-avance.md), [Travailler en équipe](parcours-equipe.md).
 
 - **Un parcours** : niveau, chapitre, titre, but vu par les élèves, exercices de MathALÉA avec leurs réglages, pages et moment de la correction, mélange des questions.
-- **Paliers ou ceintures** : un seuil pour accéder au palier suivant (80 % par défaut) ou « Ouvert à tout moment », une date d'ouverture (8 h ce jour-là, l'heure étant vérifiée sur internet), une ressource pour revoir, une pause après le palier, une fiche de cours.
+- **Paliers ou ceintures** : un seuil pour accéder au palier suivant (80 % par défaut) ou « Ouvert à tout moment », une date d'ouverture (8 h ce jour-là, l'heure étant vérifiée sur internet), une ressource pour revoir, une pause après le palier, une fiche de cours. Un palier peut compter de deux à quatre parties, chacune avec sa réussite attendue : [Les réglages du parcours](parcours-avance.md).
 - **Classes** : on crée pour un niveau et on donne à autant de classes qu'on veut.
 - **Publier** : « Publier dans mon Nuage » range le fichier des élèves dans votre Nuage, « Publier en ligne » l'envoie par le lien de votre compte de l'espace collaboratif ; sans l'un ni l'autre, le site télécharge un fichier à déposer dans un dossier de votre drive partagé par lien. Le lien de chaque classe ne change plus de l'année. Tant que vous n'avez pas republié, les élèves gardent le fichier précédent.
 - **En équipe** : les parcours d'une équipe se préparent à plusieurs ; les classes restent celles de chaque enseignant, qui y met aussi bien ses parcours que ceux de l'équipe.
