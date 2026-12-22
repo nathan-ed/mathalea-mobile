@@ -33,6 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: moteur
+          retention-days: 3
           path: static/moteur
 
   apk:
@@ -72,6 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: apk-emulateur
+          retention-days: 3
           path: apk/MathALEA-emulateur.apk
 
   android:
@@ -154,6 +156,7 @@ jobs:
         if: always()
         with:
           name: captures-android-${{ matrix.api }}
+          retention-days: 3
           path: captures-android-${{ matrix.api }}
 
   iphone:
@@ -232,4 +235,5 @@ jobs:
         if: always()
         with:
           name: captures-iphone
+          retention-days: 3
           path: captures-iphone

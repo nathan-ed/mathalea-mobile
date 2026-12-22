@@ -42,6 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: moteur
+          retention-days: 14
           path: static/moteur
 
   macos:
@@ -163,6 +164,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: dmg-${{ matrix.cible }}
+          retention-days: 14
           path: dmg/*.dmg
       # Même nom que le .dmg non signé de release.yml : il le remplace
       - name: Joindre à la release

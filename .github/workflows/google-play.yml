@@ -138,6 +138,7 @@ jobs:
         if: steps.suite.outputs.ok
         with:
           name: google-play
+          retention-days: 14
           path: aab/*.aab
       # Sans note de version, la Play Console bloque la review : 500 caractères
       # au plus, lue sur la branche principale (le tag peut être plus ancien).

@@ -48,6 +48,7 @@ jobs:
         if: always()
         with:
           name: verification
+          retention-days: 14
           path: ${{ runner.temp }}/verification
           if-no-files-found: ignore
 

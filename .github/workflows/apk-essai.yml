@@ -66,6 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: apk-essai
+          retention-days: 14
           path: apk/*.apk
       # Les étapes finales des actions tierces ne doivent plus trouver de clé
       - name: Effacer les clés

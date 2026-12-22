@@ -71,6 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: moteur
+          retention-days: 14
           path: static/moteur
 
   # Parcours de l'app au doigt et au clavier, comme un élève : aucun binaire
@@ -109,6 +110,7 @@ jobs:
         if: failure()
         with:
           name: captures-e2e-${{ strategy.job-index }}
+          retention-days: 14
           path: ${{ runner.temp }}/captures
 
   # Windows, macOS, Linux. Construit par la CLI de Tauri (aucun secret ne va à
@@ -279,6 +281,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: bureau-${{ matrix.nom }}
+          retention-days: 14
           path: dist/*
       # Les étapes finales des actions tierces ne doivent plus trouver de clé
       - name: Effacer le trousseau
@@ -410,6 +413,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: google-play
+          retention-days: 14
           path: aab/*.aab
       # Les étapes finales des actions tierces ne doivent plus trouver de clé
       - name: Effacer les clés

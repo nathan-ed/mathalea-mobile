@@ -223,12 +223,14 @@ jobs:
         if: always() && steps.demande.outputs.type != 'promotion'
         with:
           name: verification
+          retention-days: 14
           path: ${{ runner.temp }}/verification
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: steps.demande.outputs.publier == 'moteur'
         with:
           name: moteur-verifie
+          retention-days: 14
           path: static/moteur
 
   publier:

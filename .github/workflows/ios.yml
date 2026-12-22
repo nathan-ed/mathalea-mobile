@@ -61,6 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: moteur-ios
+          retention-days: 14
           path: static/moteur
 
   ios:
@@ -127,6 +128,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: projet-xcode
+          retention-days: 14
           path: |
             src-tauri/gen/apple
             !src-tauri/gen/apple/build
@@ -166,6 +168,7 @@ jobs:
         if: ${{ !inputs.envoi && always() }}
         with:
           name: captures-ios
+          retention-days: 14
           path: captures
 
       # .ipa non signée pour iPhone et iPad : la personne la signe avec son
@@ -188,6 +191,7 @@ jobs:
         if: inputs.ipa
         with:
           name: ipa-non-signee
+          retention-days: 14
           path: MathALEA-*-ios-non-signee.ipa
 
       # TestFlight, première voie : signature automatique par la clé d'API App Store Connect
@@ -228,6 +232,7 @@ jobs:
         if: inputs.envoi && steps.cles.outputs.apple
         with:
           name: app-store
+          retention-days: 14
           path: ipa/*.ipa
       - name: Envoi à TestFlight (clé d'API)
         if: inputs.envoi && steps.cles.outputs.api
