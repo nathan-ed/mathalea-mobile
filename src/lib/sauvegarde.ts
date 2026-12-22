@@ -2,6 +2,7 @@
 // suivi complet, dans un fichier versionné. Aucun identifiant n'y figure :
 // l'app n'en stocke aucun. Une restauration invalide laisse tout intact.
 import { CLE_FICHES, estFichesEnregistrees } from './fiches'
+import { estSeanceEntrainement, PREFIXE, type SeanceEntrainement } from './entrainement/types'
 import { fusionnerDonnees, type BilanFusion } from './fusion'
 import type { Seance } from './progression'
 import { estRevisions } from './revisions'
@@ -22,10 +23,15 @@ import {
   textesUniques,
 } from './validation'
 
-const FORMAT = 'sauvegarde-mathalea/1'
+/**
+ * Version 2 : avec des séances de S'entraîner, que les versions de l'app d'avant
+ * refuseraient comme une clé inconnue (« sauvegarde endommagée »). Sans elles, la
+ * version 1 reste lisible partout.
+ */
+const FORMATS = ['sauvegarde-mathalea/1', 'sauvegarde-mathalea/2'] as const
 
 interface Sauvegarde {
-  format: typeof FORMAT
+  format: (typeof FORMATS)[number]
   creeeLe: string
   donnees: Record<string, unknown>
 }
@@ -41,13 +47,14 @@ export const CLE_AVANT_RESTAURATION = 'avant-restauration'
  * dans les versions d'avant 0.4.11.
  * « referentiel » : copie des repères et références tirés du moteur de cet
  * appareil (accueil, lireReperes), recalculée quand elle manque.
+ * « sentrainer » : onglet S'entraîner affiché (réglage d'essai) et année choisie.
  */
-export const CLES_DE_L_APPAREIL = ['cle-ia', 'ecran', 'referentiel']
+export const CLES_DE_L_APPAREIL = ['cle-ia', 'ecran', 'referentiel', 'sentrainer']
 
 export async function exporterSauvegarde(st: Stockage): Promise<string> {
   const donnees: Record<string, unknown> = {}
   for (const cle of await st.cles()) if (cle !== CLE_AVANT_RESTAURATION && !CLES_DE_L_APPAREIL.includes(cle)) donnees[cle] = await st.lire(cle)
-  const s: Sauvegarde = { format: FORMAT, creeeLe: new Date().toISOString(), donnees }
+  const s: Sauvegarde = { format: FORMATS[Object.keys(donnees).some((c) => c.startsWith(PREFIXE)) ? 1 : 0], creeeLe: new Date().toISOString(), donnees }
   return JSON.stringify(s)
 }
 
@@ -166,6 +173,7 @@ const prefixes: Record<string, (v: unknown, suffixe: string) => boolean> = {
     dictionnaireDe(v, (r) => estObjet(r) && estNombre(r.points) && estNombre(r.sur) && typeof r.complet === 'boolean' && estTexte(r.le) && optionnel(r.version, estEntier)) &&
     Object.keys(v as object).every((k) => /^\d+$/.test(k)),
   'complet:': estNombre,
+  [PREFIXE]: (v, id) => estSeanceEntrainement(v, id),
 }
 
 /** La sauvegarde sait contrôler cette clé (tests/stockage-cles.test.ts : toute clé écrite par l'app) */
@@ -189,7 +197,7 @@ export function lireSauvegarde(texte: string): Sauvegarde {
   } catch {
     throw new Error('Ce fichier n’est pas une sauvegarde MathALÉA.')
   }
-  if (s?.format !== FORMAT || !estObjet(s.donnees)) {
+  if (!FORMATS.includes(s?.format) || !estObjet(s.donnees)) {
     throw new Error('Ce fichier n’est pas une sauvegarde MathALÉA.')
   }
   const cle = cleInvalide(s.donnees)
@@ -209,6 +217,7 @@ export function resumerSauvegarde(texte: string) {
     parcoursEnseignant: bibliotheque?.parcours?.length ?? 0,
     passages: cles.filter((c) => c.startsWith('historique:')).reduce((a, c) => a + ((d[c] as unknown[] | null)?.length ?? 0), 0),
     enCours: cles.filter((c) => c.startsWith('seance:') && d[c] && !(d[c] as Seance).fin).length,
+    entrainements: cles.filter((c) => c.startsWith(PREFIXE) && (d[c] as SeanceEntrainement | null)?.tentatives.length).length,
     enseignant: d.profil === 'enseignant',
   }
 }

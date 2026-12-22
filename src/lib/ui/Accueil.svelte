@@ -56,6 +56,7 @@
     onglet = $bindable('mes'),
     niveau = $bindable(null),
     suivi,
+    entrainement,
     fiches,
     onouvrir,
     onouvrirFiche,
@@ -103,9 +104,10 @@
     /** Accueil : parcours cachés par l'élève (rangés en bas, à remettre d'un toucher) */
     caches?: string[]
     oncacher?: (p: Parcours) => void
-    onglet?: 'mes' | 'explorer' | 'suivi' | 'fiches'
+    onglet?: 'mes' | 'explorer' | 'entrainement' | 'suivi' | 'fiches'
     niveau?: string | null // Explorer : degré ouvert (gardé au retour d'un parcours)
     suivi: Snippet
+    entrainement?: Snippet // chapitres de S'entraîner (essai, Suisse) ; absent : pas d'onglet
     fiches?: Snippet // fiches de cours de l'élève (fiches.ts)
     onouvrir: (p: Parcours) => void
     onouvrirFiche?: (f: FicheDuParcours) => void // fiche trouvée par la recherche de l'accueil
@@ -636,6 +638,8 @@
           {/if}
         {/each}
       </div>
+    {:else if onglet === 'entrainement' && entrainement}
+      {@render entrainement()}
     {:else if onglet === 'fiches' && fiches}
       {@render fiches()}
     {:else}
@@ -647,6 +651,7 @@
     onglets={[
       { cle: 'mes' as const, libelle: 'Mes parcours', icone: 'bx-book-open', iconeActive: 'bxs-book-open' },
       { cle: 'explorer' as const, libelle: 'Explorer', icone: 'bx-compass', iconeActive: 'bxs-compass' },
+      ...(entrainement ? [{ cle: 'entrainement' as const, libelle: 'S’entraîner', icone: 'bx-target-lock', iconeActive: 'bx-target-lock' }] : []),
       { cle: 'suivi' as const, libelle: 'Suivi', icone: 'bx-bar-chart-alt-2', iconeActive: 'bxs-bar-chart-alt-2' },
       ...(fiches ? [{ cle: 'fiches' as const, libelle: 'Fiches', icone: 'bx-bookmark', iconeActive: 'bxs-bookmark' }] : []),
     ]}

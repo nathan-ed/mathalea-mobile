@@ -6,7 +6,7 @@
   import { bornerListes } from '$lib/listeDeroulante'
   import type { ExercicePrepare, Moteur, ResultatVerification } from '$lib/moteur'
   import { ecrirePoints, type Essai } from '$lib/progression'
-  import { boutonInverse, boutonLien, pastille, pastilleIncorrecte } from './classes'
+  import { boutonInverse, boutonLien, pastille, pastilleIncorrecte, pastilleNeutre } from './classes'
 
   let {
     moteur,
@@ -24,6 +24,7 @@
     onsaisie,
     correctionVue = false,
     onvoircorrection,
+    notation = false,
     aSaisi = $bindable(false),
   }: {
     moteur: Moteur
@@ -41,6 +42,7 @@
     onsaisie?: () => void
     correctionVue?: boolean // question sans réponse à saisir : correction déjà ouverte
     onvoircorrection?: () => void
+    notation?: boolean // S'entraîner : la réponse est juste, seule son écriture est à corriger
     aSaisi?: boolean
   } = $props()
 
@@ -388,6 +390,15 @@
       global.hidden = champs.length === 1 && !!global.querySelector('.pastille-verification')
     }
   }
+  // Analysée après la vérification : « Incorrecte » ne reste pas à côté d'une réponse comptée juste
+  $effect(() => {
+    if (!notation || !resultat || rendus > 0) return
+    for (const p of zone.querySelectorAll<HTMLElement>('.pastille-verification')) {
+      if (p.textContent !== 'Incorrecte') continue
+      p.className = `${pastilleNeutre} pastille-verification`
+      p.textContent = 'Écriture à corriger'
+    }
+  })
   onMount(() => {
     const z = zone
     pastillesDeVerification(z)
@@ -457,7 +468,7 @@
   {#if erreur}
     <p class="font-bold text-coopmaths-action dark:text-coopmathsdark-action" role="alert">{erreur}</p>
   {/if}
-  {#if resultat && resultat.total > 1}
+  {#if resultat && resultat.total > 1 && !notation}
     <span class="text-sm font-bold text-coopmaths-struct dark:text-coopmathsdark-struct">
       Score : {ecrirePoints(resultat.points)} / {resultat.total}
     </span>

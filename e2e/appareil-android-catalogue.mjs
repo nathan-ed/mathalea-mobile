@@ -35,7 +35,7 @@ for (const p of parcours) {
     for (const [i, e] of etapes.entries())
       for (const alea of ['a1', 'b2', 'c3'])
         try {
-          const ex = await m.preparerExercice({ uuid: e.uuid, id: e.id, nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4, alea }, i)
+          const ex = await m.preparerExercice({ uuid: e.uuid, id: e.id, nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4, sup5: e.sup5, alea }, i)
           const q = ex.questions
           s.push(q.length === e.nbQuestions && q.every((x) => x.interactive && x.enonce?.trim()) ? '' : `${q.length} questions, ${q.filter((x) => x.interactive).length} interactives`)
         } catch (err) { s.push(String(err?.message ?? err).slice(0, 200)) }

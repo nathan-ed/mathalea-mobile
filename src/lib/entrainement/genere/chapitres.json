@@ -1,0 +1,82 @@
+{
+ "niveaux": {
+  "9e": "9e",
+  "10e": "10e",
+  "11e": "11e",
+  "1re": "1re Collège",
+  "2e": "2e Collège",
+  "3e": "3e Collège",
+  "4e": "4e Collège"
+ },
+ "chapitres": [
+  {
+   "id": "ch-1m-equations-second-degre",
+   "niveau": "1re",
+   "titre": "Équations du second degré",
+   "entree": "77aae/mise-en-evidence",
+   "groupes": [
+    {
+     "id": "ch-1m-eq-produit",
+     "titre": "Résoudre directement",
+     "savoirs": [
+      "equation-carre",
+      "produit-nul"
+     ],
+     "validationNoeud": "3075e/un-coefficient"
+    },
+    {
+     "id": "ch-1m-eq-facteurs",
+     "titre": "Résoudre en factorisant",
+     "savoirs": [
+      "equation-evidence",
+      "equation-identite"
+     ],
+     "validationNoeud": "77aae/mise-en-evidence"
+    },
+    {
+     "id": "ch-1m-eq-completion",
+     "titre": "Compléter le carré",
+     "savoirs": [
+      "completion-carre"
+     ],
+     "validationNoeud": "7f0dd/completion-carre-coefficient"
+    },
+    {
+     "id": "ch-1m-eq-formule",
+     "titre": "Résoudre avec la formule",
+     "savoirs": [
+      "discriminant",
+      "equation-discriminant"
+     ],
+     "validationNoeud": "1be55/deux-solutions-entieres"
+    }
+   ]
+  },
+  {
+   "id": "ch-1m-equations-degre-superieur",
+   "niveau": "1re",
+   "titre": "Degré supérieur et racines",
+   "entree": "89034/equation-bicarree-solutions",
+   "groupes": [
+    {
+     "id": "ch-1m-sup-degre",
+     "titre": "Abaisser le degré",
+     "savoirs": [
+      "equation-degre-superieur",
+      "equation-bicarree"
+     ],
+     "validationNoeud": "d3d58/mettre-x-x2"
+    },
+    {
+     "id": "ch-1m-sup-racine",
+     "titre": "Éliminer une racine",
+     "savoirs": [
+      "equation-irrationnelle"
+     ],
+     "validationNoeud": "5f5fa/equation-racine-solutions"
+    }
+   ]
+  }
+ ],
+ "correspondances": []
+}

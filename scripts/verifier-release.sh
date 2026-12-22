@@ -50,6 +50,12 @@ test -s static/moteur/manifest.json || { echo "static/moteur manquant : pnpm mot
 # Moteur construit à partir de moteur/ tel qu'il est (sinon suites faussées)
 bash scripts/moteur-a-jour.sh || exit 1
 
+# S'entraîner : jamais de données à relire dans une version publiée
+if grep -q '"essai": true' src/lib/entrainement/genere/manifeste.json; then
+  echo "S'entraîner : export d'essai (éléments à relire). Valider le chapitre dans mathalea-graphe, puis : node outils/exporter.mjs"
+  exit 1
+fi
+
 # Dossier partagé local (complet, retour) et catalogue Explorer de test
 dossier="$SORTIE/partage/s/Xk42demo"
 mkdir -p "$dossier/classe-3a"
@@ -117,7 +123,7 @@ curl -sf -o "$SORTIE/classes-gemaths.json" https://parcours.gemaths.net/p/avd5jZ
 etape saisie-champs env PARCOURS_EN_PLUS="$SORTIE/classes-gemaths.json" node e2e/saisie-champs.mjs
 for s in reponses-elements defilement un-toucher terminer-passees barre-clavier regressions changer-appareil classe-qr \
   fiches exercice-inconnu mise-a-jour session-qr ouverture-paliers paliers parties papier correction-parcours \
-  revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour \
+  revisions evaluation-annoncee evaluation-gardee test-niveau test-niveau-reel couleurs-reponse reessayer etapes bilan-ceinture barrettes accueil-action reprise-ecran retour entrainement \
   auteurs signalement references catalogue-moteur impression impression-parcours recherche-impression-chapitre interface esquisse-doigt; do
   etape "$s" node "e2e/$s.mjs"
 done

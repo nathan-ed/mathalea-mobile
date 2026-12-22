@@ -78,7 +78,30 @@ un **paquet moteur** construit depuis le dépôt MathALÉA (branche
 | `src/lib/testNiveau.ts` | « Teste ton niveau » : sujets de CAN par niveau, tirage des questions, textes vus par l'élève (`presenterTest`), ceintures |
 | `src/lib/sauvegarde.ts` | sauvegarde et restauration (avec retour arrière) |
 | `src/lib/stockage.ts` | SQLite dans Tauri, `localStorage` dans un navigateur |
+| `src/lib/entrainement/` | onglet S'entraîner (essai, Suisse) : voir plus bas |
 | `src-tauri/src/telechargement.rs` | téléchargement sans en-tête `Origin` |
+
+S'entraîner (`src/lib/entrainement/`, écrans `Entrainement`, `Chapitre`,
+`SeanceEntrainement`, `BilanEntrainement`, `RelectureEntrainement`) :
+
+- `genere/` : chapitres, graphe et règles de navigation, écrits par
+  `node outils/exporter.mjs` de mathalea-graphe (`--essai` : éléments à relire,
+  refusés par `verifier-release.sh`). Ne rien y modifier : un test compare les empreintes.
+- `types.ts` : une séance = une clé `entrainement:<id>`, avec ses questions, tentatives,
+  brouillons et point de reprise : tout s'écrit ensemble (`journal.ts`).
+- `progression.ts` : réussites et « À revoir » déduits des tentatives. Une réussite
+  directe suffit ; rien n'est retiré. Pas de ceintures : réservées aux parcours, où la même
+  couleur aurait un autre sens. Un groupe du chapitre se valide par un exercice choisi.
+- `diagnostic.ts` : trois questions au plus, pistes de la fois suivante, bilan.
+- `exercices.ts` : tirage jamais vu, ancien tirage refait d'après sa graine (comparé au
+  texte enregistré), notation reconnue. Un échec technique ne crée aucune tentative.
+- `etat.svelte.ts` : ce que les écrans partagent. Réglage de l'appareil : clé `sentrainer`.
+- Sauvegarde : format `/2` seulement s'il y a des séances d'entraînement (les versions
+  d'avant refusent les clés inconnues). Fusion : `fusion.ts`, par identifiants.
+- Changement de graphe : un exercice modifié prend un autre identifiant ou une `revision` ;
+  un savoir-faire retiré suit `correspondances` de `chapitres.json`, sinon ses faits restent
+  dans le Suivi sans rien valider.
+- Suite : `node e2e/entrainement.mjs`.
 
 Règles :
 

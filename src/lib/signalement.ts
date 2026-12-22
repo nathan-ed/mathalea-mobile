@@ -109,7 +109,7 @@ export function lienSite(e: Etape, id = e.id): string {
   const p = new URLSearchParams({ uuid: e.uuid })
   if (id) p.set('id', id)
   if (e.nbQuestions) p.set('n', String(e.nbQuestions))
-  for (const [cle, url] of [['sup', 's'], ['sup2', 's2'], ['sup3', 's3'], ['sup4', 's4']] as const) if (e[cle] !== undefined && e[cle] !== '') p.set(url, String(e[cle]))
+  for (const [cle, url] of [['sup', 's'], ['sup2', 's2'], ['sup3', 's3'], ['sup4', 's4'], ['sup5', 's5']] as const) if (e[cle] !== undefined && e[cle] !== '') p.set(url, String(e[cle]))
   p.set('i', '1')
   return `https://coopmaths.fr/alea/?${p}`
 }
@@ -159,7 +159,7 @@ function lignesQuestions(qs: QuestionSignalee[], longueurCorrection: number): st
 export function contenuExerciceSignale(x: ExerciceSignale, longueurCorrection = 600): string {
   const e = x.etape
   const ref = referenceDe(e, x.parcours.niveau ?? '')
-  const params = (['nbQuestions', 'sup', 'sup2', 'sup3', 'sup4'] as const).filter((k) => e[k] !== undefined && e[k] !== '').map((k) => `${k} = ${e[k]}`)
+  const params = (['nbQuestions', 'sup', 'sup2', 'sup3', 'sup4', 'sup5'] as const).filter((k) => e[k] !== undefined && e[k] !== '').map((k) => `${k} = ${e[k]}`)
   const lignes = [
     `Parcours : ${x.parcours.titre} (${x.parcours.id}, version ${x.parcours.version})`,
     `Exercice ${x.rang + 1}${x.question !== undefined ? `, question ${x.question + 1}` : ''}`,

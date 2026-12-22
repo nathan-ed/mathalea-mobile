@@ -14,6 +14,7 @@ export interface ParamsExercice {
   sup2?: string
   sup3?: string
   sup4?: string
+  sup5?: string
   alea?: string
 }
 
@@ -93,7 +94,7 @@ export type Pays = 'FR' | 'CH'
 
 /** Paramètre réglable d'un exercice (formulaire du site MathALÉA) */
 export interface ParametreExercice {
-  cle: 'sup' | 'sup2' | 'sup3' | 'sup4'
+  cle: 'sup' | 'sup2' | 'sup3' | 'sup4' | 'sup5'
   titre: string
   type: 'nombre' | 'liste' | 'case' | 'texte'
   max?: number

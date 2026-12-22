@@ -76,8 +76,15 @@
   import { NB_QUESTIONS, NIVEAUX_TEST, SEUIL_TEST, ceintureDu, couleurDu, estTest, niveauDuTest, presenterTest, sujetsDu, tirerTest, type EtatTest } from '$lib/testNiveau'
   import type { ExerciceDuReferentiel, MiseAJourMoteur } from '$lib/moteur'
   import { navigation, retourDeBase } from '$lib/navigation.svelte'
+  import { EtatEntrainement } from '$lib/entrainement/etat.svelte'
+  import type { SeanceEntrainement as TSeanceEntrainement } from '$lib/entrainement/types'
+  import BilanEntrainement from '$lib/ui/BilanEntrainement.svelte'
+  import Chapitre from '$lib/ui/Chapitre.svelte'
+  import Entrainement from '$lib/ui/Entrainement.svelte'
+  import RelectureEntrainement from '$lib/ui/RelectureEntrainement.svelte'
+  import SeanceEntrainement from '$lib/ui/SeanceEntrainement.svelte'
 
-  type Vue = 'accueil' | 'parcours' | 'seance' | 'bilan' | 'reglages' | 'relecture' | 'test' | 'revisions' | 'cours'
+  type Vue = 'accueil' | 'parcours' | 'seance' | 'bilan' | 'reglages' | 'relecture' | 'test' | 'revisions' | 'cours' | 'chapitre' | 'entrainement' | 'bilan-entrainement' | 'relecture-entrainement'
 
   let stockage: Stockage | undefined
   let pret = $state(false)
@@ -126,9 +133,25 @@
   let profil: string | null = $state(null)
   let pays: Pays = $state('FR')
   let vue: Vue = $state('accueil')
-  type Onglet = 'mes' | 'explorer' | 'suivi' | 'fiches'
+  type Onglet = 'mes' | 'explorer' | 'entrainement' | 'suivi' | 'fiches'
   let onglet: Onglet = $state('mes')
   let actif: Parcours | undefined = $state()
+  // S'entraîner (essai, Suisse) : séances à part, sans effet sur les parcours ni les révisions
+  const entrainement = new EtatEntrainement()
+  const entrainementPropose = $derived((pays as Pays) === 'CH' && entrainement.reglage.actif)
+  let entrainementRelu: TSeanceEntrainement | null = $state.raw(null)
+  // Onglet masqué ou programme changé : jamais un onglet sans contenu
+  $effect(() => {
+    if (pret && onglet === 'entrainement' && !entrainementPropose) onglet = 'mes'
+  })
+  /** Ouvre une séance (diagnostic, entraînement, validation) une fois le moteur prêt */
+  async function lancerEntrainement(ouvrirLa: () => void) {
+    if (!(await avecMoteur('Préparation de la question…'))) return
+    ouvrirLa()
+    // Déjà dans une séance (depuis le bilan) : l'écran repart de zéro
+    aller('entrainement')
+  }
+  const entrainer = (savoir: string, noeud?: string) => void lancerEntrainement(() => entrainement.sEntrainer(entrainement.chapitre!, savoir, noeud))
   // Fiche de cours ouverte, l'écran d'où elle vient et, avant une séance, de quoi la lancer
   let cours: { fiche: Fiche; depuis: Vue; ensuite?: () => void; parcours?: Parcours } | null = $state(null)
   let fichesVues: string[] = $state([]) // fiches déjà montrées d'office (« id#palier »)
@@ -137,6 +160,13 @@
   const formule: RenduFormule = $derived((latex: string, centree: boolean) =>
     moteur?.titreHtml ? moteur.titreHtml(`$${centree ? '\\displaystyle ' : ''}${latex}$`) : formuleBrute(latex, centree),
   )
+  // Intitulés de S'entraîner : composés une fois le moteur là, demandé sans bloquer l'écran
+  $effect(() => {
+    entrainement.formule = moteur?.titreHtml ? formule : null
+  })
+  $effect(() => {
+    if (pret && !moteur && (vue === 'chapitre' || vue === 'bilan-entrainement')) void executerMoteurEnFond().then(() => demanderMoteur()).catch(() => {})
+  })
   async function ouvrirCours(fiche: Fiche, ensuite?: () => void, parcours?: Parcours) {
     // Formules de la fiche : KaTeX du moteur
     const depuis = vue
@@ -394,6 +424,7 @@
       lireClasses(st),
       lireBibliotheque(st),
       st.lire<EtatTest>('test-niveau'),
+      entrainement.lire(st),
     ])
     const [pr, pa, ep, ca, sl, fv, fe, org, cat, paysCopie, aj, avantRestauration, ecranAvant] = lus
     profil = pr
@@ -564,7 +595,7 @@
   }
 
   // Profondeur de chaque écran : un écran plus profond arrive par la droite, un retour par la gauche
-  const PROFONDEUR: Record<Vue, number> = { accueil: 0, reglages: 1, parcours: 1, test: 1, revisions: 1, seance: 2, relecture: 2, bilan: 2, cours: 2 }
+  const PROFONDEUR: Record<Vue, number> = { accueil: 0, reglages: 1, parcours: 1, test: 1, revisions: 1, seance: 2, relecture: 2, bilan: 2, cours: 2, chapitre: 1, entrainement: 2, 'bilan-entrainement': 2, 'relecture-entrainement': 2 }
   let sens: 'avant' | 'arriere' = $state('avant')
 
   function aller(v: Vue) {
@@ -577,15 +608,23 @@
 
   // Reprise après une fermeture (Android arrête l'app laissée en arrière-plan) :
   // retour sur l'écran où l'on était, une séance en cours reprend à sa question
-  type Ecran = { vue: Vue; onglet: Onglet; parcours?: string }
+  type Ecran = { vue: Vue; onglet: Onglet; parcours?: string; chapitre?: string | null; entrainement?: string | null }
   $effect(() => {
     if (!pret || !stockage) return
-    void stockage.ecrire('ecran', { vue, onglet, parcours: actif?.id } satisfies Ecran)
+    void stockage.ecrire('ecran', { vue, onglet, parcours: actif?.id, chapitre: entrainement.chapitreId, entrainement: entrainement.seanceId } satisfies Ecran)
   })
   async function reprendreEcran(e: Ecran) {
     if (profil === null) return
     // Onglets d'avant la 0.6 (enseignant) : l'accueil
-    if (['mes', 'explorer', 'suivi', 'fiches'].includes(e.onglet)) onglet = e.onglet
+    if (['mes', 'explorer', 'suivi', 'fiches'].includes(e.onglet) || (e.onglet === 'entrainement' && entrainementPropose)) onglet = e.onglet
+    if (['chapitre', 'entrainement', 'bilan-entrainement'].includes(e.vue)) {
+      entrainement.chapitreId = e.chapitre ?? null
+      if (!entrainementPropose || !entrainement.chapitre) return
+      const s = entrainement.seances.find((x) => x.id === e.entrainement)
+      if (s) entrainement.seanceId = s.id
+      if (e.vue === 'entrainement' && s && !s.fin) return lancerEntrainement(() => {})
+      return aller(e.vue === 'bilan-entrainement' && s?.fin ? 'bilan-entrainement' : 'chapitre')
+    }
     const tests = NIVEAUX_TEST.flatMap((n) => etatTest[n.cle]?.tirage ?? [])
     const p = e.parcours ? [...tous, ...(catalogue ?? []), ...tests].find((x) => x.id === e.parcours) : undefined
     if (e.vue === 'test') return testPropose ? ouvrirTest() : undefined
@@ -605,7 +644,7 @@
 
   // Écran qui affiche des exercices (relecture d'une séance…) : le moteur se charge
   $effect(() => {
-    if (moteur || attenteMoteur || !['relecture', 'seance', 'bilan', 'cours'].includes(vue)) return
+    if (moteur || attenteMoteur || !['relecture', 'seance', 'bilan', 'cours', 'entrainement', 'relecture-entrainement'].includes(vue)) return
     void avecMoteur()
   })
 
@@ -626,6 +665,9 @@
       seance: quitterSeance,
       bilan: quitterSeance,
       test: accueil,
+      chapitre: accueil,
+      'bilan-entrainement': () => aller('chapitre'),
+      'relecture-entrainement': accueil,
     }
     retourDeBase(profil !== null ? (precedent[vue] ?? null) : null)
   })
@@ -1296,6 +1338,16 @@
   }
 </script>
 
+{#snippet chapitresEntrainement()}
+  <Entrainement
+    etat={entrainement}
+    onouvrir={(c) => {
+      entrainement.chapitreId = c.id
+      aller('chapitre')
+    }}
+  />
+{/snippet}
+
 <svelte:head>
   <title>MathALÉA</title>
 </svelte:head>
@@ -1342,6 +1394,8 @@
       moteur={infoChoisi}
       {miseAJourMoteur}
       onchercherMoteur={moteurMisAJour ? chercherMoteur : null}
+      entrainement={(pays as Pays) === 'CH' ? entrainement.reglage.actif : null}
+      onentrainement={(v) => void entrainement.regler({ actif: v })}
     />
   {:else if vue === 'accueil'}
     <Accueil
@@ -1391,6 +1445,7 @@
         organisations = { ...organisations, [source]: o }
         await stockage!.ecrire('chapitres', $state.snapshot(organisations))
       }}
+      entrainement={entrainementPropose ? chapitresEntrainement : undefined}
     >
       {#snippet suivi()}
         <Suivi
@@ -1408,6 +1463,12 @@
             relueDepuis = 'suivi'
             aller('relecture')
           }}
+          entrainements={entrainement.seances}
+          formule={entrainement.formule}
+          onrelireEntrainement={(s) => {
+            entrainementRelu = s
+            aller('relecture-entrainement')
+          }}
         />
       {/snippet}
       {#snippet fiches()}
@@ -1424,6 +1485,17 @@
         />
       {/snippet}
     </Accueil>
+  {:else if vue === 'chapitre' && entrainement.chapitre}
+    <Chapitre
+      etat={entrainement}
+      chapitre={entrainement.chapitre}
+      onretour={accueil}
+      onpoint={() => void lancerEntrainement(() => entrainement.faireLePoint(entrainement.chapitre!))}
+      onentrainer={entrainer}
+      onvalider={(b) => void lancerEntrainement(() => entrainement.valider(entrainement.chapitre!, b))}
+    />
+  {:else if vue === 'bilan-entrainement'}
+    <BilanEntrainement etat={entrainement} onretour={() => aller('chapitre')} onentrainer={entrainer} />
   {:else if vue === 'parcours' && actif}
     <DetailParcours
       parcours={actif}
@@ -1483,9 +1555,18 @@
       onreprendre={reprendreTest}
       onretour={accueil}
     />
-  {:else if !moteur && (vue === 'relecture' || vue === 'seance' || vue === 'bilan' || vue === 'cours')}
+  {:else if !moteur && (vue === 'relecture' || vue === 'seance' || vue === 'bilan' || vue === 'cours' || vue === 'entrainement' || vue === 'relecture-entrainement')}
     <!-- Écran du moteur ouvert sans lui (relecture) : il se charge -->
     <Chargement texte="Préparation des questions…" />
+  {:else if vue === 'entrainement' && entrainement.seance && moteur}
+    <SeanceEntrainement
+      etat={entrainement}
+      {moteur}
+      onquitter={() => aller('chapitre')}
+      onfin={() => aller(entrainement.seance?.mode === 'diagnostic' ? 'bilan-entrainement' : 'chapitre')}
+    />
+  {:else if vue === 'relecture-entrainement' && entrainementRelu && moteur}
+    <RelectureEntrainement seance={entrainementRelu} {moteur} formule={entrainement.formule} onretour={accueil} />
   {:else if vue === 'relecture' && relue && moteur}
     <Relecture
       parcours={estTest(relue.parcours) ? presenterTest(relue.contenu) : relue.contenu}

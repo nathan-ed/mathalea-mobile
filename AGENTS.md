@@ -67,6 +67,14 @@ toute modification.
   dossier avec `?classe=`.
 - Une séance garde une copie figée de son parcours (`contenu`) : ne jamais lire
   la version courante pour rejouer, relire ou reprendre.
+- S'entraîner (essai, Suisse, décembre 2026 ; `docs/developpement.md`) : une réponse
+  entièrement juste, sans aide, suffit pour un savoir-faire ; pas de ceintures, réservées
+  aux parcours des enseignants (Nathan, 22 décembre 2026) ; rien n'est
+  déduit ni retiré (« Réussi le … · À revoir ») ; aucun pourcentage, note ni délai. Séances à
+  part : jamais dans les scores ou révisions d'un parcours. Les règles et le graphe
+  viennent de mathalea-graphe (`src/lib/entrainement/genere/`, jamais retouché ici).
+- `preparerExercice` fixe la graine de `Math.random` : identifiants et graines par
+  `crypto.getRandomValues`.
 - Moteur : chargé à l'exécution depuis `static/moteur` (`pnpm moteur`, source
   dans `moteur/`), jamais importé dans le code de l'app. Contrat :
   `src/lib/moteur.ts` (`API_ATTENDUE`). Toutes les apps utilisent notre moteur,

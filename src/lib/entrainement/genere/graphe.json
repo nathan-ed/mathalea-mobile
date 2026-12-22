@@ -1,0 +1,5013 @@
+{
+ "ordreNiveaux": [
+  "9e",
+  "10e",
+  "11e",
+  "1re",
+  "2e",
+  "3e",
+  "4e"
+ ],
+ "plancher": {
+  "10e": "9e",
+  "11e": "10e",
+  "1re": "10e",
+  "2e": "1re",
+  "3e": "2e",
+  "4e": "3e"
+ },
+ "savoirs": [
+  {
+   "id": "relatifs-soustraire",
+   "titre": "Additionner et soustraire des nombres relatifs",
+   "prerequis": [
+    {
+     "savoir": "relatifs-additionner"
+    }
+   ],
+   "voisins": [
+    "relatifs-multiplier"
+   ],
+   "signeMethode": true
+  },
+  {
+   "id": "relatifs-multiplier",
+   "titre": "Multiplier des nombres relatifs",
+   "prerequis": [
+    {
+     "savoir": "signe-produit"
+    }
+   ],
+   "voisins": [
+    "relatifs-soustraire"
+   ],
+   "signeMethode": true
+  },
+  {
+   "id": "relatifs-additionner",
+   "titre": "Additionner deux nombres relatifs",
+   "prerequis": [],
+   "voisins": [
+    "signe-produit"
+   ]
+  },
+  {
+   "id": "signe-produit",
+   "titre": "Trouver le signe d’un produit",
+   "prerequis": [],
+   "voisins": [
+    "relatifs-additionner"
+   ]
+  },
+  {
+   "id": "relatifs-diviser",
+   "titre": "Diviser des nombres relatifs",
+   "prerequis": [
+    {
+     "savoir": "relatifs-multiplier"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "priorites",
+   "titre": "Respecter les priorités opératoires",
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "fractions-additionner",
+   "titre": "Additionner et soustraire des fractions",
+   "prerequis": [],
+   "voisins": [
+    "fractions-multiplier"
+   ]
+  },
+  {
+   "id": "fractions-multiplier",
+   "titre": "Multiplier des fractions",
+   "prerequis": [],
+   "voisins": [
+    "fractions-additionner"
+   ]
+  },
+  {
+   "id": "carres-parfaits",
+   "titre": "Connaître les carrés parfaits",
+   "prerequis": [],
+   "voisins": []
+  },
+  {
+   "id": "racine-carre-parfait",
+   "titre": "Calculer la racine d’un carré parfait",
+   "prerequis": [
+    {
+     "savoir": "carres-parfaits"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "racine-proprietes",
+   "titre": "Utiliser les propriétés des racines",
+   "prerequis": [
+    {
+     "savoir": "racine-carre-parfait"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "racine-simplifier",
+   "titre": "Simplifier une racine carrée",
+   "prerequis": [
+    {
+     "savoir": "racine-proprietes"
+    },
+    {
+     "savoir": "carres-parfaits"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "reduire",
+   "titre": "Réduire une somme",
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    }
+   ],
+   "voisins": [
+    "multiplier-monomes"
+   ]
+  },
+  {
+   "id": "multiplier-monomes",
+   "titre": "Multiplier des monômes",
+   "prerequis": [
+    {
+     "savoir": "relatifs-multiplier"
+    }
+   ],
+   "voisins": [
+    "reduire"
+   ]
+  },
+  {
+   "id": "supprimer-parentheses",
+   "titre": "Supprimer des parenthèses et réduire",
+   "prerequis": [
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "voisins": [
+    "distributivite-simple"
+   ]
+  },
+  {
+   "id": "ecriture-litterale",
+   "titre": "Simplifier l’écriture d’un produit",
+   "prerequis": [],
+   "voisins": []
+  },
+  {
+   "id": "substituer",
+   "titre": "Remplacer une lettre par un nombre",
+   "prerequis": [
+    {
+     "savoir": "ecriture-litterale"
+    },
+    {
+     "savoir": "priorites"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "distributivite-simple",
+   "titre": "Développer avec la distributivité simple",
+   "prerequis": [
+    {
+     "savoir": "multiplier-monomes"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "voisins": [
+    "supprimer-parentheses"
+   ]
+  },
+  {
+   "id": "distributivite-double",
+   "titre": "Développer avec la distributivité double",
+   "prerequis": [
+    {
+     "savoir": "distributivite-simple",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "multiplier-monomes"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "voisins": [
+    "groupements"
+   ]
+  },
+  {
+   "id": "carre-developper",
+   "titre": "Développer le carré d’une somme ou d’une différence",
+   "prerequis": [
+    {
+     "savoir": "distributivite-double",
+     "cranEntree": 1
+    }
+   ],
+   "voisins": [
+    "conjugues-developper"
+   ]
+  },
+  {
+   "id": "conjugues-developper",
+   "titre": "Développer (a + b)(a − b)",
+   "prerequis": [
+    {
+     "savoir": "distributivite-double",
+     "cranEntree": 1
+    }
+   ],
+   "voisins": [
+    "carre-developper"
+   ],
+   "signeMethode": true
+  },
+  {
+   "id": "identite-completer",
+   "titre": "Compléter un carré parfait",
+   "prerequis": [
+    {
+     "savoir": "carre-developper",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "racine-carre-parfait"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "mise-en-evidence",
+   "titre": "Mettre un monôme en évidence",
+   "prerequis": [
+    {
+     "savoir": "distributivite-simple",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "parenthese-commune",
+   "titre": "Mettre une parenthèse en évidence",
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "identites-factoriser",
+   "titre": "Factoriser un carré",
+   "prerequis": [
+    {
+     "savoir": "carre-developper"
+    }
+   ],
+   "voisins": [
+    "difference-carres"
+   ]
+  },
+  {
+   "id": "difference-carres",
+   "titre": "Factoriser une différence de deux carrés",
+   "prerequis": [
+    {
+     "savoir": "conjugues-developper"
+    }
+   ],
+   "voisins": [
+    "identites-factoriser"
+   ],
+   "signeMethode": true
+  },
+  {
+   "id": "groupements",
+   "titre": "Factoriser par groupements",
+   "prerequis": [
+    {
+     "savoir": "parenthese-commune",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    }
+   ],
+   "voisins": [
+    "distributivite-double"
+   ]
+  },
+  {
+   "id": "equation-premier-degre",
+   "titre": "Résoudre une équation du premier degré",
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "produit-nul",
+   "titre": "Utiliser la règle du produit nul",
+   "prerequis": [
+    {
+     "savoir": "equation-premier-degre",
+     "cranEntree": 2
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "equation-evidence",
+   "titre": "Résoudre en mettant x en évidence",
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "equation-identite",
+   "titre": "Utiliser une identité remarquable",
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "identites-factoriser",
+     "cranEntree": 1
+    },
+    {
+     "savoir": "difference-carres",
+     "cranEntree": 1
+    }
+   ],
+   "voisins": [
+    "equation-carre"
+   ]
+  },
+  {
+   "id": "equation-carre",
+   "titre": "Résoudre une équation du type x² = a",
+   "prerequis": [
+    {
+     "savoir": "racine-carre-parfait"
+    }
+   ],
+   "voisins": [
+    "equation-identite"
+   ]
+  },
+  {
+   "id": "equation-carre-binome",
+   "titre": "Résoudre (x + a)² = k",
+   "prerequis": [
+    {
+     "savoir": "equation-carre"
+    },
+    {
+     "savoir": "equation-premier-degre"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "completion-carre",
+   "titre": "Résoudre en complétant le carré",
+   "prerequis": [
+    {
+     "savoir": "identite-completer"
+    },
+    {
+     "savoir": "equation-carre-binome"
+    }
+   ],
+   "voisins": [
+    "equation-discriminant"
+   ]
+  },
+  {
+   "id": "discriminant",
+   "titre": "Calculer le discriminant",
+   "prerequis": [
+    {
+     "savoir": "priorites"
+    }
+   ],
+   "voisins": []
+  },
+  {
+   "id": "equation-discriminant",
+   "titre": "Appliquer la formule du discriminant",
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    },
+    {
+     "savoir": "fractions-multiplier",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "racine-carre-parfait"
+    }
+   ],
+   "voisins": [
+    "completion-carre"
+   ]
+  },
+  {
+   "id": "equation-degre-superieur",
+   "titre": "Résoudre une équation de degré 3 ou 4 en factorisant",
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "identites-factoriser"
+    },
+    {
+     "savoir": "difference-carres"
+    }
+   ],
+   "voisins": [
+    "equation-bicarree"
+   ]
+  },
+  {
+   "id": "equation-bicarree",
+   "titre": "Résoudre une équation bicarrée",
+   "prerequis": [
+    {
+     "savoir": "equation-discriminant"
+    },
+    {
+     "savoir": "equation-carre"
+    }
+   ],
+   "voisins": [
+    "equation-degre-superieur"
+   ]
+  },
+  {
+   "id": "equation-irrationnelle",
+   "titre": "Résoudre une équation avec une racine",
+   "prerequis": [
+    {
+     "savoir": "equation-discriminant"
+    },
+    {
+     "savoir": "carre-developper"
+    },
+    {
+     "savoir": "substituer"
+    }
+   ],
+   "voisins": []
+  }
+ ],
+ "noeuds": [
+  {
+   "id": "b6982/relatifs",
+   "uuid": "b6982",
+   "ref": "10LSNO2D-1",
+   "savoir": "relatifs-soustraire",
+   "cran": 1,
+   "titre": "Soustraire deux nombres relatifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {},
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 6
+  },
+  {
+   "id": "b6982/soustraire-ecriture-simplifiee",
+   "uuid": "b6982",
+   "ref": "10LSNO2D-1",
+   "savoir": "relatifs-soustraire",
+   "cran": 1,
+   "titre": "Soustraire, écriture simplifiée",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "b6982/soustraire-decimaux-relatifs",
+   "uuid": "b6982",
+   "ref": "10LSNO2D-1",
+   "savoir": "relatifs-soustraire",
+   "cran": 2,
+   "titre": "Soustraire des décimaux relatifs",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup3": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "85b11/relatifs",
+   "uuid": "85b11",
+   "ref": "10LSNO2C-2",
+   "savoir": "relatifs-multiplier",
+   "cran": 1,
+   "titre": "Multiplier deux nombres relatifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {},
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 6
+  },
+  {
+   "id": "85b11/multiplier-ecriture-simplifiee",
+   "uuid": "85b11",
+   "ref": "10LSNO2C-2",
+   "savoir": "relatifs-multiplier",
+   "cran": 1,
+   "titre": "Multiplier, écriture simplifiée",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "cbc26/additionner-deux-nombres",
+   "uuid": "cbc26",
+   "ref": "10CTNO2A-3",
+   "savoir": "relatifs-additionner",
+   "cran": 1,
+   "titre": "Additionner deux nombres relatifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "cbc26/additionner-ecriture-simplifiee",
+   "uuid": "cbc26",
+   "ref": "10CTNO2A-3",
+   "savoir": "relatifs-additionner",
+   "cran": 1,
+   "titre": "Additionner, écriture simplifiée",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "cbc26/additionner-decimaux-relatifs",
+   "uuid": "cbc26",
+   "ref": "10CTNO2A-3",
+   "savoir": "relatifs-additionner",
+   "cran": 2,
+   "titre": "Additionner des décimaux relatifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup4": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4fd42/signe-produit-deux",
+   "uuid": "4fd42",
+   "ref": "10LSNO2B-2",
+   "savoir": "signe-produit",
+   "cran": 1,
+   "titre": "Signe d’un produit de deux facteurs",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4fd42/signe-produit-quatre",
+   "uuid": "4fd42",
+   "ref": "10LSNO2B-2",
+   "savoir": "signe-produit",
+   "cran": 2,
+   "titre": "Signe d’un produit de quatre facteurs",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4fd42/signe-produit-trois",
+   "uuid": "4fd42",
+   "ref": "10LSNO2B-2",
+   "savoir": "signe-produit",
+   "cran": 2,
+   "titre": "Signe d’un produit de trois facteurs, écriture simplifiée",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "true"
+   },
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "cdcc1/quotient-deux-entiers",
+   "uuid": "cdcc1",
+   "ref": "10LSNO2C-3",
+   "savoir": "relatifs-diviser",
+   "cran": 1,
+   "titre": "Quotient de deux entiers relatifs",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "c3879/priorites-sans-parentheses",
+   "uuid": "c3879",
+   "ref": "10LSNO2D-4",
+   "savoir": "priorites",
+   "cran": 1,
+   "titre": "Priorités sans parenthèses",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1bf3b/somme-difference-deux",
+   "uuid": "1bf3b",
+   "ref": "1mCN-14",
+   "savoir": "priorites",
+   "cran": 1,
+   "titre": "Somme ou différence de deux produits",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "9-10"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "c3879/priorites-parentheses",
+   "uuid": "c3879",
+   "ref": "10LSNO2D-4",
+   "savoir": "priorites",
+   "cran": 2,
+   "titre": "Priorités avec parenthèses",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "c3879/priorites-carres-parentheses",
+   "uuid": "c3879",
+   "ref": "10LSNO2D-4",
+   "savoir": "priorites",
+   "cran": 3,
+   "titre": "Priorités avec carrés et parenthèses",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1bf3b/parentheses-emboitees",
+   "uuid": "1bf3b",
+   "ref": "1mCN-14",
+   "savoir": "priorites",
+   "cran": 4,
+   "titre": "Parenthèses emboîtées",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2-4-6-8"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1bf3b/soustraire-parentheses-emboitees",
+   "uuid": "1bf3b",
+   "ref": "1mCN-14",
+   "savoir": "priorites",
+   "cran": 4,
+   "titre": "Soustraire des parenthèses emboîtées",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-5"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1bf3b/priorites-quotient",
+   "uuid": "1bf3b",
+   "ref": "1mCN-14",
+   "savoir": "priorites",
+   "cran": 5,
+   "titre": "Priorités dans un quotient",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3-7-12"
+   },
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    },
+    {
+     "savoir": "relatifs-diviser"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1bf3b/quotient-produit-difference",
+   "uuid": "1bf3b",
+   "ref": "1mCN-14",
+   "savoir": "priorites",
+   "cran": 5,
+   "titre": "Un quotient, un produit et une différence",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "11"
+   },
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    },
+    {
+     "savoir": "relatifs-diviser"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "5f429/multiples",
+   "uuid": "5f429",
+   "ref": "10LSNO3A-8",
+   "savoir": "fractions-additionner",
+   "cran": 1,
+   "titre": "Additionner deux fractions, un dénominateur multiple de l’autre",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "false"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "5f429/relatifs",
+   "uuid": "5f429",
+   "ref": "10LSNO3A-8",
+   "savoir": "fractions-additionner",
+   "cran": 2,
+   "titre": "Additionner deux fractions relatives",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions",
+    "signes"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "374b6/additionner-soustraire-deux",
+   "uuid": "374b6",
+   "ref": "1mCN-5",
+   "savoir": "fractions-additionner",
+   "cran": 3,
+   "titre": "Additionner ou soustraire deux fractions",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "1-2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "249ee/entier",
+   "uuid": "249ee",
+   "ref": "10LSNO3B-1",
+   "savoir": "fractions-multiplier",
+   "cran": 1,
+   "titre": "Multiplier une fraction par un entier",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {},
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "3ee4e/multiplier-entier-numerateur",
+   "uuid": "3ee4e",
+   "ref": "10LSNO3B-2",
+   "savoir": "fractions-multiplier",
+   "cran": 1,
+   "titre": "Multiplier avec un entier ou un numérateur 1",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-2",
+    "sup4": "true",
+    "sup5": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3ee4e/deux-fractions",
+   "uuid": "3ee4e",
+   "ref": "10LSNO3B-2",
+   "savoir": "fractions-multiplier",
+   "cran": 2,
+   "titre": "Multiplier deux fractions et simplifier",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "3",
+    "sup4": "true",
+    "sup5": "1"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "374b6/multiplier-deux-fractions",
+   "uuid": "374b6",
+   "ref": "1mCN-5",
+   "savoir": "fractions-multiplier",
+   "cran": 3,
+   "titre": "Multiplier deux fractions",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "3ee4e/multiplier-fractions-negatives",
+   "uuid": "3ee4e",
+   "ref": "10LSNO3B-2",
+   "savoir": "fractions-multiplier",
+   "cran": 3,
+   "titre": "Multiplier des fractions négatives",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "4",
+    "sup4": "true",
+    "sup5": "1"
+   },
+   "prerequis": [
+    {
+     "savoir": "relatifs-multiplier"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "75b05/carres-jusqu-12",
+   "uuid": "75b05",
+   "ref": "10LSNO6A-2",
+   "savoir": "carres-parfaits",
+   "cran": 1,
+   "titre": "Carrés jusqu’à 12",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "75b05/carres-jusqu-16",
+   "uuid": "75b05",
+   "ref": "10LSNO6A-2",
+   "savoir": "carres-parfaits",
+   "cran": 2,
+   "titre": "Carrés jusqu’à 16",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f5cbd/racine-carre-parfait",
+   "uuid": "f5cbd",
+   "ref": "10LSNO6A-1",
+   "savoir": "racine-carre-parfait",
+   "cran": 1,
+   "titre": "Racine d’un carré parfait",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f5cbd/nombre-positif-dont",
+   "uuid": "f5cbd",
+   "ref": "10LSNO6A-1",
+   "savoir": "racine-carre-parfait",
+   "cran": 1,
+   "titre": "Nombre positif dont le carré est donné",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f5cbd/cote-carre-aire",
+   "uuid": "f5cbd",
+   "ref": "10LSNO6A-1",
+   "savoir": "racine-carre-parfait",
+   "cran": 2,
+   "titre": "Côté d’un carré d’aire donnée",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup3": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "99b29/produit-quotient-somme",
+   "uuid": "99b29",
+   "ref": "1mCN-7",
+   "savoir": "racine-proprietes",
+   "cran": 1,
+   "titre": "Produit, quotient et somme de racines",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "181e3/ecrire-sous-forme",
+   "uuid": "181e3",
+   "ref": "1mCN-8",
+   "savoir": "racine-simplifier",
+   "cran": 1,
+   "titre": "Écrire sous la forme a√b, b donné",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "181e3/ecrire-sous-forme-2",
+   "uuid": "181e3",
+   "ref": "1mCN-8",
+   "savoir": "racine-simplifier",
+   "cran": 2,
+   "titre": "Écrire sous la forme a√b",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f6853/termes-semblables",
+   "uuid": "f6853",
+   "ref": "10LSFA4D-7",
+   "savoir": "reduire",
+   "cran": 1,
+   "titre": "Réduire une somme de termes semblables",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "true",
+    "sup2": "false",
+    "sup3": "2-6-8",
+    "sup4": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "1bce3/reduire-ax-bx",
+   "uuid": "1bce3",
+   "ref": "10LSFA4D-4",
+   "savoir": "reduire",
+   "cran": 1,
+   "titre": "Réduire ax + bx",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1284d/une-lettre",
+   "uuid": "1284d",
+   "ref": "1mCL1-2",
+   "savoir": "reduire",
+   "cran": 2,
+   "titre": "Réduire une somme de monômes en une lettre",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "3"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "f6853/reduire-si-c",
+   "uuid": "f6853",
+   "ref": "10LSFA4D-7",
+   "savoir": "reduire",
+   "cran": 2,
+   "titre": "Réduire, si c’est possible",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "false",
+    "sup2": "false",
+    "sup3": "1-2-3-6",
+    "sup4": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "f6853/reduire-b-ax",
+   "uuid": "f6853",
+   "ref": "10LSFA4D-7",
+   "savoir": "reduire",
+   "cran": 2,
+   "titre": "Réduire b + ax + d + cx",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "true",
+    "sup2": "false",
+    "sup3": "7",
+    "sup4": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "1bce3/reduire-ax-bx-2",
+   "uuid": "1bce3",
+   "ref": "10LSFA4D-4",
+   "savoir": "reduire",
+   "cran": 2,
+   "titre": "Réduire ax + bx, nombres relatifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1284d/entiers",
+   "uuid": "1284d",
+   "ref": "1mCL1-2",
+   "savoir": "reduire",
+   "cran": 3,
+   "titre": "Additionner des monômes, coefficients entiers",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "plusieurs-lettres",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "2",
+    "sup4": "2",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "1284d/reduire-somme-quatre-termes",
+   "uuid": "1284d",
+   "ref": "1mCL1-2",
+   "savoir": "reduire",
+   "cran": 4,
+   "titre": "Réduire une somme de quatre termes, jusqu’à trois lettres",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "62111/une-lettre",
+   "uuid": "62111",
+   "ref": "1mCL1-3",
+   "savoir": "multiplier-monomes",
+   "cran": 1,
+   "titre": "Multiplier deux monômes en une lettre",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "1"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "f6853/reduire-produit",
+   "uuid": "f6853",
+   "ref": "10LSFA4D-7",
+   "savoir": "multiplier-monomes",
+   "cran": 1,
+   "titre": "Réduire un produit",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "true",
+    "sup2": "false",
+    "sup3": "4-5-10",
+    "sup4": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "62111/deux-lettres",
+   "uuid": "62111",
+   "ref": "1mCL1-3",
+   "savoir": "multiplier-monomes",
+   "cran": 2,
+   "titre": "Multiplier deux monômes en deux lettres",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre",
+    "plusieurs-lettres"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "3",
+    "sup4": "2",
+    "sup5": "1"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "62111/multiplier-trois-monomes",
+   "uuid": "62111",
+   "ref": "1mCL1-3",
+   "savoir": "multiplier-monomes",
+   "cran": 3,
+   "titre": "Multiplier trois monômes",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "2",
+    "sup4": "2",
+    "sup5": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "62111/multiplier-deux-monomes-exposants",
+   "uuid": "62111",
+   "ref": "1mCL1-3",
+   "savoir": "multiplier-monomes",
+   "cran": 3,
+   "titre": "Multiplier deux monômes, exposants plus grands",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "3",
+    "sup3": "4",
+    "sup4": "2",
+    "sup5": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "603a8/une-parenthese",
+   "uuid": "603a8",
+   "ref": "10LSFA4F-1",
+   "savoir": "supprimer-parentheses",
+   "cran": 1,
+   "titre": "Supprimer une parenthèse précédée d’un moins",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "signe-devant-parenthese"
+   ],
+   "reglages": {
+    "sup": "1-3",
+    "sup2": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "603a8/supprimer-parenthese-precedee",
+   "uuid": "603a8",
+   "ref": "10LSFA4F-1",
+   "savoir": "supprimer-parentheses",
+   "cran": 1,
+   "titre": "Supprimer une parenthèse précédée d’un plus",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2-4",
+    "sup2": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "603a8/deux-parentheses",
+   "uuid": "603a8",
+   "ref": "10LSFA4F-1",
+   "savoir": "supprimer-parentheses",
+   "cran": 2,
+   "titre": "Soustraire une parenthèse, puis réduire",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "signe-devant-parenthese",
+    "reduction"
+   ],
+   "reglages": {
+    "sup": "5-6",
+    "sup2": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "3751f/soustraire-expression-entre",
+   "uuid": "3751f",
+   "ref": "1mQCM-20",
+   "savoir": "supprimer-parentheses",
+   "cran": 2,
+   "titre": "Soustraire une expression entre parenthèses",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "0555a/additionner-deux-polynomes",
+   "uuid": "0555a",
+   "ref": "1mCL1-4",
+   "savoir": "supprimer-parentheses",
+   "cran": 2,
+   "titre": "Additionner deux polynômes",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "0555a/soustraire",
+   "uuid": "0555a",
+   "ref": "1mCL1-4",
+   "savoir": "supprimer-parentheses",
+   "cran": 3,
+   "titre": "Soustraire deux polynômes",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "signe-devant-parenthese",
+    "reduction",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "603a8/binome-trinome-entre",
+   "uuid": "603a8",
+   "ref": "10LSFA4F-1",
+   "savoir": "supprimer-parentheses",
+   "cran": 3,
+   "titre": "Un binôme et un trinôme entre parenthèses",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "7-8",
+    "sup2": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "603a8/deux-trinomes-entre",
+   "uuid": "603a8",
+   "ref": "10LSFA4F-1",
+   "savoir": "supprimer-parentheses",
+   "cran": 3,
+   "titre": "Deux trinômes entre parenthèses",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "9-10",
+    "sup2": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "0555a/signe-devant-premiere-parenthese",
+   "uuid": "0555a",
+   "ref": "1mCL1-4",
+   "savoir": "supprimer-parentheses",
+   "cran": 3,
+   "titre": "Un signe devant la première parenthèse",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d5fc3/supprimer-signe",
+   "uuid": "d5fc3",
+   "ref": "10LSFA4A-1",
+   "savoir": "ecriture-litterale",
+   "cran": 1,
+   "titre": "Supprimer le signe ×",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d5fc3/ecrire-carre-cube",
+   "uuid": "d5fc3",
+   "ref": "10LSFA4A-1",
+   "savoir": "ecriture-litterale",
+   "cran": 2,
+   "titre": "Écrire un carré ou un cube",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d5fc3/faire-reapparaitre-signes",
+   "uuid": "d5fc3",
+   "ref": "10LSFA4A-1",
+   "savoir": "ecriture-litterale",
+   "cran": 2,
+   "titre": "Faire réapparaître les signes ×",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3",
+    "sup2": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-nombre",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 1,
+   "titre": "Remplacer x par un nombre positif",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-nombre-2",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 2,
+   "titre": "Remplacer x par un nombre relatif",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-autre-lettre",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 2,
+   "titre": "Remplacer une autre lettre que x par un nombre relatif",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true",
+    "sup4": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-ax-b",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 2,
+   "titre": "Remplacer x dans ax + b",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true",
+    "sup3": "1-6"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-x-b",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 2,
+   "titre": "Remplacer x dans a(x + b)",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true",
+    "sup3": "2-7"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-x-x",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 2,
+   "titre": "Remplacer x dans x · x + ax",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true",
+    "sup3": "4-5"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "d05d3/remplacer-x-x-x-2",
+   "uuid": "d05d3",
+   "ref": "10LSFA4B-1",
+   "savoir": "substituer",
+   "cran": 3,
+   "titre": "Remplacer x dans (x + a)(x + b)",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup2": "true",
+    "sup3": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "db2e0/positifs",
+   "uuid": "db2e0",
+   "ref": "10LSFA4E-3",
+   "savoir": "distributivite-simple",
+   "cran": 1,
+   "titre": "Distributivité simple, nombres positifs",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "1-2",
+    "sup4": "true",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "f61d9/signes",
+   "uuid": "f61d9",
+   "ref": "1mCL1-6",
+   "savoir": "distributivite-simple",
+   "cran": 2,
+   "titre": "Distributivité simple, nombres relatifs",
+   "niveaux": [
+    "10e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "1-2",
+    "sup2": "3",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "true"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "f61d9/monome",
+   "uuid": "f61d9",
+   "ref": "1mCL1-6",
+   "savoir": "distributivite-simple",
+   "cran": 3,
+   "titre": "Distributivité simple, avec un monôme devant la parenthèse",
+   "niveaux": [
+    "10e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "3-4",
+    "sup2": "3",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "true"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "db2e0/developper-kx-ax",
+   "uuid": "db2e0",
+   "ref": "10LSFA4E-3",
+   "savoir": "distributivite-simple",
+   "cran": 3,
+   "titre": "Développer kx(ax + b)",
+   "niveaux": [
+    "10e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3",
+    "sup2": "2",
+    "sup3": "3-4",
+    "sup4": "true",
+    "sup5": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "f61d9/distributivite-simple-plusieurs",
+   "uuid": "f61d9",
+   "ref": "1mCL1-6",
+   "savoir": "distributivite-simple",
+   "cran": 3,
+   "titre": "Distributivité simple, plusieurs lettres",
+   "niveaux": [
+    "10e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-2",
+    "sup2": "3",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "6e472/x-plus-a-x-plus-b",
+   "uuid": "6e472",
+   "ref": "1mCL1-15",
+   "savoir": "distributivite-double",
+   "cran": 1,
+   "titre": "Développer (x + a)(x + b)",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "3-4",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "67396/positifs",
+   "uuid": "67396",
+   "ref": "1mCL1-7",
+   "savoir": "distributivite-double",
+   "cran": 2,
+   "titre": "Distributivité double, nombres positifs",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "true"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "4197c/developper-ax-b",
+   "uuid": "4197c",
+   "ref": "11LSFA3F-1",
+   "savoir": "distributivite-double",
+   "cran": 2,
+   "titre": "Développer (ax + b)(cx + d), nombres positifs",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "67396/signes",
+   "uuid": "67396",
+   "ref": "1mCL1-7",
+   "savoir": "distributivite-double",
+   "cran": 3,
+   "titre": "Distributivité double, nombres relatifs",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "coefficient-dominant",
+    "signes"
+   ],
+   "reglages": {
+    "sup": "3",
+    "sup2": "3",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "true"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "85c64/developper-ax-b",
+   "uuid": "85c64",
+   "ref": "1mQCM-7",
+   "savoir": "distributivite-double",
+   "cran": 3,
+   "titre": "Développer (ax + b)(cx + d)",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4197c/developper-ax-b-2",
+   "uuid": "4197c",
+   "ref": "11LSFA3F-1",
+   "savoir": "distributivite-double",
+   "cran": 3,
+   "titre": "Développer (ax − b)(cx + d) ou (ax − b)(cx − d)",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "67396/distributivite-double-plusieurs",
+   "uuid": "67396",
+   "ref": "1mCL1-7",
+   "savoir": "distributivite-double",
+   "cran": 3,
+   "titre": "Distributivité double, plusieurs lettres",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3",
+    "sup2": "3",
+    "sup3": "3",
+    "sup4": "3",
+    "sup5": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "6e472/unitaires",
+   "uuid": "6e472",
+   "ref": "1mCL1-15",
+   "savoir": "carre-developper",
+   "cran": 1,
+   "titre": "Développer (x + a)² et (x − a)²",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "1-2",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "877a9/developper-x-2",
+   "uuid": "877a9",
+   "ref": "11LSFA3G-2",
+   "savoir": "carre-developper",
+   "cran": 1,
+   "titre": "Développer (x + a)²",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "6e472/coefficients",
+   "uuid": "6e472",
+   "ref": "1mCL1-15",
+   "savoir": "carre-developper",
+   "cran": 2,
+   "titre": "Développer (ax + b)² et (ax − b)²",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "5-6",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "distributivite-double",
+     "cranEntree": 1
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "7cf81/carres",
+   "uuid": "7cf81",
+   "ref": "1mCL1-8",
+   "savoir": "carre-developper",
+   "cran": 2,
+   "titre": "Développer un carré avec la distributivité double",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "true",
+    "sup2": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "distributivite-double",
+     "cranEntree": 1
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "877a9/developper-ax-b",
+   "uuid": "877a9",
+   "ref": "11LSFA3G-2",
+   "savoir": "carre-developper",
+   "cran": 2,
+   "titre": "Développer (ax + b)²",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "877a9/developper-ax-b-2",
+   "uuid": "877a9",
+   "ref": "11LSFA3G-2",
+   "savoir": "carre-developper",
+   "cran": 2,
+   "titre": "Développer (−ax + b)²",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "prerequis": [
+    {
+     "savoir": "distributivite-double"
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "e4c09/unitaires",
+   "uuid": "e4c09",
+   "ref": "11LSFA3G-1",
+   "savoir": "conjugues-developper",
+   "cran": 1,
+   "titre": "Développer (x − a)(x + a)",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "6e472/conjugues",
+   "uuid": "6e472",
+   "ref": "1mCL1-15",
+   "savoir": "conjugues-developper",
+   "cran": 2,
+   "titre": "Développer (ax + b)(ax − b)",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "7",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "distributivite-double",
+     "cranEntree": 1
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "e4c09/developper-ax-b",
+   "uuid": "e4c09",
+   "ref": "11LSFA3G-1",
+   "savoir": "conjugues-developper",
+   "cran": 2,
+   "titre": "Développer (ax − b)(ax + b)",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "true"
+   },
+   "prerequis": [
+    {
+     "savoir": "distributivite-double"
+    },
+    {
+     "savoir": "multiplier-monomes"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "7f0cf/terme-manquant-identite",
+   "uuid": "7f0cf",
+   "ref": "1mCL1-16",
+   "savoir": "identite-completer",
+   "cran": 1,
+   "titre": "Terme manquant, coefficient de x² égal à 1",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "7f0cf/terme-manquant-coefficient-x2",
+   "uuid": "7f0cf",
+   "ref": "1mCL1-16",
+   "savoir": "identite-completer",
+   "cran": 2,
+   "titre": "Terme manquant, coefficient de x² différent de 1",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3-4"
+   },
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "67919/nombre",
+   "uuid": "67919",
+   "ref": "1mCL2-1",
+   "savoir": "mise-en-evidence",
+   "cran": 1,
+   "titre": "Mettre un nombre en évidence",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "1-2",
+    "sup2": "true",
+    "sup3": "false",
+    "sup4": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "0ee90/mettre-nombre-evidence",
+   "uuid": "0ee90",
+   "ref": "11LSFA3H-2",
+   "savoir": "mise-en-evidence",
+   "cran": 1,
+   "titre": "Mettre un nombre en évidence, avec des signes",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "0ee90/mettre-nombre-evidence-2",
+   "uuid": "0ee90",
+   "ref": "11LSFA3H-2",
+   "savoir": "mise-en-evidence",
+   "cran": 1,
+   "titre": "Mettre un nombre en évidence dans ax² + b",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "67919/mettre-evidence-7a2",
+   "uuid": "67919",
+   "ref": "1mCL2-1",
+   "savoir": "mise-en-evidence",
+   "cran": 1,
+   "titre": "Mettre un nombre en évidence, deux lettres",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "5",
+    "sup2": "false",
+    "sup3": "false",
+    "sup4": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "67919/monome",
+   "uuid": "67919",
+   "ref": "1mCL2-1",
+   "savoir": "mise-en-evidence",
+   "cran": 2,
+   "titre": "Mettre une lettre en évidence",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "3",
+    "sup2": "true",
+    "sup3": "false",
+    "sup4": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "f4abb/mettre-evidence-ax2",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "mise-en-evidence",
+   "cran": 2,
+   "titre": "Mettre x en évidence",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "8cb63/mise-en-evidence",
+   "uuid": "8cb63",
+   "ref": "1mCL2-2",
+   "savoir": "mise-en-evidence",
+   "cran": 3,
+   "titre": "Mettre en évidence un nombre et x",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2",
+    "sup4": "1",
+    "sup5": "false"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse",
+     "factorisation-incomplete"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "51360/facteurs-simples",
+   "uuid": "51360",
+   "ref": "1mCL2-6",
+   "savoir": "parenthese-commune",
+   "cran": 1,
+   "titre": "Mettre une parenthèse en évidence",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse",
+     "factorisation-incomplete"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "f4abb/parenthese-commune-ax",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "parenthese-commune",
+   "cran": 1,
+   "titre": "Parenthèse commune : Ax + kx",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "51360/facteurs-affines",
+   "uuid": "51360",
+   "ref": "1mCL2-6",
+   "savoir": "parenthese-commune",
+   "cran": 2,
+   "titre": "Parenthèse commune : somme de deux produits",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "reduction"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse",
+     "factorisation-incomplete"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "f4abb/parenthese-commune-ab",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "parenthese-commune",
+   "cran": 2,
+   "titre": "Parenthèse commune : AB + AC ou A² + AB",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "5-7"
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "51360/difference",
+   "uuid": "51360",
+   "ref": "1mCL2-6",
+   "savoir": "parenthese-commune",
+   "cran": 3,
+   "titre": "Parenthèse commune : différence de deux produits",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "reduction",
+    "signe-devant-parenthese"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "2",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse",
+     "factorisation-incomplete"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "supprimer-parentheses",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "18d0d/parenthese-commune-carre",
+   "uuid": "18d0d",
+   "ref": "1mQCM-16",
+   "savoir": "parenthese-commune",
+   "cran": 3,
+   "titre": "Parenthèse commune : un carré moins un produit",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence"
+    },
+    {
+     "savoir": "supprimer-parentheses"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f4abb/parenthese-commune-ab-2",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "parenthese-commune",
+   "cran": 3,
+   "titre": "Parenthèse commune : AB − AC ou A² − AB",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "6-8"
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence"
+    },
+    {
+     "savoir": "supprimer-parentheses"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "f4abb/facteur-implicite",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "parenthese-commune",
+   "cran": 4,
+   "titre": "Parenthèse commune avec un facteur 1 ou −1 caché",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "reduction",
+    "signe-devant-parenthese",
+    "facteur-cache"
+   ],
+   "reglages": {
+    "sup": "10-11"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "supprimer-parentheses",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "9965d/signe",
+   "uuid": "9965d",
+   "ref": "1mCL2-4",
+   "savoir": "parenthese-commune",
+   "cran": 4,
+   "titre": "Parenthèse commune visible ou opposée, plusieurs lettres",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes",
+    "plusieurs-lettres",
+    "degre",
+    "facteur-oppose"
+   ],
+   "reglages": {
+    "sup": "3",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "1"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse",
+     "factorisation-incomplete"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "8cb63/identites-unitaires",
+   "uuid": "8cb63",
+   "ref": "1mCL2-2",
+   "savoir": "identites-factoriser",
+   "cran": 1,
+   "titre": "Factoriser avec une identité, coefficient de x² égal à 1",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "false"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "8cb63/identites",
+   "uuid": "8cb63",
+   "ref": "1mCL2-2",
+   "savoir": "identites-factoriser",
+   "cran": 2,
+   "titre": "Factoriser avec une identité, coefficient de x² entier",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "2",
+    "sup5": "false"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "8cb63/factoriser-identite-termes",
+   "uuid": "8cb63",
+   "ref": "1mCL2-2",
+   "savoir": "identites-factoriser",
+   "cran": 3,
+   "titre": "Factoriser avec une identité, termes dans le désordre",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "2",
+    "sup5": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "81fd2/unitaires",
+   "uuid": "81fd2",
+   "ref": "11LSFA3I-2",
+   "savoir": "difference-carres",
+   "cran": 1,
+   "titre": "Factoriser x² − a²",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "f4abb/difference-carres",
+   "uuid": "f4abb",
+   "ref": "1mCL2-5",
+   "savoir": "difference-carres",
+   "cran": 1,
+   "titre": "Factoriser une différence de deux carrés",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "81fd2/coefficients",
+   "uuid": "81fd2",
+   "ref": "11LSFA3I-2",
+   "savoir": "difference-carres",
+   "cran": 2,
+   "titre": "Factoriser a²x² − b²",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "9965d/developpe",
+   "uuid": "9965d",
+   "ref": "1mCL2-4",
+   "savoir": "groupements",
+   "cran": 1,
+   "titre": "Grouper les termes deux à deux",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "plusieurs-lettres",
+    "degre",
+    "facteur-cache",
+    "deux-etapes"
+   ],
+   "reglages": {
+    "sup": "4",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "1"
+   },
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "9965d/grouper-termes-desordre",
+   "uuid": "9965d",
+   "ref": "1mCL2-4",
+   "savoir": "groupements",
+   "cran": 2,
+   "titre": "Grouper les termes, dans le désordre",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "5",
+    "sup2": "1",
+    "sup3": "1",
+    "sup4": "1",
+    "sup5": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "etapes",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "12d4b/une-operation",
+   "uuid": "12d4b",
+   "ref": "11LSFA4C-1",
+   "savoir": "equation-premier-degre",
+   "cran": 1,
+   "titre": "Résoudre x + b = c et ax = b",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "true",
+    "sup2": "3-4",
+    "sup3": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 5
+  },
+  {
+   "id": "12d4b/resoudre-x-b",
+   "uuid": "12d4b",
+   "ref": "11LSFA4C-1",
+   "savoir": "equation-premier-degre",
+   "cran": 1,
+   "titre": "Résoudre x + b = c et ax = b, nombres positifs",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "false",
+    "sup2": "3-4",
+    "sup3": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "12d4b/ax-plus-b",
+   "uuid": "12d4b",
+   "ref": "11LSFA4C-1",
+   "savoir": "equation-premier-degre",
+   "cran": 2,
+   "titre": "Résoudre ax + b = c",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "true",
+    "sup2": "1-2",
+    "sup3": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "202d9/resoudre-ax-b",
+   "uuid": "202d9",
+   "ref": "1mQCM-23",
+   "savoir": "equation-premier-degre",
+   "cran": 2,
+   "titre": "Résoudre ax + b = c, solution fractionnaire",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "12d4b/deux-membres",
+   "uuid": "12d4b",
+   "ref": "11LSFA4C-1",
+   "savoir": "equation-premier-degre",
+   "cran": 3,
+   "titre": "Résoudre ax + b = cx + d",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant",
+    "reduction"
+   ],
+   "reglages": {
+    "sup": "true",
+    "sup2": "5",
+    "sup3": "true"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "4301a/utiliser-solution-ax",
+   "uuid": "4301a",
+   "ref": "10LSFA5B-5",
+   "savoir": "equation-premier-degre",
+   "cran": 3,
+   "titre": "Utiliser la solution de ax + b = c",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    },
+    {
+     "savoir": "substituer"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "12d4b/resoudre-ax-b",
+   "uuid": "12d4b",
+   "ref": "11LSFA4C-1",
+   "savoir": "equation-premier-degre",
+   "cran": 3,
+   "titre": "Résoudre ax + b = cx + d, autres lettres que x",
+   "niveaux": [
+    "10e",
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "true",
+    "sup2": "5",
+    "sup3": "false"
+   },
+   "prerequis": [
+    {
+     "savoir": "relatifs-soustraire"
+    },
+    {
+     "savoir": "relatifs-multiplier"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3075e/unitaires",
+   "uuid": "3075e",
+   "ref": "1mCL4-1",
+   "savoir": "produit-nul",
+   "cran": 1,
+   "titre": "Produit nul, coefficients de x égaux à 1",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "1-0-0-0"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "53762/resoudre-ax-bx",
+   "uuid": "53762",
+   "ref": "11LSFA4E-3",
+   "savoir": "produit-nul",
+   "cran": 1,
+   "titre": "Résoudre ax(bx + c) = 0",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3075e/un-coefficient",
+   "uuid": "3075e",
+   "ref": "1mCL4-1",
+   "savoir": "produit-nul",
+   "cran": 2,
+   "titre": "Produit nul, un coefficient de x différent de 1",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant"
+   ],
+   "reglages": {
+    "sup": "0-1-0-0"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "5b90f/produit-solutions-produit",
+   "uuid": "5b90f",
+   "ref": "1mQCM-6",
+   "savoir": "produit-nul",
+   "cran": 2,
+   "titre": "Produit des solutions d’un produit nul",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3075e/produit-nul-coefficients",
+   "uuid": "3075e",
+   "ref": "1mCL4-1",
+   "savoir": "produit-nul",
+   "cran": 2,
+   "titre": "Produit nul, coefficients de x différents de 1, solutions entières",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "0-0-1-0"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3075e/fractionnaires",
+   "uuid": "3075e",
+   "ref": "1mCL4-1",
+   "savoir": "produit-nul",
+   "cran": 3,
+   "titre": "Produit nul, solutions fractionnaires",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant",
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "0-0-0-1"
+   },
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "53762/produit-nul-coefficients",
+   "uuid": "53762",
+   "ref": "11LSFA4E-3",
+   "savoir": "produit-nul",
+   "cran": 3,
+   "titre": "Produit nul, coefficients entiers",
+   "niveaux": [
+    "11e"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "77aae/mise-en-evidence",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-evidence",
+   "cran": 1,
+   "titre": "Résoudre en mettant x en évidence",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "77aae/second-membre",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-evidence",
+   "cran": 2,
+   "titre": "Tout ramener dans un membre, puis mettre x en évidence",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "degre",
+    "reduction"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4
+  },
+  {
+   "id": "6a9bf/resoudre-ax2-bx",
+   "uuid": "6a9bf",
+   "ref": "1mQCM-34",
+   "savoir": "equation-evidence",
+   "cran": 2,
+   "titre": "Résoudre ax² + bx + c = c",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "mise-en-evidence"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "77aae/identites",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-identite",
+   "cran": 1,
+   "titre": "Résoudre en factorisant un carré",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes"
+   ],
+   "reglages": {
+    "sup": "3-5",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4,
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "identites-factoriser"
+    }
+   ]
+  },
+  {
+   "id": "77aae/resoudre-x2-a2-0",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-identite",
+   "cran": 1,
+   "titre": "Résoudre x² − a² = 0 en factorisant",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "7",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "difference-carres"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "77aae/identites-coefficients",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-identite",
+   "cran": 2,
+   "titre": "Résoudre en factorisant un carré, coefficient de x² différent de 1",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "signes",
+    "coefficient-dominant",
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "4-6",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul",
+     "cranEntree": 3
+    },
+    {
+     "savoir": "identites-factoriser",
+     "cranEntree": 2
+    }
+   ],
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   },
+   "nbEntrainement": 4
+  },
+  {
+   "id": "77aae/resoudre-a2x2-b2-0",
+   "uuid": "77aae",
+   "ref": "1mCL4-2",
+   "savoir": "equation-identite",
+   "cran": 2,
+   "titre": "Résoudre a²x² − b² = 0 en factorisant",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "8",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul",
+     "cranEntree": 3
+    },
+    {
+     "savoir": "difference-carres",
+     "cranEntree": 2
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "solveur",
+    "causesPartielles": [
+     "etape-fausse"
+    ]
+   }
+  },
+  {
+   "id": "c9889/resoudre-x2-carre",
+   "uuid": "c9889",
+   "ref": "10LSFA5E-2",
+   "savoir": "equation-carre",
+   "cran": 1,
+   "titre": "Résoudre x² = a, carré parfait",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4406b/se-ramener-x2",
+   "uuid": "4406b",
+   "ref": "1mCL4-4",
+   "savoir": "equation-carre",
+   "cran": 2,
+   "titre": "Se ramener à x² = a, solutions entières",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "prerequis": [
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "equation-premier-degre"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "3af9a/nombre-solutions-x2",
+   "uuid": "3af9a",
+   "ref": "1mQCM-28",
+   "savoir": "equation-carre",
+   "cran": 2,
+   "titre": "Nombre de solutions de x² = a",
+   "niveaux": [
+    "10e",
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {},
+   "prerequis": [
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "equation-premier-degre"
+    }
+   ],
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4406b/se-ramener-x2-2",
+   "uuid": "4406b",
+   "ref": "1mCL4-4",
+   "savoir": "equation-carre",
+   "cran": 3,
+   "titre": "Se ramener à x² = a, solutions fractionnaires",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "2"
+   },
+   "prerequis": [
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "equation-premier-degre"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "4406b/se-ramener-x2-3",
+   "uuid": "4406b",
+   "ref": "1mCL4-4",
+   "savoir": "equation-carre",
+   "cran": 4,
+   "titre": "Se ramener à x² = a, solutions avec une racine",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3"
+   },
+   "prerequis": [
+    {
+     "savoir": "racine-simplifier"
+    },
+    {
+     "savoir": "equation-premier-degre"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "ad00a/resoudre-x-2",
+   "uuid": "ad00a",
+   "ref": "1mQCM-26",
+   "savoir": "equation-carre-binome",
+   "cran": 1,
+   "titre": "Résoudre (x + a)² = k",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 2,
+   "obstacles": [],
+   "reglages": {},
+   "nbEntrainement": 5,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "7f0dd/completion-carre-coefficient",
+   "uuid": "7f0dd",
+   "ref": "1mCL4-5",
+   "savoir": "completion-carre",
+   "cran": 1,
+   "titre": "Complétion du carré, coefficient de x² égal à 1",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-1*1-0"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "7f0dd/completion-carre-coefficient-2",
+   "uuid": "7f0dd",
+   "ref": "1mCL4-5",
+   "savoir": "completion-carre",
+   "cran": 2,
+   "titre": "Complétion du carré, coefficient de x² différent de 1",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-1*0-1"
+   },
+   "prerequis": [
+    {
+     "savoir": "identite-completer"
+    },
+    {
+     "savoir": "equation-carre-binome"
+    },
+    {
+     "savoir": "fractions-additionner"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "feb39/discriminant-coefficient-x2",
+   "uuid": "feb39",
+   "ref": "1mCL4-6",
+   "savoir": "discriminant",
+   "cran": 1,
+   "titre": "Discriminant, coefficient de x² égal à 1 ou −1",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-1-1*1-0"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "feb39/discriminant-autres-coefficients",
+   "uuid": "feb39",
+   "ref": "1mCL4-6",
+   "savoir": "discriminant",
+   "cran": 2,
+   "titre": "Discriminant, autres coefficients",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-1-1*0-1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "autre",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/deux-solutions-entieres",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 1,
+   "titre": "Deux solutions entières",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/seule-solution-entiere",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 1,
+   "titre": "Une seule solution, entière",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "1",
+    "sup3": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/pas-solution-reelle",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 1,
+   "titre": "Pas de solution réelle",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "3",
+    "sup2": "1",
+    "sup3": "1"
+   },
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/solutions-fractionnaires",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 2,
+   "titre": "Solutions fractionnaires",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "2",
+    "sup3": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/seule-solution-fractionnaire",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 2,
+   "titre": "Une seule solution, fractionnaire",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "1",
+    "sup2": "2",
+    "sup3": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/solutions-entieres-termes",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 2,
+   "titre": "Solutions entières, termes dans le désordre",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/solutions-racine",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 3,
+   "titre": "Solutions avec une racine",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "3",
+    "sup3": "1"
+   },
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    },
+    {
+     "savoir": "racine-simplifier"
+    },
+    {
+     "savoir": "fractions-multiplier",
+     "cranEntree": 2
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/solutions-entieres-equation",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 3,
+   "titre": "Solutions entières, équation à ordonner",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "3"
+   },
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    },
+    {
+     "savoir": "fractions-multiplier",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/equation-ordonner-abord",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 4,
+   "titre": "Équation à ordonner d’abord",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "2",
+    "sup3": "3"
+   },
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    },
+    {
+     "savoir": "fractions-multiplier",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "reduire"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "1be55/solutions-entieres-equation-2",
+   "uuid": "1be55",
+   "ref": "1mCL4-7",
+   "savoir": "equation-discriminant",
+   "cran": 4,
+   "titre": "Solutions entières, équation à développer et ordonner",
+   "niveaux": [
+    "11e",
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "2",
+    "sup2": "1",
+    "sup3": "4"
+   },
+   "prerequis": [
+    {
+     "savoir": "discriminant"
+    },
+    {
+     "savoir": "fractions-multiplier",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "racine-carre-parfait"
+    },
+    {
+     "savoir": "reduire"
+    },
+    {
+     "savoir": "distributivite-simple"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d3d58/mettre-x-x2",
+   "uuid": "d3d58",
+   "ref": "1mCL4-8",
+   "savoir": "equation-degre-superieur",
+   "cran": 1,
+   "titre": "Mettre x ou x² en évidence",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1-0-0-0*1-0"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "identites-factoriser"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d3d58/produit-deux-identites",
+   "uuid": "d3d58",
+   "ref": "1mCL4-8",
+   "savoir": "equation-degre-superieur",
+   "cran": 1,
+   "titre": "Produit de deux identités",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "0-1-0-0*1-0"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d3d58/difference-deux-carres",
+   "uuid": "d3d58",
+   "ref": "1mCL4-8",
+   "savoir": "equation-degre-superieur",
+   "cran": 2,
+   "titre": "Différence de deux carrés, degré 4",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "0-0-1-0*1-0"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "difference-carres"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d3d58/degre-3-4",
+   "uuid": "d3d58",
+   "ref": "1mCL4-8",
+   "savoir": "equation-degre-superieur",
+   "cran": 2,
+   "titre": "Degré 3 ou 4, solutions fractionnaires",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "1-1-0-0*0-1"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul",
+     "cranEntree": 3
+    },
+    {
+     "savoir": "mise-en-evidence",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "identites-factoriser",
+     "cranEntree": 2
+    },
+    {
+     "savoir": "difference-carres",
+     "cranEntree": 2
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "d3d58/grouper-termes-degre",
+   "uuid": "d3d58",
+   "ref": "1mCL4-8",
+   "savoir": "equation-degre-superieur",
+   "cran": 3,
+   "titre": "Grouper les termes, degré 3",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "0-0-0-1*1-0"
+   },
+   "prerequis": [
+    {
+     "savoir": "produit-nul"
+    },
+    {
+     "savoir": "groupements"
+    }
+   ],
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "89034/equation-bicarree-solutions",
+   "uuid": "89034",
+   "ref": "1mCL4-9",
+   "savoir": "equation-bicarree",
+   "cran": 1,
+   "titre": "Équation bicarrée, solutions entières",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "89034/equation-bicarree-solutions-2",
+   "uuid": "89034",
+   "ref": "1mCL4-9",
+   "savoir": "equation-bicarree",
+   "cran": 2,
+   "titre": "Équation bicarrée, solutions fractionnaires",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "2"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "5f5fa/equation-racine-solutions",
+   "uuid": "5f5fa",
+   "ref": "1mCL4-10",
+   "savoir": "equation-irrationnelle",
+   "cran": 1,
+   "titre": "Équation avec une racine, solutions entières",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "5f5fa/equation-racine-solutions-2",
+   "uuid": "5f5fa",
+   "ref": "1mCL4-10",
+   "savoir": "equation-irrationnelle",
+   "cran": 2,
+   "titre": "Équation avec une racine, solutions fractionnaires",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [
+    "fractions"
+   ],
+   "reglages": {
+    "sup": "2",
+    "sup2": "false"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  },
+  {
+   "id": "5f5fa/equation-racine-termes",
+   "uuid": "5f5fa",
+   "ref": "1mCL4-10",
+   "savoir": "equation-irrationnelle",
+   "cran": 2,
+   "titre": "Équation avec une racine, termes mélangés",
+   "niveaux": [
+    "1re"
+   ],
+   "nbQuestions": 1,
+   "obstacles": [],
+   "reglages": {
+    "sup": "1",
+    "sup2": "false",
+    "sup3": "true"
+   },
+   "nbEntrainement": 4,
+   "evaluation": {
+    "mode": "direct",
+    "causesPartielles": []
+   }
+  }
+ ],
+ "sujets": [
+  {
+   "id": "ch-1m-equations-second-degre",
+   "titre": "Équations du second degré",
+   "objectifs": [
+    "equation-carre",
+    "produit-nul",
+    "equation-evidence",
+    "equation-identite",
+    "completion-carre",
+    "discriminant",
+    "equation-discriminant"
+   ]
+  },
+  {
+   "id": "ch-1m-equations-degre-superieur",
+   "titre": "Degré supérieur et racines",
+   "objectifs": [
+    "equation-degre-superieur",
+    "equation-bicarree",
+    "equation-irrationnelle"
+   ]
+  }
+ ]
+}

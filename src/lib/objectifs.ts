@@ -14,10 +14,11 @@ export interface Objectif {
 
 /**
  * Un exercice et ses réglages : des paramètres différents peuvent viser un
- * autre objectif, le nombre de questions non.
+ * autre objectif, le nombre de questions non. `sup5` seulement s'il est donné :
+ * les clés déjà enregistrées (révisions, objectifs) restent les mêmes sans lui.
  */
-export const cleExercice = (e: Pick<Etape, 'uuid' | 'sup' | 'sup2' | 'sup3' | 'sup4'>) =>
-  [e.uuid, e.sup, e.sup2, e.sup3, e.sup4].map((x) => (x === undefined ? '' : String(x))).join('|')
+export const cleExercice = (e: Pick<Etape, 'uuid' | 'sup' | 'sup2' | 'sup3' | 'sup4' | 'sup5'>) =>
+  [e.uuid, e.sup, e.sup2, e.sup3, e.sup4, ...(e.sup5 === undefined ? [] : [e.sup5])].map((x) => (x === undefined ? '' : String(x))).join('|')
 
 /** Réussite par objectif d'après le dernier résultat de chaque exercice */
 export function resultatsParObjectif(p: Parcours, resultats: Record<number, ResultatEtape>) {

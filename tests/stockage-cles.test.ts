@@ -20,7 +20,7 @@ function clesDuCode() {
   for (const f of sources('src')) {
     const code = readFileSync(f, 'utf8') as string
     for (const m of code.matchAll(/\.(?:ecrire|lire|effacer)(?:<[^>]*>)?\(\s*'([^']+)'/g)) cles.add(m[1])
-    for (const m of code.matchAll(/`([a-z-]+:)\$\{/g)) if (!['copie:', 'titre:', 'mailto:'].includes(m[1])) cles.add(m[1] + 'x')
+    for (const m of code.matchAll(/`([a-z-]+:)\$\{/g)) if (!['copie:', 'titre:', 'mailto:', 'cause:' /* observation du graphe (entrainement/genere) */].includes(m[1])) cles.add(m[1] + 'x')
     for (const [, nom, cle] of code.matchAll(/const (CLE\w*) = '([^']+)'/g)) if (new RegExp(`\\.ecrire(?:<[^>]*>)?\\(${nom}\\b`).test(code)) cles.add(cle)
   }
   return [...cles].sort()

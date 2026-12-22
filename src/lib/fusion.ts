@@ -8,6 +8,8 @@
 import type { Parcours } from './catalogue'
 import { CLE_FICHES, type FicheDuParcours } from './fiches'
 import { bilan, type ResultatEtape, type Seance } from './progression'
+import { fusionnerSeances } from './entrainement/fusion'
+import { PREFIXE, type SeanceEntrainement } from './entrainement/types'
 import type { Releve } from './releve'
 import { ID_REVISIONS, integrerPassages, jour, migrerChapitres, resultatsRevision, revisionsVides, type Revisions } from './revisions'
 import { estTest } from './testNiveau'
@@ -18,6 +20,7 @@ export interface BilanFusion {
   passagesAjoutes: number // passages terminés venus de l'autre appareil
   seancesRemplacees: number // séances en cours de cet appareil remplacées par une plus récente de l'autre
   seancesIgnorees: number // séances en cours de l'autre appareil, plus anciennes que celles d'ici
+  entrainementsAjoutes: number // séances de S'entraîner venues ou complétées de l'autre appareil
 }
 
 const parId = <T extends { id: string; version: number }>(a: T[] = [], b: T[] = []) => {
@@ -52,7 +55,7 @@ export function rejouerRevisions(historiques: Seance[][], reglages: Pick<Revisio
  */
 export function fusionnerDonnees(ici: Donnees, la: Donnees): { donnees: Donnees; bilan: BilanFusion } {
   const d: Donnees = { ...ici }
-  const b: BilanFusion = { passagesAjoutes: 0, seancesRemplacees: 0, seancesIgnorees: 0 }
+  const b: BilanFusion = { passagesAjoutes: 0, seancesRemplacees: 0, seancesIgnorees: 0, entrainementsAjoutes: 0 }
   const cles = union(Object.keys(ici), Object.keys(la))
 
   for (const cle of cles) {
@@ -62,6 +65,7 @@ export function fusionnerDonnees(ici: Donnees, la: Donnees): { donnees: Donnees;
     if (a == null) {
       d[cle] = x
       if (cle.startsWith('historique:')) b.passagesAjoutes += (x as Seance[]).length
+      if (cle.startsWith(PREFIXE)) b.entrainementsAjoutes++
       continue
     }
     if (cle.startsWith('historique:')) {
@@ -73,6 +77,12 @@ export function fusionnerDonnees(ici: Donnees, la: Donnees): { donnees: Donnees;
         if (!deja || activite(s) > activite(deja)) m.set(s.debut, s)
       }
       d[cle] = [...m.values()].sort((s, t) => s.debut.localeCompare(t.debut))
+    } else if (cle.startsWith(PREFIXE)) {
+      // Même séance reprise des deux côtés : les deux suites
+      const s = a as SeanceEntrainement
+      const r = fusionnerSeances(s, x as SeanceEntrainement)
+      if (r.tentatives.length > s.tentatives.length) b.entrainementsAjoutes++
+      d[cle] = r
     } else if (cle.startsWith('seance:')) {
       // Une seule séance par parcours : la plus récente ; l'autre, si elle
       // était terminée, reste dans l'historique

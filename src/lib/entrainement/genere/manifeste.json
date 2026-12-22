@@ -1,0 +1,22 @@
+{
+ "format": "entrainement-mathalea/1",
+ "essai": true,
+ "contenu": "499407860dc3",
+ "moteur": {
+  "api": 1,
+  "reglages": [
+   "sup",
+   "sup2",
+   "sup3",
+   "sup4",
+   "sup5"
+  ]
+ },
+ "fichiers": {
+  "chapitres.json": "0c5cfb1da9272918252f0169d953d385adda26818d8253ada76a8313e4f2f840",
+  "graphe.json": "33e29a69e05031aafd24b68d3b40501ab48c934eed8a9ff3c689a99a9c9af62d",
+  "orienter.ts": "d402a6f64f3176f4ba4314947015b10b2cbdbc537f6dfe678b8aea8c5972e72f",
+  "naviguer.ts": "c1651c47a7e4bec19929c3a1d6e20fe42b5469263a2b7c8f3260298ba7796ebc",
+  "erreurs.ts": "2a5b8e48acf9dccd49969b671399506e440c6252b3575188d7aabb6374d4433f"
+ }
+}

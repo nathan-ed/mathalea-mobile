@@ -93,6 +93,7 @@ Une étape reprend les paramètres de l'adresse de l'exercice sur le site MathAL
 | `s2=1-3` | `"sup2": "1-3"` |
 | `s3=true` | `"sup3": "true"` |
 | `s4=…` | `"sup4": "…"` |
+| `s5=…` | `"sup5": "…"` |
 
 Une adresse avec plusieurs exercices répète `uuid=…&id=…&n=…` : une étape par `uuid`, dans l'ordre. Un paramètre absent prend la valeur par défaut du site, qui suit ses évolutions.
 

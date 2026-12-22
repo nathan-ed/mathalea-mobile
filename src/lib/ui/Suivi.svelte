@@ -6,7 +6,12 @@
   import { estTest, presenterTest } from '$lib/testNiveau'
   import { estRevision } from '$lib/revisions'
   import { BARRETTES, barrettes, revisionsObjectif, texteBarrettes, type Revisions } from '$lib/revisions'
+  import { faitsDe, resultatDe } from '$lib/entrainement/progression'
+  import { ORIGINES } from '$lib/entrainement/libelles'
+  import type { SeanceEntrainement } from '$lib/entrainement/types'
+  import type { RenduFormule } from '$lib/texteRiche'
   import Ceinture from './Ceinture.svelte'
+  import TitreFormules from './TitreFormules.svelte'
   import { theme } from '$lib/theme.svelte'
   import { listeGroupee, pastilleNeutre } from './classes'
 
@@ -21,6 +26,9 @@
     passagesRevision = [],
     vue = $bindable('activite'),
     onrelire,
+    entrainements = [],
+    onrelireEntrainement,
+    formule = null,
   }: {
     parcours: Parcours[]
     historiques: Record<string, Seance[]>
@@ -32,6 +40,9 @@
     passagesRevision?: Seance[] // séances de révision : elles comptent pour les objectifs
     vue?: 'activite' | 'objectifs' | 'ceintures' | 'seances' // gardée au retour d'une séance relue
     onrelire?: (s: Seance) => void // revoir une séance terminée, question par question
+    entrainements?: SeanceEntrainement[] // S'entraîner : dans l'activité et les essais, jamais dans les résultats d'un parcours
+    formule?: RenduFormule | null // KaTeX, pour les intitulés de S'entraîner
+    onrelireEntrainement?: (s: SeanceEntrainement) => void
   } = $props()
 
   const titreSection = 'titre-section'
@@ -51,7 +62,12 @@
     }),
   )
   // Première vérification de chaque question de chaque passage
-  const essais: Essai[] = $derived(toutesSeances.flatMap((s) => [...premiersEssais(s).values()]))
+  const essais: Essai[] = $derived([
+    ...toutesSeances.flatMap((s) => [...premiersEssais(s).values()]),
+    ...faitsDe(entrainements)
+      .filter((f) => f.tentative.statut === 'repondue' && !f.tentative.aide)
+      .map(({ tentative: t, question: q }) => ({ etape: 0, question: q.indice, reponses: t.reponses, le: t.le, points: t.points, total: t.total, juste: resultatDe(t) === 'reussi' })),
+  ])
   const justes = $derived(essais.filter((e) => valeur(e) === 1).length)
   const joursActifs = $derived(new Set(essais.map((e) => jour(e.le))).size)
 
@@ -135,10 +151,27 @@
     return { texte: `${issue} · ${bonnes}`, reussi }
   }
   const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  /** Une ligne de l'historique : essai d'un parcours ou séance de S'entraîner */
+  type Ligne = { formules?: boolean; cle: string; le: string; titre: string; texte: string; pourcentage: number | null; ouvrir: () => void }
+  const lignesEssais: Ligne[] = $derived(
+    [
+      ...(onrelire ? seancesFaites : []).map((s) => {
+        const e = etatSeance(s)
+        return { cle: `${s.parcours}@${s.debut}`, le: s.fin!, titre: titreSeance(s), texte: e.texte, pourcentage: e.reussi !== null ? bilan(s).pourcentage : null, ouvrir: () => onrelire?.(s) }
+      }),
+      ...entrainements
+        .filter((s) => s.tentatives.length)
+        .map((s) => {
+          const n = new Set(s.tentatives.map((t) => t.question)).size
+          const savoir = s.mode === 'entrainement' ? s.questions.at(-1)?.libelles.savoir : undefined
+          return { formules: true, cle: s.id, le: s.tentatives.at(-1)!.le, titre: savoir ?? s.titre, texte: `${ORIGINES[s.mode]} · ${n} question${n > 1 ? 's' : ''}${s.fin ? '' : ' · en pause'}`, pourcentage: null, ouvrir: () => onrelireEntrainement?.(s) }
+        }),
+    ].sort((a, b) => b.le.localeCompare(a.le)),
+  )
   const parJour = $derived.by(() => {
-    const jours: { jour: string; liste: Seance[] }[] = []
-    for (const s of seancesFaites) {
-      const j = s.fin!.slice(0, 10)
+    const jours: { jour: string; liste: Ligne[] }[] = []
+    for (const s of lignesEssais) {
+      const j = s.le.slice(0, 10)
       if (jours.at(-1)?.jour !== j) jours.push({ jour: j, liste: [] })
       jours.at(-1)!.liste.push(s)
     }
@@ -173,7 +206,7 @@
     ['activite', 'Activité'],
     ['objectifs', 'Objectifs'],
     ...(ceintures.length || ceinturesTest.length ? [['ceintures', 'Ceintures']] : []),
-    ...(seancesFaites.length && onrelire ? [['seances', 'Essais']] : []),
+    ...(lignesEssais.length ? [['seances', 'Essais']] : []),
   ])
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -233,24 +266,23 @@
     {#if vue === 'seances'}
       <!-- Toutes les séances terminées, la plus récente d'abord : un toucher les rejoue en lecture -->
       {#each parJour as j (j.jour)}
-        <h2 class={titreSection}>{fmtDate(j.liste[0].fin!)}</h2>
-        <ul class={listeGroupee} aria-label="Essais du {fmtDate(j.liste[0].fin!)}">
-          {#each j.liste as s (`${s.parcours}@${s.debut}`)}
-            {@const etat = etatSeance(s)}
+        <h2 class={titreSection}>{fmtDate(j.liste[0].le)}</h2>
+        <ul class={listeGroupee} aria-label="Essais du {fmtDate(j.liste[0].le)}">
+          {#each j.liste as s (s.cle)}
             <li>
               <button
                 type="button"
                 class="w-full flex flex-row items-center justify-between gap-3 px-4 py-3 text-left
                 bg-coopmaths-canvas-dark dark:bg-coopmathsdark-canvas-dark
                 active:bg-coopmaths-canvas-darkest dark:active:bg-coopmathsdark-canvas-darkest transition-colors duration-150"
-                onclick={() => onrelire?.(s)}
+                onclick={s.ouvrir}
               >
                 <span class="flex flex-col min-w-0">
-                  <span class="truncate text-coopmaths-corpus dark:text-coopmathsdark-corpus">{titreSeance(s)}</span>
-                  <span class={discret}>{heure(s.fin!)} · {etat.texte}</span>
+                  <span class="truncate text-coopmaths-corpus dark:text-coopmathsdark-corpus">{#if s.formules}<TitreFormules texte={s.titre} formule={formule} />{:else}{s.titre}{/if}</span>
+                  <span class={discret}>{heure(s.le)} · {s.texte}</span>
                 </span>
                 <span class="flex flex-row items-center gap-2 shrink-0">
-                  {#if etat.reussi !== null}<span class={pastilleNeutre}>{bilan(s).pourcentage} %</span>{/if}
+                  {#if s.pourcentage !== null}<span class={pastilleNeutre}>{s.pourcentage} %</span>{/if}
                   <i aria-hidden="true" class="bx bx-chevron-right text-2xl text-coopmaths-action dark:text-coopmathsdark-action"></i>
                 </span>
               </button>

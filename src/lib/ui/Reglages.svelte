@@ -33,7 +33,11 @@
     moteur,
     miseAJourMoteur,
     onchercherMoteur,
+    entrainement = null,
+    onentrainement,
   }: {
+    entrainement?: boolean | null // onglet S'entraîner affiché (essai) ; null : pas proposé
+    onentrainement?: (v: boolean) => void
     pays: Pays
     classes: Classe[]
     onretour: () => void
@@ -197,6 +201,17 @@
         ]}
       />
     </section>
+
+    {#if entrainement !== null}
+      <section>
+        <h2 class={titreSection}>En essai</h2>
+        <label class="flex flex-row items-center justify-between gap-3 pl-2" style="min-height: 44px">
+          <span class="text-coopmaths-corpus dark:text-coopmathsdark-corpus">Afficher l’onglet S’entraîner</span>
+          <input type="checkbox" role="switch" class="interrupteur shrink-0" checked={entrainement} onchange={(e) => onentrainement?.(e.currentTarget.checked)} />
+        </label>
+        <p class="pl-2 {texteDiscret}">Pour l’instant, un chapitre de 1re du Collège : Équations du second degré. Masquer l’onglet n’efface aucune réponse.</p>
+      </section>
+    {/if}
 
     <section class="flex flex-col gap-3">
       <h2 class={titreSection}>Classes</h2>

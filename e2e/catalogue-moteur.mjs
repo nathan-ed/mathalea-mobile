@@ -51,7 +51,7 @@ for (const { p, chemin } of parcours) {
         const r = { i, uuid: e.uuid, id: e.id, essais: [] }
         for (const alea of graines) {
           try {
-            const ex = await m.preparerExercice({ uuid: e.uuid, id: e.id, nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4, alea }, i)
+            const ex = await m.preparerExercice({ uuid: e.uuid, id: e.id, nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4, sup5: e.sup5, alea }, i)
             r.essais.push({ n: ex.questions.length, interactives: ex.questions.filter((q) => q.interactive).length, vides: ex.questions.filter((q) => !q.enonce?.trim()).length })
           } catch (err) {
             r.essais.push({ erreur: String(err?.message ?? err).slice(0, 160) })

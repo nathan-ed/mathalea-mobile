@@ -138,7 +138,7 @@ const enBase64 = (o: Uint8Array) => {
 }
 
 /** Paramètres d'un exercice pour le moteur (sans graine : nouvelles valeurs) */
-const params = (e: Etape, niveau: string) => ({ uuid: e.uuid, id: referenceDe(e, niveau), nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4 })
+const params = (e: Etape, niveau: string) => ({ uuid: e.uuid, id: referenceDe(e, niveau), nbQuestions: e.nbQuestions, sup: e.sup, sup2: e.sup2, sup3: e.sup3, sup4: e.sup4, ...(e.sup5 === undefined ? {} : { sup5: e.sup5 }) })
 
 /** PDF du parcours, en base64 */
 export async function pdfDuParcours(moteur: Moteur, p: Parcours, choix: ChoixImpression): Promise<string> {

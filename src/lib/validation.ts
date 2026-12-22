@@ -36,7 +36,7 @@ export function estEtape(v: unknown): v is Etape {
     optionnel(e.remiseAZero, (r) => typeof r === 'boolean' || estEntier(r)) &&
     optionnel(e.melangerAvecSuivant, (b) => typeof b === 'boolean') &&
     optionnel(e.objectifs, textesUniques) &&
-    [e.sup, e.sup2, e.sup3, e.sup4].every((s) => optionnel(s, estParametre))
+    [e.sup, e.sup2, e.sup3, e.sup4, e.sup5].every((s) => optionnel(s, estParametre))
   )
 }
 

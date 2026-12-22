@@ -29,6 +29,7 @@
       r.dossiers && pluriel(r.dossiers, 'dossier', 'suivi'),
       r.passages && pluriel(r.passages, 'essai', 'terminé'),
       r.enCours && `${pluriel(r.enCours, 'essai')} en cours`,
+      r.entrainements && `${pluriel(r.entrainements, 'séance')} d’entraînement`,
       r.enseignant && `${r.parcoursEnseignant} parcours dans la bibliothèque`,
     ].filter(Boolean),
   )
@@ -36,6 +37,7 @@
     fusion
       ? [
           fusion.passagesAjoutes ? `${pluriel(fusion.passagesAjoutes, 'essai', 'terminé')} de l’autre appareil s’${fusion.passagesAjoutes > 1 ? 'ajoutent' : 'ajoute'}` : 'Aucun essai terminé à ajouter',
+          fusion.entrainementsAjoutes && `${fusion.entrainementsAjoutes} séance${fusion.entrainementsAjoutes > 1 ? 's' : ''} d’entraînement s’${fusion.entrainementsAjoutes > 1 ? 'ajoutent' : 'ajoute'}`,
           fusion.seancesRemplacees && `${pluriel(fusion.seancesRemplacees, 'essai')} en cours ici ${fusion.seancesRemplacees > 1 ? 'sont remplacés' : 'est remplacé'} par un plus récent`,
           fusion.seancesIgnorees && `${pluriel(fusion.seancesIgnorees, 'essai')} en cours là-bas, plus ancien${fusion.seancesIgnorees > 1 ? 's' : ''}, ${fusion.seancesIgnorees > 1 ? 'ne sont pas repris' : 'n’est pas repris'}`,
         ].filter(Boolean)

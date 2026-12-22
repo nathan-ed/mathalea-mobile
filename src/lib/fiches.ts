@@ -138,7 +138,7 @@ export function exercicesDuChapitre(parcours: Parcours[], chapitre: { niveau: st
   const vus = new Set<string>()
   const etapes = duChapitre.flatMap((p) =>
     p.etapes.flatMap((e) => {
-      const empreinte = JSON.stringify([e.uuid, e.nbQuestions, e.sup, e.sup2, e.sup3, e.sup4])
+      const empreinte = JSON.stringify([e.uuid, e.nbQuestions, e.sup, e.sup2, e.sup3, e.sup4, ...(e.sup5 === undefined ? [] : [e.sup5])])
       if (vus.has(empreinte)) return []
       vus.add(empreinte)
       return [{ ...e, titreMasque: !titreVisible(p, e) }]
