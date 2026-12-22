@@ -50,8 +50,9 @@ test -s static/moteur/manifest.json || { echo "static/moteur manquant : pnpm mot
 # Moteur construit à partir de moteur/ tel qu'il est (sinon suites faussées)
 bash scripts/moteur-a-jour.sh || exit 1
 
-# S'entraîner : jamais de données à relire dans une version publiée
-if grep -q '"essai": true' src/lib/entrainement/genere/manifeste.json; then
+# S'entraîner : jamais de données à relire dans une version publiée ; admises
+# dans une version de test ("forge": false), faite pour les relire
+if grep -q '"essai": true' src/lib/entrainement/genere/manifeste.json && ! grep -qE '"forge": *false' publication/demande.json 2>/dev/null; then
   echo "S'entraîner : export d'essai (éléments à relire). Valider le chapitre dans mathalea-graphe, puis : node outils/exporter.mjs"
   exit 1
 fi

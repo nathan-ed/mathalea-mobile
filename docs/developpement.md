@@ -86,7 +86,7 @@ S'entraîner (`src/lib/entrainement/`, écrans `Entrainement`, `Chapitre`,
 
 - `genere/` : chapitres, graphe et règles de navigation, écrits par
   `node outils/exporter.mjs` de mathalea-graphe (`--essai` : éléments à relire,
-  refusés par `verifier-release.sh`). Ne rien y modifier : un test compare les empreintes.
+  refusés par `verifier-release.sh`, sauf version de test). Ne rien y modifier : un test compare les empreintes.
 - `types.ts` : une séance = une clé `entrainement:<id>`, avec ses questions, tentatives,
   brouillons et point de reprise : tout s'écrit ensemble (`journal.ts`).
 - `progression.ts` : réussites et « À revoir » déduits des tentatives. Une réussite
