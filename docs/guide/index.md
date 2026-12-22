@@ -37,7 +37,7 @@ L'application est celle des élèves. Les parcours viennent de l'Explorer de l'�
 1. [Installer l'application](installer.md) : Android, ordinateur. [iPhone et iPad](iphone.md).
 2. [Découvrir en cinq minutes](decouvrir.md) avec le dossier de démonstration.
 3. [Créer un parcours et le publier avec le Nuage](parcours-nuage.md) : des exercices de l'accueil au lien des élèves.
-4. [Les réglages du parcours](parcours-avance.md) : paliers et ceintures, réglages des exercices, objectifs, dossiers, classes, évaluations.
+4. [Les réglages du parcours](parcours-avance.md) : paliers et ceintures, parties, réglages des exercices, objectifs, dossiers, classes, évaluations.
 5. [Travailler en équipe](parcours-equipe.md) : préparer les parcours à plusieurs, chacun avec ses classes.
 6. [Côté élève](eleves.md) : ajouter le dossier de la classe, travailler, voir ses progrès.
 7. [Sessions partagées](sessions.md) : les mêmes questions pour toute la classe, par un code ou un QR code.
