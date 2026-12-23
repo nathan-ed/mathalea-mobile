@@ -28,6 +28,7 @@ lots=(longues code ecrans-a ecrans-b appareils)
 nettoyer() {
   rm -rf "$contexte"
   for l in "${lots[@]}"; do docker rm -f "verification-${commit:0:12}-$l" > /dev/null 2>&1 || true; done
+  # La dernière image reste sous le nom « derniere » : dépendances et moteur en cache
   docker image rm "$image" > /dev/null 2>&1 || true
 }
 trap nettoyer EXIT
@@ -36,10 +37,18 @@ echo "Commit $(git log -1 --format='%h %s')"
 git archive "$commit" package.json pnpm-lock.yaml moteur | tar -xf - -C "$contexte"
 git show "$commit:scripts/moteur.sh" > "$contexte/moteur.sh"
 git bundle create -q "$contexte/depot.bundle" HEAD
+# Disque de la machine Docker : une app compilée par lot. Plein, des suites
+# échouent sans rapport avec l'app (23 décembre 2026).
+libre="$(docker run --rm ubuntu:24.04 df -BG --output=avail / | tail -1 | tr -dc 0-9)"
+[ "$libre" -ge 45 ] || { echo "Disque de Docker presque plein : $libre Go libres, il en faut 45 (colima stop, puis colima start --disk <taille plus grande>, sans perte)."; exit 1; }
 typst="$(sed -nE 's/^typst = "([0-9.]+)"/\1/p' src-tauri/Cargo.toml)"
 echo "Préparation (dépendances, moteur) : $SORTIE/image.log"
 docker build --build-arg "TYPST=$typst" -t "$image" -f scripts/verification-locale/Dockerfile "$contexte" > "$SORTIE/image.log" 2>&1 \
   || { tail -30 "$SORTIE/image.log"; echo "Préparation en échec : $SORTIE/image.log"; exit 1; }
+
+ancienne="$(docker image inspect -f '{{.Id}}' mathalea-verification:derniere 2> /dev/null || true)"
+docker tag "$image" mathalea-verification:derniere
+if [ -n "$ancienne" ] && [ "$ancienne" != "$(docker image inspect -f '{{.Id}}' "$image")" ]; then docker image rm "$ancienne" > /dev/null 2>&1 || true; fi
 
 # Une étape absente de ces listes n'est jouée par aucun lot : le bilan le voit
 lot_de() {
