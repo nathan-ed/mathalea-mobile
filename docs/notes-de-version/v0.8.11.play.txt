@@ -1,0 +1,1 @@
+Scanner : un QR code qui remplissait le cadre n'était pas toujours lu, il fallait éloigner le téléphone. C'est corrigé. Si rien n'est lu au bout de quelques secondes, l'écran le dit et propose de coller le lien. L'accueil confirme la classe ajoutée, mise à jour ou remplacée.
