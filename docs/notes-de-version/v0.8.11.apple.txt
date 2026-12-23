@@ -1,0 +1,4 @@
+Scanner plus rapide : un QR code bien cadré pouvait rester longtemps sans être lu, il fallait avancer et reculer l'appareil. Le nouveau lecteur le reconnaît bien plus vite, même affiché sur un écran d'ordinateur.
+Si rien n'est lu au bout de quelques secondes, l'écran le dit et propose de coller le lien.
+L'accueil confirme la classe ajoutée, mise à jour ou remplacée.
+Après un scan depuis l'Explorer, l'app revient à « Mes parcours », où se trouvent les parcours de la classe.

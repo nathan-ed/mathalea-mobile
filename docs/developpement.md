@@ -1558,7 +1558,7 @@ Suite de la revue du 13 novembre 2026 (Nathan : « tout cela est super »).
   récentes d'abord ; sans réponse : code et « Lire les QR codes » ; croix,
   toujours avec confirmation) : caméra
   (`Scanner.svelte`, `getUserMedia` sur toutes les plateformes, lecture par
-  jsQR ; pas de `BarcodeDetector`, qui fait planter l'app dans le WebView
+  ZXing, module WebAssembly embarqué, jsQR en secours ; pas de `BarcodeDetector`, qui fait planter l'app dans le WebView
   d'Android en passant par les services Google Play), import de photos (plusieurs
   codes : chaque code lu est masqué puis on relit, `qr.ts`) et de fichiers.
   Relevés gardés sous `releves`.

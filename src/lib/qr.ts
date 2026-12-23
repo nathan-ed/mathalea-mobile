@@ -1,9 +1,11 @@
-// QR codes : dessin (qrcode-generator) et lecture (jsQR), sans réseau, la même
+// QR codes : dessin (qrcode-generator) et lecture (ZXing), sans réseau, la même
 // sur toutes les plateformes. Pas de BarcodeDetector : dans le WebView
 // d'Android, il passe par les services Google Play et fait planter l'app
 // (GooglePlayServicesMissingManifestValueException, constaté sur Android 16).
 import jsQR from 'jsqr'
 import qrcode from 'qrcode-generator'
+import type { readBarcodes } from 'zxing-wasm/reader'
+import moduleZxing from 'zxing-wasm/reader/zxing_reader.wasm?url'
 
 /**
  * SVG d'un QR code, à la taille de son conteneur (correction L : un écran est
@@ -70,12 +72,9 @@ export interface VueVideo {
 }
 
 /**
- * Vues lues l'une après l'autre. jsQR compare des blocs de 8 pixels : dans un
- * QR code vu en grand, flou et grain compris, un bloc tient dans un seul carré
- * et le grain y passe pour un contraste. Rien n'était lu avec le QR code bien
- * dans le cadre, il fallait éloigner le téléphone (Nathan, 23 décembre 2026).
- * Le centre réduit à 540 puis 360 pixels règle ces cas ; l'image entière et le
- * centre en pleine résolution restent pour un QR code décentré, petit ou loin.
+ * Vues lues l'une après l'autre : centre réduit (le grain et la trame de
+ * l'écran filmé s'effacent), image entière (code décentré), centre en pleine
+ * résolution (code petit ou loin).
  */
 export function vuesDeLaVideo(l: number, h: number): VueVideo[] {
   const centre = (cote: number, taille: number): VueVideo => {
@@ -92,10 +91,40 @@ export function vuesDeLaVideo(l: number, h: number): VueVideo[] {
   ]
 }
 
-/** Code lu dans une image de la caméra */
+type Lecteur = (image: ImageData) => Promise<string[]>
+let lecteur: Promise<Lecteur> | undefined
+
+/**
+ * Lecteur ZXing (WebAssembly, embarqué dans l'app : sans adresse donnée, la
+ * bibliothèque le prendrait sur un CDN). jsQR, seul jusqu'à la 0.8.10, mettait
+ * 25 fois plus de temps par image et n'en lisait aucune un peu granuleuse : sur
+ * un téléphone, 15 s devant un QR code bien cadré (vidéo d'un collègue de
+ * Nathan, 23 décembre 2026). Il reste en secours si le module ne se charge pas.
+ */
+export function preparerLecteur(): Promise<Lecteur> {
+  lecteur ??= (async (): Promise<Lecteur> => {
+    try {
+      const reponse = await fetch(moduleZxing)
+      if (!reponse.ok) throw new Error(`module de lecture : ${reponse.status}`)
+      const wasmBinary = await reponse.arrayBuffer()
+      const zxing = await import('zxing-wasm/reader')
+      await zxing.prepareZXingModule({ overrides: { wasmBinary }, fireImmediately: true })
+      const options: Parameters<typeof readBarcodes>[1] = { formats: ['QRCode'], tryHarder: true, tryInvert: false }
+      return async (image) => (await zxing.readBarcodes(image, options)).filter((r) => r.isValid).map((r) => r.text)
+    } catch (e) {
+      console.warn('Lecteur ZXing indisponible, jsQR à la place', e)
+      return async (image) => {
+        const r = jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })
+        return r ? [r.data] : []
+      }
+    }
+  })()
+  return lecteur
+}
+
+/** Codes lus dans une image de la caméra */
 export async function lireImageVideo(canvas: HTMLCanvasElement): Promise<string[]> {
+  const lire = await preparerLecteur()
   const c = canvas.getContext('2d', { willReadFrequently: true })!
-  const image = c.getImageData(0, 0, canvas.width, canvas.height)
-  const r = jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })
-  return r ? [r.data] : []
+  return lire(c.getImageData(0, 0, canvas.width, canvas.height))
 }

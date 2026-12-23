@@ -547,8 +547,10 @@ Organisation des parcours (0.2.0, voir `docs/developpement.md`)
   Toute nouvelle clé de stockage doit avoir son validateur dans
   `sauvegarde.ts` (sinon les sauvegardes ne se restaurent plus). Pièges : le
   « ⊕ » des énoncés est le bouton « Ajouter une ligne » des réponses en
-  plusieurs étapes (`.pmla-add`) ; jsQR ne lit qu'un code par image (masquer
-  et relire) ; jamais `BarcodeDetector` : dans le WebView d'Android il appelle
+  plusieurs étapes (`.pmla-add`) ; QR codes lus par ZXing (`preparerLecteur`, `qr.ts`,
+  module wasm embarqué, jamais le CDN par défaut), jsQR en secours seulement : trop
+  lent sur un téléphone et bloqué par le grain (vidéo du 23 décembre 2026 ; juger un
+  lecteur sur une vraie vidéo et processeur ralenti, pas sur une image nette) ; jamais `BarcodeDetector` : dans le WebView d'Android il appelle
   les services Google Play et tue l'app (`FATAL EXCEPTION:
   Chrome_InProcGpuThread`, `GooglePlayServicesMissingManifestValueException`,
   vu dans l'émulateur Android 16) ; KaTeX écrit « − » (U+2212) pour un moins. Tests :

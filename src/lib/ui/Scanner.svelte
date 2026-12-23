@@ -1,7 +1,7 @@
 <script lang="ts">
   // Lecture à la caméra du QR code d'une session partagée ou d'une classe,
   // depuis l'accueil. Même code sur toutes les plateformes (flux vidéo de la
-  // page, lecture par jsQR) ; un QR code court se lit bien (invitation.ts).
+  // page, lecture par ZXing) ; un QR code court se lit bien (invitation.ts).
   // Un QR code de MathALÉA lu : la caméra se ferme et l'écran de chargement la
   // remplace (Nathan, 25 novembre 2026 : « pas que l'appareil photo soit
   // bloqué juste sur chargement des données »).
@@ -11,7 +11,7 @@
   import { onDestroy, onMount, tick } from 'svelte'
   import { retourSi } from '$lib/navigation.svelte'
   import { estQrMathalea } from '$lib/invitation'
-  import { lireImageVideo, vuesDeLaVideo } from '$lib/qr'
+  import { lireImageVideo, preparerLecteur, vuesDeLaVideo } from '$lib/qr'
   import ChampTexte from './ChampTexte.svelte'
   import { boutonAction, boutonInverse, boutonLien, desactive } from './classes'
 
@@ -54,6 +54,7 @@
 
   async function ouvrirCamera() {
     const t = ++tour
+    void preparerLecteur() // pendant que la caméra s'ouvre
     ecran = 'camera'
     erreur = ''
     message = VISER

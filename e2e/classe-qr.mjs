@@ -216,7 +216,13 @@ for (const bureau of [false, true]) {
 // reconnaît rien, je dois éloigner la caméra ». Vidéo en hauteur (1080 × 1920),
 // QR code un peu flou et penché comme à main levée, avec le grain d'une caméra
 // (sans grain, l'ancienne lecture passait aussi : le test ne montrait rien).
-for (const [taille, cote, flou, angle, grain] of [
+// « écran filmé » : vidéo d'un collègue de Nathan (même jour), QR code affiché sur
+// un ordinateur, 15 s sans lecture à toutes les distances avec la 0.8.10. Trame
+// de l'écran, et processeur ralenti six fois : jsQR y passait des secondes par image.
+for (const [taille, cote, flou, angle, grain, trame = 0] of [
+  ['écran filmé, plein cadre', 680, 1, 0.06, 14, 0.5],
+  ['écran filmé, dans le cadre', 430, 1, 0.06, 14, 0.5],
+  ['écran filmé, plus loin', 300, 1, 0.06, 14, 0.5],
   ['dans le cadre', 570, 4, 0.04, 14],
   ['dans le cadre, image très granuleuse', 570, 4, 0.04, 20],
   ['plus grand que le cadre', 900, 6, -0.05, 14],
@@ -224,8 +230,13 @@ for (const [taille, cote, flou, angle, grain] of [
 ]) {
   const f = await appareil({ nom: `f-${cote}-${grain}`, video: camera('Autre', `f-${cote}-${grain}`), contenus, erreurs })
   navs.push(f.nav)
+  const avis = []
+  f.page.on('console', (m) => m.text().includes('ZXing indisponible') && avis.push(m.text()))
+  const dehors = []
+  f.page.on('request', (q) => /wasm/.test(q.url()) && !q.url().startsWith('http://localhost') && dehors.push(q.url()))
+  if (trame) await (await f.page.context().newCDPSession(f.page)).send('Emulation.setCPUThrottlingRate', { rate: 6 })
   await f.page.evaluate(
-    async ([image, cote, flou, angle, grain]) => {
+    async ([image, cote, flou, angle, grain, trame]) => {
       const qr = new Image()
       qr.src = image
       await qr.decode()
@@ -240,6 +251,15 @@ for (const [taille, cote, flou, angle, grain] of [
       c.filter = `blur(${flou}px)`
       c.imageSmoothingEnabled = false
       c.drawImage(qr, -cote / 2, -cote / 2, cote, cote)
+      // Pixels de l'écran filmé : quatre par carré du QR code, séparés d'un trait sombre
+      if (trame) {
+        const pas = cote / (qr.naturalWidth / 8) / 4
+        c.fillStyle = `rgba(0, 0, 0, ${trame})`
+        for (let d = -cote / 2; d < cote / 2; d += pas) {
+          c.fillRect(d, -cote / 2, pas / 4, cote)
+          c.fillRect(-cote / 2, d, cote, pas / 4)
+        }
+      }
       // Grain, sur une image moins contrastée que le dessin (noir 40, blanc 215)
       const image1 = c.getImageData(0, 0, 1080, 1920)
       let g = 7
@@ -252,13 +272,15 @@ for (const [taille, cote, flou, angle, grain] of [
       setInterval(() => c.putImageData(image1, 0, 0), 100)
       navigator.mediaDevices.getUserMedia = async () => ecran.captureStream(10)
     },
-    [qrEnImage(`${lien}?classe=5B`), cote, flou, angle, grain],
+    [qrEnImage(`${lien}?classe=5B`), cote, flou, angle, grain, trame],
   )
+  const debut = Date.now()
   await f.page.getByRole('button', { name: SCANNER }).click()
   // Avant l'aide des 8 s : un QR code bien visé se lit tout de suite
   const lu = await f.page.locator('[data-confirmation]').waitFor({ timeout: 6_000 }).then(() => true, () => false)
   if (!lu) await f.page.screenshot({ path: `${captures}/classe-qr-13-cadre-${cote}-${grain}.png` })
-  ok(lu, `QR code ${taille} (${cote} px sur 1080, flou de ${flou} px, grain de ${grain}) : lu en moins de 6 s`)
+  ok(lu, `QR code ${taille} (${cote} px sur 1080, flou de ${flou} px, grain de ${grain}) : ${lu ? `lu en ${((Date.now() - debut) / 1000).toFixed(1)} s` : 'non lu en 6 s'}`)
+  ok(!avis.length && !dehors.length, `${taille} : lecteur ZXing embarqué, rien pris sur le réseau`)
 }
 
 // ---------- Un QR code qui n'est pas de MathALÉA ----------
