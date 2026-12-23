@@ -95,6 +95,9 @@ complète (détails dans le skill, « Vérification »).
   poussé sur sa branche (`publication/LISEZMOI.md`) : `publication.yml` fait la
   même vérification puis attend l'approbation de Nathan (environnement GitHub
   `publication`, seul à détenir la clé du moteur et le jeton de la forge).
+  Depuis l'ordinateur de Nathan, faire d'abord la vérification en local
+  (`bash scripts/verifier-local.sh`, Docker, 10 min) : GitHub ne la rejoue pas
+  (Nathan, 23 décembre 2026). Ne jamais écrire `verifie` à la main.
   Jamais de secret en clair ni de contournement de cette approbation. Les deux
   voies lancent `scripts/verifier-release.sh` (check,
   test, cargo test, toutes les suites e2e, tous les formats de réponse et
@@ -182,7 +185,7 @@ complète (détails dans le skill, « Vérification »).
     regardées. Drives simulés par `ctx.route('**/__telecharger?**')`, jamais
     de vrai réseau. Le stockage (`copie:<clé>`) sert à poser un état de
     départ, jamais à donner une réponse. Une nouvelle suite entre dans
-    `scripts/verifier-release.sh` ;
+    `scripts/verifier-release.sh`, et dans un lot de `scripts/verifier-local.sh` ;
   - ne jamais modifier une suite pendant que `verifier-release.sh` tourne,
     ni reconstruire : elle joue le code présent au moment où elle le lit.
 - Bon sens d'abord (Nathan, 31 octobre 2026 : « make common sense a

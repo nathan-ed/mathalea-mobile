@@ -6,8 +6,12 @@
 # Par workflow_run, ce fichier tourne toujours dans sa version de main, jamais
 # dans celle de la branche : une session ne peut pas le modifier pour elle-même.
 #
-# 1. verifier : commit de la branche, vérification complète
-#    (scripts/verifier-release.sh), sans secret ni droit d'écriture.
+# 1. verifier : commit de la branche, moteur, vérification complète
+#    (scripts/verifier-release.sh), sans secret ni droit d'écriture. Déjà faite
+#    sur l'ordinateur de Nathan (scripts/verifier-local.sh, 10 min au lieu de
+#    55) : la demande porte « verifie » avec l'empreinte du code vérifié, elle
+#    est recalculée ici, et la vérification n'est pas rejouée. Empreinte
+#    différente : demande refusée.
 # 2. publier : environnement « publication » (approbation de Nathan, main
 #    seulement), seul à recevoir la clé du moteur et le jeton de la forge. Le
 #    commit arrive sur main de la forge et du miroir, avec le moteur signé
@@ -67,6 +71,7 @@ jobs:
       testflight: ${{ steps.demande.outputs.testflight }}
       google_play: ${{ steps.demande.outputs.google_play }}
       forge: ${{ steps.demande.outputs.forge }}
+      verifie: ${{ steps.demande.outputs.verifie }}
       commit: ${{ steps.demande.outputs.commit }}
       sha: ${{ steps.demande.outputs.sha }}
     env:
@@ -120,6 +125,17 @@ jobs:
             exit 0
           fi
           publier="$(jq -er '.publier' "$f")"
+          # Vérification faite sur l'ordinateur de Nathan : ce code, à l'octet près
+          verifie=false
+          if jq -e 'has("verifie")' "$f" > /dev/null; then
+            attendue="$(jq -r '.verifie.empreinte // ""' "$f")"
+            obtenue="$(bash scripts/empreinte-code.sh HEAD)"
+            [ "$attendue" = "$obtenue" ] || { echo "::error::Le code a changé depuis la vérification locale (empreinte $obtenue, vérifiée : $attendue) : relancer scripts/verifier-local.sh, ou retirer « verifie » de la demande pour vérifier ici."; exit 1; }
+            # Le commit de MathALÉA serait choisi ici, après la vérification
+            [ -z "$(jq -r '.commit // empty' "$f")" ] || { echo "::error::« verifie » et « commit » ensemble : écrire le commit dans moteur/COMMIT avant la vérification locale"; exit 1; }
+            verifie=true
+            echo "Vérification complète faite en local : $(jq -r '"\(.verifie.etapes) étapes vertes, \(.verifie.le)"' "$f"). Empreinte du code identique, rien n'est rejoué." >> "$GITHUB_STEP_SUMMARY"
+          fi
           testflight="$(jq -r '.testflight // false' "$f")"
           [ "$testflight" = true ] || testflight=false
           # Piste de la Play Console (production par défaut, comme les releases
@@ -157,7 +173,7 @@ jobs:
             echo "::error::publier : « moteur » ou « vX.Y.Z », pas « $publier »"; exit 1
           fi
           type=version; [ "$publier" != moteur ] || type=moteur
-          { echo "type=$type"; echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "forge=$forge"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          { echo "type=$type"; echo "publier=$publier"; echo "testflight=$testflight"; echo "google_play=$google_play"; echo "forge=$forge"; echo "verifie=$verifie"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
       # Ce qui arrivera sur main de la forge : à relire avant d'approuver
       - name: Prolonge main de la forge
         run: |
@@ -193,7 +209,7 @@ jobs:
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
         if: steps.demande.outputs.type != 'promotion'
       - name: Dépendances
-        if: steps.demande.outputs.type != 'promotion'
+        if: steps.demande.outputs.type != 'promotion' && steps.demande.outputs.verifie != 'true'
         run: |
           sudo apt-get update
           # xvfb, xdotool, imagemagick : app de bureau de e2e/mise-a-jour-moteur.mjs
@@ -215,20 +231,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # Chromium, fausse caméra, Typst, pdftotext (comme release.yml)
       - run: OUTILS_SEULEMENT=1 bash scripts/e2e-ci.sh
-        if: steps.demande.outputs.type != 'promotion'
+        if: steps.demande.outputs.type != 'promotion' && steps.demande.outputs.verifie != 'true'
       - name: Vérification complète
-        if: steps.demande.outputs.type != 'promotion'
+        if: steps.demande.outputs.type != 'promotion' && steps.demande.outputs.verifie != 'true'
         run: SORTIE="$RUNNER_TEMP/verification" bash scripts/verifier-release.sh
       - uses: actions/upload-artifact@v7
-        if: always() && steps.demande.outputs.type != 'promotion'
+        if: always() && steps.demande.outputs.type != 'promotion' && steps.demande.outputs.verifie != 'true'
         with:
           name: verification
           path: ${{ runner.temp }}/verification
           if-no-files-found: ignore
+      # Signé (moteur) ou embarqué dans toutes les apps (version) : construit une seule fois
       - uses: actions/upload-artifact@v7
-        if: steps.demande.outputs.publier == 'moteur'
+        if: steps.demande.outputs.type != 'promotion'
         with:
-          name: moteur-verifie
+          name: moteur
           path: static/moteur
 
   publier:
@@ -272,7 +289,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: env.PUBLIER == 'moteur'
         with:
-          name: moteur-verifie
+          name: moteur
           path: static/moteur
       - uses: actions/setup-node@v7
         if: env.TYPE == 'moteur' || env.TYPE == 'promotion'
@@ -358,6 +375,7 @@ jobs:
       # Version de test : le .aab seulement, rien joint à une release
       cibles: ${{ needs.verifier.outputs.forge == 'false' && 'android' || 'tout' }}
       essai: ${{ needs.verifier.outputs.forge == 'false' }}
+      fourni: true
     secrets: inherit
 
   ios:
@@ -370,6 +388,7 @@ jobs:
       ipa: true
       envoi: ${{ needs.verifier.outputs.testflight == 'true' }}
       ref: ${{ needs.verifier.outputs.sha }}
+      fourni: true
     secrets: inherit
 
   # Nouvelle approbation : les installateurs sont construits, ils partent sur la forge
