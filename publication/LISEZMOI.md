@@ -8,6 +8,27 @@ publier quoi que ce soit (`.github/workflows/publication.yml`).
 Ce que dit Nathan et la demande qui y correspond : tableau « Publier » de
 `AGENTS.md`. Sans une de ces phrases, ne jamais écrire de demande.
 
+## Vérifier sur l'ordinateur de Nathan (à préférer)
+
+Environ 10 min au lieu de 55 sur GitHub. Tout commiter, écrire la demande
+(sans la commiter), puis :
+
+```bash
+colima start
+bash scripts/verifier-local.sh
+```
+
+Tout vert : le script ajoute `"verifie"` à la demande, avec l'empreinte du code
+vérifié. Commiter la demande seule et pousser la branche. GitHub recalcule
+l'empreinte : identique, il construit et signe sans rien rejouer ; différente,
+il refuse la demande. Sans `"verifie"` (session cloud, sans Docker), GitHub
+fait la vérification complète lui-même. Pour le moteur, écrire le commit dans
+`moteur/COMMIT` au lieu de `"commit"`.
+
+Restent sur GitHub : la construction (Windows et Linux ne se construisent pas
+sur ce Mac), les signatures (les clés n'existent que là) et les envois, après
+l'approbation de Nathan.
+
 ## Moteur
 
 Sans nouvelle version de l'app : les apps téléchargent le moteur au lancement.
@@ -97,7 +118,7 @@ tag, ni installateurs, ni TestFlight, ni App Store.
 - La publication retire `publication/demande.json` de `main` : la demande
   suivante s'écrit de nouveau, même identique.
 - La vérification complète (`scripts/verifier-release.sh`) tourne sur le
-  commit poussé. Son résumé liste les commits qui arriveront sur `main`.
+  commit poussé, sauf si elle a été faite en local (`"verifie"`). Son résumé liste les commits qui arriveront sur `main`.
 - Nathan approuve dans GitHub par le navigateur (l'app GitHub ne le permet
   pas) : lien et commande `gh` dans le résumé du run, « Review deployments ». Alors seulement le commit arrive sur `main` de la forge,
   avec le moteur signé ou le tag de la version.

@@ -13,6 +13,9 @@
 # formats de réponse), et arrêt au premier échec, avec la fin de son journal
 # (Nathan, 8 décembre 2026 : être prévenu plus vite).
 #   TOUT=1 bash scripts/verifier-release.sh   joue tout malgré les échecs
+#   LOT='check|test' …   ne joue que ces étapes (expression régulière) : lots
+#   parallèles de scripts/verifier-local.sh. Toutes les étapes sont listées dans
+#   $SORTIE/etapes.txt, les vertes dans $SORTIE/vertes.txt
 # Il faut static/moteur (pnpm moteur), Chromium à /usr/bin/chromium, python3,
 # ffmpeg (fausse caméra des suites QR), Xvfb, xdotool et ImageMagick (app de
 # bureau de e2e/mise-a-jour-moteur.mjs). Captures et journaux dans $SORTIE.
@@ -39,11 +42,21 @@ echec() {
     exit 1
   fi
 }
+# Étape du lot demandé (toutes sans LOT) ; notée dans tous les cas
+dans_le_lot() {
+  echo "$1" >> "$SORTIE/etapes.txt"
+  [[ -z "${LOT:-}" || "$1" =~ ^($LOT)$ ]]
+}
+verte() {
+  echo "$1" >> "$SORTIE/vertes.txt"
+  echo "   vert"
+}
 etape() {
   local nom="$1"
   shift
+  dans_le_lot "$nom" || return 0
   echo "== $nom"
-  if "$@" > "$SORTIE/$nom.log" 2>&1; then echo "   vert"; else echec "$nom"; fi
+  if "$@" > "$SORTIE/$nom.log" 2>&1; then verte "$nom"; else echec "$nom"; fi
 }
 
 test -s static/moteur/manifest.json || { echo "static/moteur manquant : pnpm moteur"; exit 1; }
@@ -80,7 +93,8 @@ demarrer "https://coopmaths.fr/alea/parcours/"
 # Longues suites, les plus souvent en échec, en premier et en parallèle :
 # formats de réponse et parcours de l'Explorer. Le premier échec arrête les
 # autres (sauf TOUT=1)
-paralleles=(az-1 az-2 az-3 formats formats-fin)
+paralleles=()
+for s in az-1 az-2 az-3 formats formats-fin; do if dans_le_lot "$s"; then paralleles+=("$s"); fi; done
 declare -A pids=()
 for s in "${paralleles[@]}"; do
   (node "e2e/$s.mjs" > "$SORTIE/$s.log" 2>&1; echo $? > "$SORTIE/$s.code") &
@@ -92,7 +106,7 @@ while [ ${#pids[@]} -gt 0 ]; do
   for s in "${!pids[@]}"; do
     [ -s "$SORTIE/$s.code" ] || continue
     unset "pids[$s]"
-    if [ "$(cat "$SORTIE/$s.code")" = 0 ]; then echo "== $s"; echo "   vert"; else
+    if [ "$(cat "$SORTIE/$s.code")" = 0 ]; then echo "== $s"; verte "$s"; else
       echo "== $s"
       [ "${TOUT:-0}" = 1 ] || for p in "${pids[@]}"; do pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null; done
       echec "$s"
