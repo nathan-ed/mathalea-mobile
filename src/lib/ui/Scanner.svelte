@@ -5,11 +5,15 @@
   // Un QR code de MathALÉA lu : la caméra se ferme et l'écran de chargement la
   // remplace (Nathan, 25 novembre 2026 : « pas que l'appareil photo soit
   // bloqué juste sur chargement des données »).
+  // Rien de lu au bout de quelques secondes : l'écran le dit et propose de
+  // coller le lien (23 décembre 2026 : « on avait l'impression que rien ne se
+  // passait »).
   import { onDestroy, onMount, tick } from 'svelte'
   import { retourSi } from '$lib/navigation.svelte'
   import { estQrMathalea } from '$lib/invitation'
-  import { lireImageVideo } from '$lib/qr'
-  import { boutonAction, boutonLien } from './classes'
+  import { lireImageVideo, vuesDeLaVideo } from '$lib/qr'
+  import ChampTexte from './ChampTexte.svelte'
+  import { boutonAction, boutonInverse, boutonLien, desactive } from './classes'
 
   let {
     onlu,
@@ -21,12 +25,20 @@
 
   const VISER = 'Viser le QR code de la session ou de la classe.'
   const AUTRE = 'Ce n’est pas un QR code de session ou de classe MathALÉA.'
+  const NON_LU = 'QR code non lu : se placer bien en face, reculer un peu, ou coller le lien.'
+  const AUTRE_LIEN = 'Ce n’est pas un lien de classe MathALÉA.'
+  /** Sans lecture au bout de ce délai (ms), l'aide remplace la consigne */
+  const DELAI_AIDE = 8000
   let video: HTMLVideoElement | undefined = $state()
   let flux: MediaStream | null = null
-  let ecran: 'camera' | 'chargement' | 'echec' = $state('camera')
+  let ecran: 'camera' | 'lien' | 'chargement' | 'echec' = $state('camera')
   let erreur = $state('') // caméra indisponible
   let message = $state(VISER)
   let echec = $state('') // QR code lu, mais il ne mène nulle part
+  let aide = $state(false) // caméra ouverte depuis un moment, rien de lu
+  let minuterieAide: ReturnType<typeof setTimeout> | undefined
+  let lien = $state('')
+  let parLien = $state(false) // dernier essai : le lien collé, pas la caméra
   let detruit = false
   // Chaque ouverture de la caméra a son numéro : une boucle d'une ouverture précédente s'arrête
   let tour = 0
@@ -45,6 +57,7 @@
     ecran = 'camera'
     erreur = ''
     message = VISER
+    aide = false
     if (!navigator.mediaDevices?.getUserMedia) {
       erreur = 'La caméra n’est pas disponible ici.'
       return
@@ -59,6 +72,8 @@
       await tick()
       video!.srcObject = f
       await video!.play()
+      if (t !== tour) return
+      minuterieAide = setTimeout(() => (aide = true), DELAI_AIDE)
       void boucle(t)
     } catch (e) {
       if (t === tour) erreur = messageErreur(e)
@@ -67,6 +82,7 @@
 
   function fermerCamera() {
     tour++
+    clearTimeout(minuterieAide)
     flux?.getTracks().forEach((x) => x.stop())
     flux = null
   }
@@ -80,30 +96,25 @@
   async function boucle(t: number) {
     const canvas = document.createElement('canvas')
     const c = canvas.getContext('2d', { willReadFrequently: true })!
-    let centre = false
+    let n = 0
     while (t === tour && !detruit) {
       // Une image illisible ou une lecture qui échoue ne doit jamais arrêter la boucle sans rien dire
       try {
         const v = video
         if (v && v.readyState >= 2 && v.videoWidth) {
-          const [l, h] = [v.videoWidth, v.videoHeight]
-          if (centre) {
-            // Centre de l'image en pleine résolution, là où l'on vise
-            const cote = Math.min(l, h, 1080)
-            canvas.width = canvas.height = cote
-            c.drawImage(v, (l - cote) / 2, (h - cote) / 2, cote, cote, 0, 0, cote, cote)
-          } else {
-            // Image entière réduite : lecture rapide, QR code tenu près de l'objectif ou décentré
-            const echelle = Math.min(1, 960 / l)
-            canvas.width = Math.round(l * echelle)
-            canvas.height = Math.round(h * echelle)
-            c.drawImage(v, 0, 0, canvas.width, canvas.height)
-          }
-          centre = !centre
+          const vues = vuesDeLaVideo(v.videoWidth, v.videoHeight)
+          const { x, y, l, h, largeur, hauteur } = vues[n++ % vues.length]
+          canvas.width = largeur
+          canvas.height = hauteur
+          c.imageSmoothingQuality = 'high'
+          c.drawImage(v, x, y, l, h, 0, 0, largeur, hauteur)
           const textes = await lireImageVideo(canvas)
           if (t !== tour) return
           const texte = textes.find(estQrMathalea)
-          if (texte) return void charger(texte)
+          if (texte) {
+            parLien = false
+            return void charger(texte)
+          }
           if (textes.length) message = AUTRE
         }
       } catch (e) {
@@ -112,6 +123,18 @@
       }
       await new Promise((r) => setTimeout(r, 120))
     }
+  }
+
+  function ouvrirLien() {
+    fermerCamera()
+    ecran = 'lien'
+  }
+
+  function envoyerLien(e: SubmitEvent) {
+    e.preventDefault()
+    if (!lien.trim()) return
+    parLien = true
+    void charger(lien.trim())
   }
 
   async function charger(texte: string) {
@@ -125,7 +148,7 @@
     }
     // Entré dans la session ou la classe : l'accueil referme le scanner
     if (detruit || r === 'nouveau') return
-    echec = typeof r === 'object' ? r.erreur : AUTRE
+    echec = typeof r === 'object' ? r.erreur : parLien ? AUTRE_LIEN : AUTRE
     ecran = 'echec'
   }
 </script>
@@ -140,9 +163,27 @@
       {/if}
     </div>
     <div class="flex flex-col gap-3 p-4 zone-sure-bas">
-      <p class="text-center" role="status" aria-live="polite">{erreur || message}</p>
-      <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={() => onfermer()}>Annuler</button>
+      <p class="text-center" role="status" aria-live="polite">{erreur || (aide && message === VISER ? NON_LU : message)}</p>
+      {#if aide || erreur}
+        <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={ouvrirLien}>Coller le lien</button>
+      {/if}
+      <button type="button" class="{aide || erreur ? boutonLien : boutonAction} w-full" style="min-height: 44px" onclick={() => onfermer()}>Annuler</button>
     </div>
+  </div>
+{:else if ecran === 'lien'}
+  <div
+    class="fixed inset-0 z-50 flex flex-col bg-coopmaths-canvas dark:bg-coopmathsdark-canvas text-coopmaths-corpus dark:text-coopmathsdark-corpus"
+    role="dialog"
+    aria-label="Lien de la classe"
+  >
+    <div class="zone-sure-haut"></div>
+    <!-- En haut de l'écran : le clavier du téléphone ne cache ni le champ ni les boutons -->
+    <form class="flex flex-col gap-3 p-4" onsubmit={envoyerLien}>
+      <ChampTexte id="lien-scanner" titre="Lien donné par l’enseignant" bind:valeur={lien} type="url" />
+      <button type="submit" class="{boutonAction} {desactive} w-full" style="min-height: 44px" disabled={!lien.trim()}>Ajouter le lien</button>
+      <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={ouvrirCamera}>Scanner à nouveau</button>
+      <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={() => onfermer()}>Annuler</button>
+    </form>
   </div>
 {:else}
   <div
@@ -160,7 +201,10 @@
     </div>
     <div class="flex flex-col gap-2 p-4 zone-sure-bas">
       {#if ecran === 'echec'}
-        <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={ouvrirCamera}>Scanner à nouveau</button>
+        {#if parLien}
+          <button type="button" class="{boutonAction} w-full" style="min-height: 44px" onclick={ouvrirLien}>Modifier le lien</button>
+        {/if}
+        <button type="button" class="{parLien ? boutonInverse : boutonAction} w-full" style="min-height: 44px" onclick={ouvrirCamera}>Scanner à nouveau</button>
       {/if}
       <button type="button" class="{boutonLien} w-full" style="min-height: 44px" onclick={() => onfermer()}>Annuler</button>
     </div>
@@ -168,11 +212,13 @@
 {/if}
 
 <style>
+  /* Le QR code se cale dans le cadre : sa taille règle la distance. À 70 % de la
+     largeur, le téléphone était trop près (image floue, rien de lu) */
   .cadre {
     left: 50%;
     top: 50%;
-    width: min(70vw, 60vh);
-    height: min(70vw, 60vh);
+    width: min(55vw, 45vh);
+    height: min(55vw, 45vh);
     transform: translate(-50%, -50%);
     border: 3px solid rgba(255, 255, 255, 0.85);
     box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);

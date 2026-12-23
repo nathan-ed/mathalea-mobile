@@ -16,6 +16,8 @@ Sans lien, l'élève touche « Je n'ai pas de lien » : l'accueil ne le lui dema
 
 Plus rapide : si l'enseignant projette le QR code de la classe, l'élève touche « Scanner le QR code de ma classe » (ou l'icône QR code en haut de l'accueil) et le vise. Le dossier est ajouté avec sa classe, sans lien à coller. Avec le QR code du dossier entier, l'élève choisit ensuite sa classe.
 
+L'accueil confirme ce qui a changé : « Classe 3A ajoutée. », « Classe 3A à jour. » si elle y était déjà, ou « Classe 3A choisie à la place de 3B. » (une seule classe par lien). Si rien n'est lu au bout de quelques secondes, l'écran propose de coller le lien à la place.
+
 ## 2. Ses parcours
 
 En haut, un bouton propose quoi faire maintenant : reprendre la séance commencée, sinon faire la révision du jour, sinon passer la ceinture suivante du dernier parcours travaillé. Il n'apparaît qu'après un premier travail.

@@ -59,6 +59,39 @@ export function imageQr(texte: string, lignes: { texte: string; taille: number; 
   return canvas.toDataURL('image/png').split(',')[1]
 }
 
+/** Partie de l'image de la caméra à lire (x, y, l, h) et taille à laquelle la réduire */
+export interface VueVideo {
+  x: number
+  y: number
+  l: number
+  h: number
+  largeur: number
+  hauteur: number
+}
+
+/**
+ * Vues lues l'une après l'autre. jsQR compare des blocs de 8 pixels : dans un
+ * QR code vu en grand, flou et grain compris, un bloc tient dans un seul carré
+ * et le grain y passe pour un contraste. Rien n'était lu avec le QR code bien
+ * dans le cadre, il fallait éloigner le téléphone (Nathan, 23 décembre 2026).
+ * Le centre réduit à 540 puis 360 pixels règle ces cas ; l'image entière et le
+ * centre en pleine résolution restent pour un QR code décentré, petit ou loin.
+ */
+export function vuesDeLaVideo(l: number, h: number): VueVideo[] {
+  const centre = (cote: number, taille: number): VueVideo => {
+    const t = Math.min(cote, taille)
+    return { x: (l - cote) / 2, y: (h - cote) / 2, l: cote, h: cote, largeur: t, hauteur: t }
+  }
+  const petit = Math.min(l, h)
+  const echelle = Math.min(1, 960 / l)
+  return [
+    centre(petit, 540),
+    { x: 0, y: 0, l, h, largeur: Math.round(l * echelle), hauteur: Math.round(h * echelle) },
+    centre(petit, 360),
+    centre(Math.min(petit, 1080), 1080),
+  ]
+}
+
 /** Code lu dans une image de la caméra */
 export async function lireImageVideo(canvas: HTMLCanvasElement): Promise<string[]> {
   const c = canvas.getContext('2d', { willReadFrequently: true })!

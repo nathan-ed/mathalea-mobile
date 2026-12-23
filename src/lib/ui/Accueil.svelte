@@ -62,6 +62,7 @@
     oncontinuer,
     onreglages,
     onscanner,
+    confirmationClasse = '',
     revisions = null,
     onrevisions,
     action = null,
@@ -112,6 +113,7 @@
     oncontinuer: (p: Parcours) => void
     onreglages: () => void
     onscanner?: () => void // QR code d'une session partagée ou d'une classe
+    confirmationClasse?: string // « Classe 2nde à jour. » : effet du QR code qui vient d'être scanné
     revisions?: { dus: number; prochaine: string | null; enCours: boolean; evaluation?: string | null /* jour en mots */; aPreparer?: string | null /* évaluation annoncée, pas encore préparée */ } | null // révisions espacées (null : rien de terminé)
     onrevisions?: () => void
     /** Ce que l'app propose de faire maintenant : reprendre la séance, sinon réviser, sinon la ceinture suivante */
@@ -325,6 +327,12 @@
               </button>
             {/if}
           </div>
+        {/if}
+        {#if confirmationClasse}
+          <p class="flex flex-row items-center gap-2 pl-2 text-sm text-coopmaths-corpus-light dark:text-coopmathsdark-corpus-light" role="status" data-confirmation>
+            <i aria-hidden="true" class="bx bx-check text-lg shrink-0"></i>
+            {confirmationClasse}
+          </p>
         {/if}
         <!-- Recherche seulement quand la liste est longue : avec trois parcours, un champ vide
              en tête de l'accueil ne sert à rien et repousse les tuiles (Rémi, 26 novembre 2026) -->

@@ -6,10 +6,14 @@
 // Une classe absente du drive est signalée sans rien ajouter. Le lien ajouté se
 // retrouve dans les Réglages et se copie (Nathan, 2 décembre 2026 : « pour
 // l'instant il disparaît »). Un lien muet au premier essai est relu seul.
+// Rien ne se passe sans le dire (23 décembre 2026 : « on avait l'impression que
+// rien ne se passait ») : l'accueil confirme la classe, et le scanner qui ne lit
+// rien propose de coller le lien.
 //   CAPTURES=<dossier> node e2e/classe-qr.mjs
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import qrcode from 'qrcode-generator'
 import { pagePrete } from './attente.mjs'
 import { appareil, imageQr, lienKdrive, lireStockage, SCANNER, videoDe } from './camera-qr.mjs'
 
@@ -51,6 +55,13 @@ const contenus = {
 }
 const ancien = (o) => 'MACLA1.' + Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const camera = (texte, nom) => videoDe(imageQr(texte, join(dossier, `${nom}.gif`)), dossier, nom)
+/** QR code sans marge, en data URL (dessiné par la page dans une vidéo en hauteur) */
+function qrEnImage(texte) {
+  const q = qrcode(0, 'L')
+  q.addData(texte, 'Byte')
+  q.make()
+  return q.createDataURL(8, 0)
+}
 const navs = []
 async function eleve(nom, texte, options = {}) {
   const r = await appareil({ nom, video: camera(texte, nom), contenus, erreurs, ...options })
@@ -81,6 +92,13 @@ async function lienDansReglages(page, attendu, capture) {
   await pagePrete(page)
 }
 
+/** Confirmation affichée sur l'accueil, scanner refermé */
+const confirme = (page, texte) =>
+  page.locator('[data-confirmation]').filter({ hasText: texte }).waitFor({ timeout: 30_000 }).then(
+    async () => !(await page.getByRole('dialog').count()),
+    () => false,
+  )
+
 // ---------- Lien du dossier avec ?classe=5B : directement la 5B ----------
 const a = await eleve('a', `${lien}?classe=5B`)
 await a.screenshot({ path: `${captures}/classe-qr-1-accueil.png` })
@@ -88,6 +106,7 @@ await a.getByRole('button', { name: SCANNER }).click()
 await a.getByText('Relatifs de la 5B').first().waitFor({ timeout: 30_000 })
 let ca = await classes(a)
 ok(ca.length === 1 && ca[0].lien === lien && ca[0].nom === '5B', `lien avec classe : dossier ajouté, classe ${ca[0]?.nom} choisie`)
+ok(await confirme(a, 'Classe 5B ajoutée.'), 'l’accueil confirme : « Classe 5B ajoutée. »')
 ok(!(await a.getByText('Relatifs de la 5A').count()) && !(await a.getByRole('dialog').count()), 'seulement les parcours de sa classe, scanner refermé')
 await pagePrete(a)
 await a.screenshot({ path: `${captures}/classe-qr-2-classe-ajoutee.png` })
@@ -100,6 +119,13 @@ await a.getByRole('dialog').waitFor({ state: 'detached', timeout: 30_000 }).catc
 await pagePrete(a)
 ca = await classes(a)
 ok(ca.length === 1 && ca[0].nom === '5B', 'scanné une seconde fois : toujours une seule classe')
+ok(await confirme(a, 'Classe 5B à jour.'), 'scanné une seconde fois : « Classe 5B à jour. »')
+await a.screenshot({ path: `${captures}/classe-qr-8-a-jour.png` })
+// Depuis l'Explorer : retour à « Mes parcours », où la confirmation s'affiche ; elle part au changement d'onglet
+await a.getByRole('tab', { name: 'Explorer', exact: true }).click()
+await a.locator('[data-confirmation]').waitFor({ state: 'detached' })
+await a.getByRole('button', { name: SCANNER }).click()
+ok(await confirme(a, 'Classe 5B à jour.'), 'scanné depuis l’Explorer : retour à « Mes parcours » avec la confirmation')
 await lienDansReglages(a, `${lien}?classe=5B`, 'classe-qr-6-lien-reglages-clair.png')
 
 // ---------- Lien du dossier sans classe : l'élève choisit ----------
@@ -152,6 +178,88 @@ await pm.getByText('Relatifs de la 5A').first().waitFor({ timeout: 30_000 })
 const cpm = await classes(pm)
 ok(muets >= 2 && cpm.length === 1 && cpm[0].nom === '5A' && !cpm[0].erreur, `lien muet au premier essai : second essai seul, classe 5A ajoutée sans erreur (${muets} requêtes)`)
 ok(!(await pm.getByText('ne répond pas pour l’instant').count()), 'aucun message d’erreur affiché')
+
+// ---------- Rien de lisible devant la caméra : aide, puis lien collé ----------
+// L'élève a déjà la 5A du même dossier : la 5B la remplace, et l'accueil le dit
+const vide = join(dossier, 'vide.gif')
+writeFileSync(vide, Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAIBRAA7', 'base64'))
+for (const bureau of [false, true]) {
+  const theme = bureau ? 'sombre' : 'clair'
+  const n = await appareil({ nom: `n-${theme}`, video: videoDe(vide, dossier, `vide-${theme}`), contenus, erreurs, bureau, stockage: { classes: [{ lien, nom: '5A', disponibles: ['5A', '5B'], parcours: [] }] } })
+  navs.push(n.nav)
+  const p = n.page
+  await p.getByRole('button', { name: SCANNER }).click()
+  await p.getByText('Viser le QR code de la session ou de la classe.').waitFor({ timeout: 30_000 })
+  ok(!(await p.getByRole('button', { name: 'Coller le lien' }).count()), `${theme} : à l’ouverture, la consigne seule`)
+  await p.getByText('QR code non lu').waitFor({ timeout: 15_000 })
+  ok(await p.locator('video').isVisible(), `${theme} : rien de lu, l’aide s’affiche et la caméra continue`)
+  await p.screenshot({ path: `${captures}/classe-qr-9-non-lu-${theme}.png` })
+  await p.getByRole('button', { name: 'Coller le lien' }).click()
+  const champ = p.getByRole('dialog').getByLabel('Lien donné par l’enseignant')
+  await champ.fill('https://exemple.invalid/rien')
+  ok(!(await p.locator('video').count()), `${theme} : caméra fermée pendant la saisie du lien`)
+  await p.getByRole('button', { name: 'Ajouter le lien' }).click()
+  await p.getByRole('alert').waitFor({ timeout: 30_000 })
+  await p.screenshot({ path: `${captures}/classe-qr-10-lien-refuse-${theme}.png` })
+  await p.getByRole('button', { name: 'Modifier le lien' }).click()
+  ok((await champ.inputValue()) === 'https://exemple.invalid/rien', `${theme} : lien refusé, message, puis le lien à corriger`)
+  await champ.fill(`${lien}?classe=5B`)
+  await p.screenshot({ path: `${captures}/classe-qr-11-lien-${theme}.png` })
+  await p.getByRole('button', { name: 'Ajouter le lien' }).click()
+  ok(await confirme(p, 'Classe 5B choisie à la place de 5A.'), `${theme} : lien collé, « Classe 5B choisie à la place de 5A. »`)
+  await pagePrete(p)
+  await p.screenshot({ path: `${captures}/classe-qr-12-remplacee-${theme}.png` })
+}
+
+// ---------- QR code qui remplit le cadre, téléphone tenu droit ----------
+// Nathan, 23 décembre 2026 : « si je mets le QR code bien dans le cadre, ça ne
+// reconnaît rien, je dois éloigner la caméra ». Vidéo en hauteur (1080 × 1920),
+// QR code un peu flou et penché comme à main levée, avec le grain d'une caméra
+// (sans grain, l'ancienne lecture passait aussi : le test ne montrait rien).
+for (const [taille, cote, flou, angle, grain] of [
+  ['dans le cadre', 570, 4, 0.04, 14],
+  ['dans le cadre, image très granuleuse', 570, 4, 0.04, 20],
+  ['plus grand que le cadre', 900, 6, -0.05, 14],
+  ['de loin', 260, 1, 0.03, 8],
+]) {
+  const f = await appareil({ nom: `f-${cote}-${grain}`, video: camera('Autre', `f-${cote}-${grain}`), contenus, erreurs })
+  navs.push(f.nav)
+  await f.page.evaluate(
+    async ([image, cote, flou, angle, grain]) => {
+      const qr = new Image()
+      qr.src = image
+      await qr.decode()
+      const ecran = document.createElement('canvas')
+      ecran.width = 1080
+      ecran.height = 1920
+      const c = ecran.getContext('2d')
+      c.fillStyle = '#d7d7d7'
+      c.fillRect(0, 0, 1080, 1920)
+      c.translate(540, 960)
+      c.rotate(angle)
+      c.filter = `blur(${flou}px)`
+      c.imageSmoothingEnabled = false
+      c.drawImage(qr, -cote / 2, -cote / 2, cote, cote)
+      // Grain, sur une image moins contrastée que le dessin (noir 40, blanc 215)
+      const image1 = c.getImageData(0, 0, 1080, 1920)
+      let g = 7
+      for (let i = 0; i < image1.data.length; i += 4) {
+        g = (g * 16807) % 2147483647
+        const v = 40 + Math.min(175, image1.data[i] * 0.82) + (g / 2147483647 - 0.5) * 2 * grain
+        image1.data[i] = image1.data[i + 1] = image1.data[i + 2] = v
+      }
+      // Redessinée sans cesse : une vidéo sans nouvelle image ne démarre pas
+      setInterval(() => c.putImageData(image1, 0, 0), 100)
+      navigator.mediaDevices.getUserMedia = async () => ecran.captureStream(10)
+    },
+    [qrEnImage(`${lien}?classe=5B`), cote, flou, angle, grain],
+  )
+  await f.page.getByRole('button', { name: SCANNER }).click()
+  // Avant l'aide des 8 s : un QR code bien visé se lit tout de suite
+  const lu = await f.page.locator('[data-confirmation]').waitFor({ timeout: 6_000 }).then(() => true, () => false)
+  if (!lu) await f.page.screenshot({ path: `${captures}/classe-qr-13-cadre-${cote}-${grain}.png` })
+  ok(lu, `QR code ${taille} (${cote} px sur 1080, flou de ${flou} px, grain de ${grain}) : lu en moins de 6 s`)
+}
 
 // ---------- Un QR code qui n'est pas de MathALÉA ----------
 const x = await eleve('x', 'Bonjour, ceci n’est pas un QR code de MathALÉA')

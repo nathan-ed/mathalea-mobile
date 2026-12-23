@@ -1022,13 +1022,30 @@
   // QR code scanné depuis l'accueil : une session partagée (créée par un
   // camarade ou par l'enseignant) ou une classe (lien du dossier partagé)
   let scanSession = $state(false)
+  // Accueil : ce que le dernier QR code de classe a changé. Sans lui, un QR code
+  // déjà scanné refermait le scanner sur un accueil identique (23 décembre 2026 :
+  // « on avait l'impression que rien ne se passait »). Reste jusqu'au changement
+  // d'écran : pas de minuterie, la liste bougerait sous le doigt
+  let confirmationClasse = $state('')
+  $effect(() => {
+    if (vue !== 'accueil' || onglet !== 'mes') confirmationClasse = ''
+  })
   let invitationAncienne: { inv: InvitationSession; p: Parcours } | null = $state(null)
   async function lireInvitation(texte: string): Promise<'nouveau' | 'autre' | { erreur: string }> {
     const cl = decoderClasse(texte)
     const lienSeul = /^https?:\/\/\S+$/.test(texte.trim()) ? separerClasse(texte) : null
     if (cl || lienSeul) {
-      const r = cl ? await rejoindreClasse(cl.l, cl.c) : await rejoindreClasse(lienSeul!.lien, lienSeul!.classe)
-      if (r === 'nouveau') scanSession = false
+      const [lien, nom] = cl ? [cl.l, cl.c] : [lienSeul!.lien, lienSeul!.classe]
+      const avant = classes.find((c) => c.lien === lien)?.nom
+      const r = await rejoindreClasse(lien, nom)
+      if (r === 'nouveau') {
+        scanSession = false
+        // Scanné depuis un autre onglet : les parcours de la classe sont dans « Mes parcours »
+        onglet = 'mes'
+        const choisie = classes.find((c) => c.lien === lien)?.nom
+        // Classe pas encore choisie : l'accueil la demande déjà
+        confirmationClasse = !choisie ? '' : !avant ? `Classe ${choisie} ajoutée.` : avant === choisie ? `Classe ${choisie} à jour.` : `Classe ${choisie} choisie à la place de ${avant}.`
+      }
       return r
     }
     const inv = decoderInvitation(texte)
@@ -1363,7 +1380,11 @@
       onouvrirFiche={ouvrirFiche}
       oncontinuer={commencer}
       onreglages={() => aller('reglages')}
-      onscanner={() => (scanSession = true)}
+      onscanner={() => {
+        confirmationClasse = ''
+        scanSession = true
+      }}
+      {confirmationClasse}
       revisions={resumeRevisions}
       onrevisions={() => aller('revisions')}
       action={actionProposee}
